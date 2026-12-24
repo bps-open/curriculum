@@ -13,7 +13,8 @@ from curriculum.permissions import EDITOR_GROUP, READER_GROUP
 from curriculum.services import documents
 
 API = "/api/v2/curricula/DEMO-LEARNING/"
-EXAMPLE = Path(__file__).resolve().parents[2] / "examples/curriculum.json"
+ROOT = Path(__file__).resolve().parents[2]
+EXAMPLE = ROOT / "examples/curriculum.json"
 PUBLIC_IMAGE = "a" * 64
 PRIVATE_IMAGE = "b" * 64
 
@@ -63,7 +64,8 @@ class StandaloneCurriculumTests(TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "site"
             call_command("export_pages", output)
-            self.assertTrue((output / "index.html").is_file())
+            self.assertEqual((output / "index.html").read_bytes(), (ROOT / "website/index.html").read_bytes())
+            self.assertTrue((output / "browse/index.html").is_file())
             self.assertTrue((output / "browse/DEMO-LEARNING/concept/feedback/index.html").is_file())
             self.assertFalse((output / "browse/DEMO-LEARNING/concept/private").exists())
             self.assertTrue((output / f"images/DEMO-LEARNING/{PUBLIC_IMAGE}/image.png").is_file())

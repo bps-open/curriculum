@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8">
+<title>Nyílt kurikulumszerkesztő</title>
+<meta name="claude:search" content="Magyar nyelvű bemutató weboldal egy nyílt forráskódú, AI-natív tanterv- és tananyagszerkesztő kezdeményezésről. Elmondja, miért legyen a tanterv, köztük a Nemzeti alaptanterv, strukturált és géppel olvasható rendszer, hogyan épül célokra a tananyag, és hogyan lehet csatlakozni. Kattintható céltérkép, képernyőképek és külön fejlesztői nézet.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
+<style>
+/* BPS design system: fehér, fekete, egy piros; csak világos téma */
+:root{color-scheme:light;--ink:#121212;--mut:#545454;--bg:#fff;--soft:#f4f4f4;--line:#e8e8e8;--edge:#cacaca;--red:#ed2124;--btn:#d41a1d;--btn-h:#b8171a;--link:#8e1416;--amber:#b45309;--amber-bg:#fdf3e1;--green:#009437}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/26px Inter,Arial,sans-serif;overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+a{color:var(--link)}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.band{padding-block:clamp(48px,7vw,96px);padding-inline:max(16px,calc((100vw - 1200px)/2),4vw)}
+.soft{background:var(--soft)}.dark{background:#111;color:#fff}
+h1,h2{font-weight:800;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.2vw,64px);line-height:1.08;max-width:17em}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.2;max-width:22em}
+h3{font-size:20px;line-height:28px;font-weight:600;margin:0}
+h1 i,h2 i,.brand i{color:var(--red);font-style:normal}
+p{margin:0;max-width:66ch}.lede{font-size:clamp(17px,1.7vw,20px);line-height:1.6;margin-top:20px;color:#323232}
+.tag{font-size:clamp(20px,2.3vw,28px);line-height:1.35;font-weight:600;margin-top:20px;max-width:32em;text-wrap:balance}
+.dark .lede{color:#e8e8e8}
+.mut{color:var(--mut)}.small{font-size:14px;line-height:20px}
+header{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding-block:16px;padding-inline:max(16px,calc((100vw - 1200px)/2),4vw)}
+.brand{font-weight:800;font-size:18px;color:var(--ink);text-decoration:none;margin-right:auto;letter-spacing:-.01em}
+nav{display:flex;gap:4px 22px;overflow-x:auto}nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;line-height:44px}nav a:hover{text-decoration:underline}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.b{display:inline-block;border-radius:80px;padding:12px 28px;font-weight:700;line-height:24px;letter-spacing:.64px;text-decoration:none;background:#fff;color:var(--ink);border:1px solid var(--edge)}
+.b:hover{background:var(--soft)}.b.p{background:var(--btn);border-color:var(--btn);color:#fff}.b.p:hover{background:var(--btn-h)}
+.hero{padding-top:clamp(28px,4vw,56px)}
+/* céltérkép */
+.map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(36px,12vw,170px);margin-top:44px}
+.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map path{fill:none;stroke:#8f8f8f;stroke-width:2;transition:opacity .15s}.map path.on{stroke:var(--ink);stroke-width:4}.map.sel path:not(.on){opacity:.25}
+.col{display:grid;gap:12px;align-content:start}.col>div{margin-bottom:4px}
+.g{position:relative;z-index:1;font:inherit;text-align:left;color:inherit;background:#fff;border:1px solid var(--edge);border-radius:16px;padding:14px 18px;cursor:pointer;transition:opacity .15s}
+.g:hover{border-color:var(--ink)}.g b{display:block;font-size:14px;line-height:20px;font-weight:600;color:var(--mut)}
+.map.sel .g:not(.on){opacity:.45}.g.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.g.gap{border:1.5px dashed var(--amber);background:var(--amber-bg)}.g.gap b{color:var(--ink)}
+.say{margin-top:20px;min-height:52px;font-weight:600}
+/* rácsok */
+.head{display:grid;gap:16px;margin-bottom:clamp(28px,4vw,48px)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 40px}
+.three h3{font-size:clamp(20px,2vw,24px);line-height:1.35;margin-bottom:10px;text-wrap:balance}
+.steps{margin:0;border-top:1px solid var(--ink)}
+.steps div{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:4px 32px;padding:22px 0;border-bottom:1px solid var(--line)}
+.steps dt{font-weight:800;font-size:clamp(20px,2.2vw,26px);line-height:1.3;letter-spacing:-.01em}.steps dd{margin:0;max-width:66ch}
+.kinds{margin-top:64px}.kinds>p{margin:10px 0 24px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:14px;font-weight:600;color:var(--mut);padding:10px 16px 10px 0;border-bottom:1px solid var(--ink)}
+td{padding:14px 16px 14px 0;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:700;font-size:18px;width:17%}td:nth-child(2){width:33%}
+figure{margin:0}figure img{border-radius:16px;border:1px solid var(--line)}figcaption{margin-top:14px;max-width:66ch}
+figure+figure{margin-top:48px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(32px,6vw,88px);align-items:start}
+ul.l{list-style:none;margin:16px 0 0;padding:0}ul.l li{padding:12px 0 12px 32px;border-top:1px solid var(--line);position:relative}
+ul.l li::before{content:"";position:absolute;left:2px;top:18px;width:14px;height:14px;border-radius:50%;border:2px solid var(--amber)}
+ul.l.ok li::before{border:0;width:16px;height:9px;top:18px;border-radius:0;border-left:3px solid var(--green);border-bottom:3px solid var(--green);transform:rotate(-45deg)}
+.plan{display:inline-block;background:var(--amber-bg);color:var(--ink);border:1px solid var(--amber);border-radius:80px;padding:0 10px;font-size:14px;line-height:22px;font-weight:600;margin-right:6px}
+.chat{background:#fff;color:var(--ink);border-radius:24px;padding:clamp(18px,2.4vw,28px);display:grid;gap:16px}
+.chat .q{justify-self:end;background:var(--soft);border-radius:16px;padding:12px 18px;max-width:34ch}
+.chat .t{border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;line-height:22px;color:var(--mut)}.chat .t b{color:var(--ink)}
+.dark ul.l li{border-color:#3a3a3a}.dark ul.l.ok li::before{border-color:#fff}
+.dark .after{margin-top:48px;border-top:1px solid #3a3a3a;padding-top:28px}
+footer{padding-block:32px 48px;padding-inline:max(16px,calc((100vw - 1200px)/2),4vw);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 40px;justify-content:space-between}
+@media(max-width:820px){.three,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){header nav{width:100%}.steps div{grid-template-columns:minmax(0,1fr)}
+.map{column-gap:32px}.g{padding:10px 12px;font-size:14px;line-height:20px;border-radius:12px}
+thead{display:none}tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}td,td:first-child,td:nth-child(2){display:block;width:auto;border:0;padding:2px 0}td[data-l]::before{content:attr(data-l) ": ";color:var(--mut)}
+.shot{overflow-x:auto;border-radius:16px}.shot img{width:760px;max-width:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+.arch{display:grid;gap:0;margin:0}.arch>div{display:grid;gap:12px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.arch .n{background:#fff;border:1px solid var(--ink);border-radius:12px;padding:14px 16px;text-align:center;font-weight:600}
+.arch .n small{display:block;font-weight:400;font-size:14px;line-height:20px;color:var(--mut)}.arch .n.core{background:#111;color:#fff}.arch .n.core small{color:#cacaca}
+.arch .dn{display:block;width:2px;height:28px;background:var(--ink);margin:0 auto;position:relative}.arch .dn::after{content:"";position:absolute;left:-4px;bottom:1px;width:8px;height:8px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.stack{margin:0}.stack div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}.stack div:first-child{border-top:1px solid var(--ink)}.stack dt{color:var(--mut)}.stack dd{margin:0;font-weight:600}
+.sub{margin-top:clamp(48px,6vw,72px)}.sub>h3{margin-bottom:12px;font-size:24px;line-height:32px}.sub .three h3{font-size:18px;line-height:24px}
+@media(max-width:600px){.arch>div{gap:8px}.arch .n{padding:10px 6px;font-size:14px;line-height:20px}.arch .n small{font-size:13px}}
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(32px,6vw,88px)}.vs h3{padding-bottom:14px;border-bottom:1px solid #fff}.vs>div:first-child h3{border-color:#6a6a6a;color:#cacaca}
+.vs p{padding:16px 0;border-bottom:1px solid #3a3a3a}.vs>div:first-child p{color:#cacaca}
+.big{font-size:clamp(20px,2.2vw,26px);line-height:1.45;max-width:40em}
+.dark a{color:#fff}.b.p,.dark .b.p{color:#fff}
+.goal{border:1px solid var(--ink);border-radius:12px;padding:12px 16px}.goal b{display:block;font-size:14px;line-height:20px;color:var(--mut);font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:820px){.vs{grid-template-columns:minmax(0,1fr);gap:40px}}
+</style></head><body>
+<header><a class="brand" href="#top">nyílt kurikulumszerkesztő<i>.</i></a>
+<nav aria-label="Oldal részei"><a href="#nat">NAT</a><a href="#megkozelites">Megközelítés</a><a href="#ai">AI</a><a href="#szerkeszto">Szerkesztő</a><a href="#allapot">Hol tart</a><a href="#fejlesztoknek">Fejlesztőknek</a><a href="#csatlakozz">Csatlakozz</a></nav></header>
+<main id="top">
+<section class="band soft hero">
+<h1>A tanterv több mint egy dokumentum<i>.</i></h1>
+<p class="lede">A tanterv egymásra épülő tanulási célok rendszere. A tananyag pedig eszköz arra, hogy a gyerekek elérjék ezeket a célokat.</p>
+<p class="lede">A Budapest School egy nyílt forráskódú, AI-natív tantervszerkesztőn dolgozik, hogy iskolák, tananyagfejlesztők és akár a Nemzeti alaptanterv készítői is közös, digitális infrastruktúrát használhassanak.</p>
+<div class="acts"><a class="b p" href="#csatlakozz">Alakítsd velünk</a><a class="b" href="#megkozelites">Hogyan működik</a><a class="b" href="browse/">Mintatanterv</a></div>
+<div class="map" id="map"><svg aria-hidden="true"></svg>
+<div class="col" id="mod"><div><h3>A modul céljai</h3><p class="small mut">Érzések egy történetben, 2. évfolyam</p></div></div>
+<div class="col" id="stg"><div><h3>A tanterv szakaszcéljai</h3><p class="small mut">Az érzelmek számítanak, 1–2. évfolyam</p></div></div></div>
+<p class="say" id="say" aria-live="polite">Kattints egy célra: megmutatjuk, mit szolgál, vagy mi szolgálja.</p>
+<p class="small mut">Példa. A szakaszcélok a Budapest School Jóllét kurikulumából valók, a modul és a kapcsolatok csak szemléltetnek.</p>
+</section>
+
+<section class="band">
+<div class="head"><h2>Egy dokumentum elmondja a tantervet. Egy adatbázis válaszol is róla<i>.</i></h2>
+<p>A tantervek többnyire szövegfájlokban készülnek. Itt minden cél, modul és foglalkozás önálló elem, saját azonosítóval és kapcsolatokkal. Ezért olyan kérdésekre is van válasz, amelyekhez egy dokumentumot végig kellene olvasni.</p></div>
+<div class="three">
+<div><h3>Melyik célért tanítjuk ezt a modult?</h3><p>A modul minden célja megnevezheti azt a tantervi célt, amelyet szolgál.</p></div>
+<div><h3>Melyik célhoz nincs még tananyag?</h3><p>Ha egy szakaszcélra egyetlen modul sem mutat, az hiány, és látszik.</p></div>
+<div><h3>Mi változott, és ki írta át?</h3><p>Minden mentés bekerül az előzményekbe, a szerzőjével együtt. A korábbi változat visszaállítható.</p></div>
+</div></section>
+
+<section class="band dark" id="nat">
+<div class="head"><h2>Ha újragondoljuk a NAT tartalmát, gondoljuk újra a formáját is<i>.</i></h2>
+<p class="big">Az oktatási miniszter 2026 szeptemberében <a href="https://eduline.hu/kozoktatas/20260908_pisa-teszt-eredmenyei-2025-lannert-judit-nemzeti-alaptanterv">bejelentette a Nemzeti alaptanterv átalakítását</a>. Ez ritka alkalom arra, hogy az új alaptanterv ne csak egy letölthető PDF legyen, hanem olyan rendszer, amelyre bárki építhet alkalmazást, tananyagot vagy AI-eszközt.</p></div>
+<div class="vs">
+<div><h3>Ha a NAT csak dokumentum</h3><p>Minden kiadó és iskola maga keresi ki belőle a célokat.</p><p>Egy módosítás után újra végig kell olvasni, mi változott.</p><p>Egy szoftver vagy AI csak a szövegét látja, és minden alkalommal újraértelmezi.</p></div>
+<div><h3>Ha a NAT rendszer is</h3><p>Strukturált: minden cél önálló elem, amelyre tananyag és helyi tanterv hivatkozhat.</p><p>Verziózott: látszik, melyik cél mikor és hogyan változott.</p><p>Géppel olvasható: alkalmazások és AI-eszközök ugyanabból a forrásból dolgoznak.</p></div>
+</div>
+<div class="after"><h3>Máshol már elindultak ezen az úton</h3><p style="margin-top:10px">Norvégiában a tantervi munkacsoportok <a href="https://www.udir.no/laring-og-trivsel/lareplanverket/forsok-og-pagaende-arbeid/Retningslinjer-for-utforming-av-lareplaner-for-fag-/?depth=0">külön erre készült digitális eszközben</a> írják a tantervet. Finnországban a nemzeti alapok <a href="https://www.oph.fi/fi/uutiset/2025/eperusteet-palvelussa-oleva-tieto-loytyy-nyt-paremmin">digitális adattárban</a> érhetők el, 5500 helyi tantervvel együtt, és más szolgáltatások is használják az adatait.</p></div>
+</section>
+
+<section class="band soft" id="megkozelites">
+<div class="head"><h2>Előbb a cél, aztán a tananyag<i>.</i></h2>
+<p>A tanterv azt írja le, hová jutnak el a gyerekek. A modulok és a foglalkozások azt, hogyan. A kettőt a „szolgálja” kapcsolat köti össze.</p></div>
+<dl class="steps">
+<div><dt>Tantervi fa</dt><dd>Tantárgy, azon belül pillér, fejlesztési terület és szükség esetén téma. Ez mondja meg, miről tanulnak a gyerekek.</dd></div>
+<div><dt>Szakaszcél</dt><dd>Mit tud a gyerek egy kétéves pedagógiai szakasz végére. Egyszerű mondat, és a fa bármelyik szintjén állhat.</dd></div>
+<div><dt>Modulcél</dt><dd>Mit visz magával a gyerek egy modulból. A modulcél szakaszcélt szolgál, és megmondja, miről adunk visszajelzést.</dd></div>
+<div><dt>Foglalkozás</dt><dd>Egy óra vagy alkalom, amelyen a modul céljain dolgoznak. Ugyanaz a foglalkozás több modulban is szerepelhet.</dd></div>
+</dl>
+<div class="kinds"><h3>Hatféle modulcél, mert nem minden tanulás tudás</h3>
+<p>Mást figyelünk meg, ha a gyerek megért valamit, és mást, ha szokássá válik nála. Van, amit elég átélni.</p>
+<table><thead><tr><th>Fajta</th><th>Mit figyelünk meg</th><th>Példa</th></tr></thead><tbody id="kinds"></tbody></table></div>
+</section>
+
+<section class="band" id="ai">
+<div class="two"><div><h2>Az AI pontosan tudja, milyen célhoz ír tananyagot<i>.</i></h2>
+<p class="lede">Tananyagot írni ma már sok AI tud. A különbség az, hogy itt a tantervből indul: látja a célt, az évfolyamot, és azt is, mi készült el hozzá eddig.</p>
+<ul class="l ok"><li>A tananyag egy megnevezett célhoz készül, és a kapcsolat megmarad.</li><li>Az AI ugyanazt a tantervet olvassa és írja, mint az emberek, nem egy másolatot.</li><li>Csak azt teheti meg, amihez a felhasználójának joga van.</li><li>Minden mentése bekerül az előzményekbe, és visszaállítható.</li></ul>
+<p class="small mut" style="margin-top:20px">A kapcsolat az MCP nyílt szabványon át működik, a Budapest Schoolnál már ma is. Így olyan asszisztensek érik el a tantervet, mint a Claude vagy a ChatGPT.</p></div>
+<div><div class="chat" style="border:1px solid var(--line);box-shadow:0 8px 24px rgba(128,128,128,.16)"><p class="q">Írj egy foglalkozást a 2. évfolyamnak az érzelmekről.</p>
+<div class="t"><b>Olvasás a tantervből</b><br>1–2. évfolyam, Az érzelmek számítanak: célok és meglévő modulok</div>
+<p>Ehhez a célhoz még nincs tananyag, ezért erre írom:</p>
+<div class="goal"><b>Szakaszcél, 1–2. évfolyam</b>Érti, hogy az érzelmek hatással lehetnek egymásra.</div>
+<p>A foglalkozásban a gyerekek egy mese szereplőjét követik: hogyan lesz az ijedtségből düh, majd megkönnyebbülés? Piszkozatként mentsem?</p></div>
+<p class="small mut" style="margin-top:14px">Kitalált példabeszélgetés. A cél a Budapest School Jóllét kurikulumából való.</p></div></div>
+</section>
+
+<section class="band soft" id="szerkeszto">
+<div class="head"><h2>Nem terv, hanem napi munkaeszköz<i>.</i></h2>
+<p>A Budapest School ebben a szerkesztőben írja a Jóllét kurikulumát. A munkához nem kell adatbázist ismerni. A tanterv fa, a modul űrlap, a hosszabb szöveg pedig úgy szerkeszthető, mint egy dokumentum.</p></div>
+<figure><div class="shot"><img src="img/tanterv.jpg" alt="A Tanterv nézet: bal oldalon a tantervi fa, jobb oldalon a Mozgás és test pillér leírása szövegszerkesztőben" width="2000" height="978"></div>
+<figcaption><b>Tanterv.</b> Balra a fa, jobbra a kiválasztott pillér leírása és szakaszcéljai. A szövegből bármelyik másik elemre lehet hivatkozni.</figcaption></figure>
+<figure><div class="shot"><img src="img/modulvazak.jpg" loading="lazy" alt="A Modulvázak nézet: az 1. évfolyam három érzelmi intelligencia modulja kártyákon" width="1800" height="562"></div>
+<figcaption><b>Modulvázak.</b> A modulok évfolyam és szakasz szerint. <span class="mut">Mindkét kép a Budapest School szerkesztőjéből való, 2026 decemberéből.</span></figcaption></figure>
+</section>
+
+<section class="band" id="verziok">
+<div class="two"><div><h2>Sokan írják, és semmi nem vész el<i>.</i></h2>
+<p class="lede">Egy tantervet nem egy ember ír. A szerkesztő ezért megőrzi, ki mit módosított, és nem engedi, hogy két ember csendben felülírja egymást.</p></div>
+<div><ul class="l ok"><li>Minden mentés új változat, szerzővel és időponttal.</li><li>Bármelyik elem korábbi állapota visszaállítható.</li><li>Ha közben más is mentett, a rendszer jelzi az ütközést.</li><li>Minden módosítás piszkozat, amíg valaki közzé nem teszi.</li></ul>
+<ul class="l" style="margin-top:0"><li><span class="plan">Terv</span>Két változat mezőnként összehasonlítható.</li></ul></div></div>
+</section>
+
+<section class="band dark" id="nyilt">
+<div class="head"><h2>Közös infrastruktúra, amelynek a BPS az első felhasználója<i>.</i></h2>
+<p class="big">Nyílt forráskódú kezdeményezés vagyunk. Azt szeretnénk, hogy a tanterv eszköze ne egy cégé vagy egy iskoláé legyen, hanem bárki használhassa, átírhassa és továbbadhassa.</p></div>
+<div class="three">
+<div><h3>Nyílt szoftver</h3><p>A <a href="https://github.com/bps-open/curriculum">kód a GitHubon elérhető</a>, Apache 2.0 licenccel. Bármelyik intézmény a saját szerverén futtathatja.</p></div>
+<div><h3>Nyílt adatszabvány</h3><p>A tanterv adatszerkezete dokumentált, hogy más szoftver is szabadon építhessen rá.</p></div>
+<div><h3>Nyílt tananyag</h3><p>A tartalom gazdája dönti el, milyen Creative Commons licenccel osztja meg a munkáját.</p></div>
+</div></section>
+
+<section class="band" id="csatlakozz">
+<div class="head"><h2>Alakítsd velünk<i>.</i></h2>
+<p class="big">Nem kész terméket szeretnénk eladni az oktatásnak. Egy új megközelítést ajánlunk fel, és hívunk, hogy formáld velünk.</p></div>
+<dl class="steps">
+<div><dt>Iskoláknak</dt><dd>Mutasd meg, hogyan készül nálatok a helyi tanterv, és próbáld ki velünk, mit ad hozzá, ha a céljai összekapcsolt adatok.</dd></div>
+<div><dt>Tananyagfejlesztőknek</dt><dd>Segíts kitalálni, hogyan kapcsolódjon a modul, a foglalkozás vagy a tankönyv a tanterv céljaihoz.</dd></div>
+<div><dt>A NAT készítőinek</dt><dd>Nézzük meg együtt egy tantárgyon, milyen az alaptanterv, ha strukturált rendszerként is elkészül. A nyílt eszközt az állam átveheti, futtathatja és továbbfejlesztheti.</dd></div>
+<div><dt>Fejlesztőknek</dt><dd>Nézd meg a <a href="#fejlesztoknek">felépítést</a>, próbáld ki a <a href="https://github.com/bps-open/curriculum">kódot</a>, és küldj javaslatot.</dd></div>
+</dl>
+<div class="acts"><a class="b p" href="mailto:info@budapestschool.org">Írj nekünk</a></div>
+<p style="margin-top:14px"><a href="mailto:info@budapestschool.org">info@budapestschool.org</a></p>
+<p class="mut" style="margin-top:32px">A kód gazdája a BPS Oktatásfejlesztési Alapítvány.</p>
+</section>
+
+<section class="band soft" id="allapot">
+<div class="head"><h2>Hol tart most<i>.</i></h2><p>A szerkesztő működik, a Budapest School ebben írja a Jóllét kurikulumát. A <a href="https://github.com/bps-open/curriculum">nyílt forráskódú változat</a> 2026 decemberében jelent meg.</p></div>
+<div class="two">
+<div><h3>Ma is működik</h3><ul class="l ok"><li>Séma: tantervi fa, szakaszcélok, modulok, foglalkozások, fogalmak, eszközök</li><li>Webes szerkesztő és közös adatbázis</li><li>Előzmények, visszaállítás, ütközésjelzés</li><li>MCP-kapcsolat olvasáshoz és íráshoz, a Budapest School rendszerében</li><li>Export és PDF</li><li>Önállóan telepíthető, nyílt forráskódú változat (<a href="#fejlesztoknek">részletek fejlesztőknek</a>)</li></ul></div>
+<div><h3>Ezen dolgozunk, vagy ezt tervezzük</h3><ul class="l"><li>Általános séma, amelyben a NAT szerkezete is elfér</li><li>MCP-szerver a nyílt változathoz is</li><li>Két változat mezőnkénti összehasonlítása</li></ul></div>
+</div>
+</section>
+</main>
+<main id="dev" hidden>
+<section class="band">
+<div class="head"><p><a href="#top">Vissza a bemutatóhoz</a></p><h1 style="font-size:clamp(32px,4.4vw,52px)">Így épül fel az önálló rendszer<i>.</i></h1>
+<p>Önálló, nyílt forráskódú tantervkezelő rendszer, külön kódtárban. Bármelyik iskola, tananyagfejlesztő vagy oktatási intézmény a saját szerverén futtathatja.</p><p style="margin-top:20px"><a class="b" href="https://github.com/bps-open/curriculum">Kód a GitHubon</a></p></div>
+<div class="two">
+<div><h3 style="margin-bottom:16px">Egy mag, több felület</h3>
+<div class="arch" role="img" aria-label="Felépítés: a szerkesztő, a nyilvános weboldal és a külső rendszerek ugyanazt az API-t használják. Az API mögött a tantervi mag áll, amely a PostgreSQL adatbázisba ír, és JSON és PDF formátumban publikál.">
+<div><span class="n">Szerkesztő</span><span class="n">Nyilvános weboldal</span><span class="n">LMS, AI</span></div><span class="dn"></span>
+<div><span class="n">API<small>dokumentált, OpenAPI</small></span></div><span class="dn"></span>
+<div><span class="n core">Tantervi mag<small>célok, modulok, kapcsolatok, szabályok</small></span></div><span class="dn"></span>
+<div><span class="n">Adatbázis<small>PostgreSQL</small></span><span class="n">Publikálás<small>JSON, PDF</small></span></div></div>
+<p style="margin-top:24px">A szerkesztő előnézete és a nyilvános oldal közös elemekből épül, ezért a szerző azt látja, amit majd az olvasó. Más rendszerek is ezen az API-n át kapcsolódhatnak.</p></div>
+<div><h3 style="margin-bottom:16px">Technológiák</h3><dl class="stack">
+<div><dt>Backend</dt><dd>Python, Django</dd></div><div><dt>Adatbázis</dt><dd>PostgreSQL</dd></div><div><dt>API</dt><dd>Django REST Framework, OpenAPI</dd></div><div><dt>Szerkesztő</dt><dd>React, TypeScript</dd></div><div><dt>Nyilvános weboldal</dt><dd>React, statikus oldalként is</dd></div><div><dt>Megjelenés</dt><dd>Tailwind CSS</dd></div><div><dt>PDF</dt><dd>WeasyPrint</dd></div><div><dt>Fájlok</dt><dd>Helyi tárhely</dd></div><div><dt>Belépés</dt><dd>Django Auth</dd></div><div><dt>Telepítés</dt><dd>Docker Compose</dd></div><div><dt>Tesztelés</dt><dd>Django tesztek, Vitest, Playwright</dd></div></dl></div></div>
+<div class="sub two"><div><h3>Miért PostgreSQL?</h3><p style="margin-top:10px">A tanterv összekapcsolt tudás: eredmények, fogalmak, előfeltételek, modulok, rubrikák, évfolyamok. Ezek kapcsolatait egy relációs adatbázis jól tárolja, és a tanulási utakat is végig tudja járni. Külön gráfadatbázis csak akkor kell, ha később valóban szükség lesz rá.</p></div>
+<div><h3>Ami még terv</h3><ul class="l" style="margin-top:14px"><li>Saját MCP-szerver</li><li>Adatcsere az 1EdTech nemzetközi CASE szabványán át</li><li>Másik intézmény tantervének átvétele a forrás hivatkozásával</li><li>Belépés OpenID Connecttel, S3-kompatibilis tárhely</li></ul></div></div>
+<div class="sub"><h3>Nyílt adatmodell</h3><p>A <a href="https://github.com/bps-open/curriculum/blob/main/contracts/curriculum/bps-curriculum.schema.json">séma</a> a szerkesztő nélkül is használható, így más szoftver is szabadon építhet rá. A tanterv JSON-ban kivihető és visszatölthető. A kódtárban van egy <a href="https://github.com/bps-open/curriculum/blob/main/examples/curriculum.json">kitalált mintatanterv</a> is, amelyen kipróbálhatod.</p></div>
+<div class="sub"><h3>Telepítés és licenc</h3><p>Egy saját szerver kell hozzá és a Docker Compose. A lépéseket a <a href="https://github.com/bps-open/curriculum#run-your-own-instance">README</a> írja le. Minden intézmény külön telepítést futtat. A szoftver licence Apache 2.0, a mintatantervé CC0 1.0.</p></div>
+</section>
+<section class="band soft"><div class="two"><div><h2>Ami ma is elérhető<i>.</i></h2></div><div><ul class="l ok" style="margin-top:0"><li>A mai séma <a href="https://admin.budapestschool.org/curriculum/schema/">nyilvános leírása</a>, magyarul</li><li>A teljes <a href="https://github.com/bps-open/curriculum">forráskód</a>, telepítési leírással</li><li>Export JSON és JSON-LD formátumban</li><li>MCP-kapcsolat a Budapest School munkatársainak, olvasáshoz és íráshoz</li></ul><p style="margin-top:20px">Kérdésed vagy javaslatod van? <a href="mailto:info@budapestschool.org">info@budapestschool.org</a></p></div></div></section>
+</main>
+<footer><p class="small"><b>Nyílt kurikulumszerkesztő</b>, nyílt forráskódú kezdeményezés.<br>BPS Oktatásfejlesztési Alapítvány</p><p class="small"><a href="mailto:info@budapestschool.org">info@budapestschool.org</a><br><span class="mut">Független kezdeményezés, nem hivatalos állami oldal.</span></p></footer>
+<script>{
+const M=[["Megértés","Érti, hogyan függhet össze egy helyzet és egy érzés.",[0]],["Találkozás","A csoport egy történet szereplőinek érzéseiről beszélget.",[0,1]],["Gyakorlás","Párban megnevezi, mit érezhet a másik.",[2]]],
+S=["Érti, hogy ugyanaz a helyzet különböző emberekben más-más érzést kelthet.","Követi, hogyan és miért változnak az érzések egy történet szereplőinél, és példát hoz rá.","Érti, hogy ha felismeri és megnevezi az érzéseket, jobban megérti magát és másokat.","Érti, hogy az érzelmek hatással lehetnek egymásra."],
+K=[["Megértés","Felidézi, elmagyarázza, vagy már önállóan használja","Érti, hogyan függhet össze egy helyzet és egy érzés."],["Készség","Segítséggel vagy önállóan képes rá","Egy szereplő nézőpontjából én-üzenetet fogalmaz meg."],["Gyakorlás","Gyakorolta-e","Párban én-üzenetet próbál megfogalmazni."],["Szokás","Néha vagy következetesen magától teszi","Nézeteltéréskor magától elmondja, hogyan érzi magát."],["Attitűd","Mit ír vagy mond erről saját magáról","Fontos neki, hogy a másik érzéseire is figyeljen."],["Találkozás","Részt vett-e benne","A csoport egy történet szereplőinek lehetséges érzéseiről beszélget."]];
+const $=i=>document.getElementById(i),map=$("map"),svg=map.querySelector("svg");
+$("mod").insertAdjacentHTML("beforeend",M.map((m,i)=>`<button class="g" id="m${i}" aria-pressed="false"><b>${m[0]}</b>${m[1]}</button>`).join(""));
+$("stg").insertAdjacentHTML("beforeend",S.map((s,i)=>{const n=M.some(m=>m[2].includes(i));return `<button class="g${n?"":" gap"}" id="s${i}" aria-pressed="false">${n?"":"<b>Még nincs hozzá modul</b>"}${s}</button>`}).join(""));
+$("kinds").innerHTML=K.map(k=>`<tr><td>${k[0]}</td><td data-l="Megfigyeljük">${k[1]}</td><td data-l="Példa">${k[2]}</td></tr>`).join("");
+let sel=null;
+const L=M.flatMap((m,i)=>m[2].map(j=>[i,j]));
+const draw=()=>{const o=map.getBoundingClientRect();svg.setAttribute("viewBox",`0 0 ${o.width} ${o.height}`);
+svg.innerHTML=L.map(([i,j])=>{const a=$("m"+i).getBoundingClientRect(),b=$("s"+j).getBoundingClientRect(),x=a.right-o.left,y=a.top+a.height/2-o.top,u=b.left-o.left,v=b.top+b.height/2-o.top,c=(x+u)/2;
+return `<path d="M${x} ${y}C${c} ${y} ${c} ${v} ${u} ${v}"${sel===("m"+i)||sel===("s"+j)?' class="on"':""}/>`}).join("")};
+const pick=id=>{sel=sel===id?null:id;const on=new Set(sel?[sel]:[]);L.forEach(([i,j])=>{if(sel==="m"+i)on.add("s"+j);if(sel==="s"+j)on.add("m"+i)});
+map.classList.toggle("sel",!!sel);map.querySelectorAll(".g").forEach(g=>{g.classList.toggle("on",on.has(g.id));g.setAttribute("aria-pressed",g.id===sel)});
+const n=on.size-1,w=["","Egy","Két","Három"][n];
+$("say").textContent=!sel?"Kattints egy célra: megmutatjuk, mit szolgál, vagy mi szolgálja.":sel[0]==="m"?`${w} szakaszcélt szolgál ez a modulcél.`:n?`${w} modulcél szolgálja ezt a szakaszcélt.`:"Ezt a szakaszcélt még egyetlen modul sem szolgálja. Itt hiányzik tananyag.";draw()};
+map.addEventListener("click",e=>{const g=e.target.closest(".g");if(g)pick(g.id)});
+const route=()=>{const d=location.hash==="#fejlesztoknek",was=!$("dev").hidden;$("dev").hidden=!d;$("top").hidden=d;
+if(d)scrollTo({top:0,behavior:"instant"});else if(was){const t=document.getElementById(location.hash.slice(1));t?t.scrollIntoView({behavior:"instant"}):scrollTo({top:0,behavior:"instant"});draw()}};
+addEventListener("hashchange",route);route();
+const ro=new ResizeObserver(draw);ro.observe(map);document.fonts?.ready.then(draw);draw();
+}</script></body></html>

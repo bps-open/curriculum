@@ -14,5 +14,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY --from=frontend /src/backend/curriculum/static/curriculum/ curriculum/static/curriculum/
 COPY examples/ /examples/
+COPY website/ /website/
 EXPOSE 8000
 CMD ["gunicorn", "standalone.wsgi:application", "--bind", "0.0.0.0:8000"]

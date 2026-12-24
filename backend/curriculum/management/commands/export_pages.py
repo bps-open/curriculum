@@ -111,7 +111,7 @@ class Command(BaseCommand):
         assets = APP_DIR / "static/curriculum"
         if not (assets / "manifest.json").is_file():
             raise CommandError("Build the frontend before exporting Pages.")
-        output.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(APP_DIR.parents[1] / "website", output, dirs_exist_ok=True)
         shutil.copytree(assets, output / "static/curriculum")
         client = Client()
         catalog = []
@@ -138,7 +138,6 @@ class Command(BaseCommand):
                 render_page(output, client, f"browse/{code}/{reference}/")
         write_json(output, API_DIR + "/index.json", catalog)
         render_page(output, client, "browse/")
-        shutil.copyfile(output / "browse/index.html", output / "index.html")
         shutil.copytree(APP_DIR / "formats/schema", output / "schema")
         (output / "schema/schema-page.html").rename(output / "schema/index.html")
         write(output, ".nojekyll", b"")

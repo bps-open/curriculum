@@ -44,6 +44,19 @@ const server = http.createServer((request, response) => {
       if (response.url().startsWith(origin) && response.status() >= 400) errors.push(response.url());
     });
     await page.goto(`${origin}/curriculum/`);
+    await page.locator("#top h1").waitFor();
+    await page.locator("#map button").first().click();
+    await page.locator('#map button[aria-pressed="true"]').waitFor();
+    const screenshots = await page.locator("#szerkeszto img").all();
+    assert.equal(screenshots.length, 2);
+    for (const image of screenshots) {
+      await image.scrollIntoViewIfNeeded();
+      await image.evaluate((img) => img.decode());
+    }
+    await page.getByRole("navigation").getByText("Fejlesztőknek").click();
+    await page.locator("#dev h1").waitFor();
+    await page.locator("#dev a[href='#top']").click();
+    await page.getByRole("link", { name: "Mintatanterv", exact: true }).click();
     await page.locator(".public-header").waitFor();
     await page.getByRole("link", { name: /Tanuljunk tanulni/ }).first().click();
     await page.getByRole("heading", { name: /Tanuljunk tanulni/ }).waitFor();
@@ -55,7 +68,7 @@ const server = http.createServer((request, response) => {
     await page.getByRole("heading", { name: "Keresési találatok" }).waitFor();
     await page.getByRole("heading", { name: "Visszajelzés", exact: true }).waitFor();
     assert.deepEqual(errors, []);
-    console.log("Static curriculum catalog, article and search work without Django.");
+    console.log("Project homepage, static curriculum catalog, article and search work without Django.");
   } finally {
     await browser.close();
   }
