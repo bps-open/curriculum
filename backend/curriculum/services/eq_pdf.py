@@ -206,7 +206,9 @@ def publication_context(
         "pillars": pillars,
         "show_modules": bool(blocks & MODULE_BLOCKS),
         "reader_url": (
-            getattr(settings, "CURRICULUM_PUBLIC_ORIGIN", "https://admin.budapestschool.org").rstrip("/")
+            getattr(
+                settings, "CURRICULUM_PUBLIC_ORIGIN", "https://admin.budapestschool.org"
+            ).rstrip("/")
             + f"/curriculum/browse/{code}/"
         ),
         "intro_html": prose(texts["intro_markdown"]),

@@ -9,7 +9,9 @@ from curriculum.models import CurriculumDefinition
 from curriculum.services.documents import scoped_document
 
 IMAGE = re.compile(r"(!\[[^\]\n]*\]\(<?)([^<>\s)]+)(?=[>\s)])")
-IMAGE_ORIGIN = getattr(settings, "CURRICULUM_PUBLIC_ORIGIN", "https://admin.budapestschool.org").rstrip("/")
+IMAGE_ORIGIN = getattr(
+    settings, "CURRICULUM_PUBLIC_ORIGIN", "https://admin.budapestschool.org"
+).rstrip("/")
 
 
 def image_urls(value):

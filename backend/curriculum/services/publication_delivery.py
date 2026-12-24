@@ -14,9 +14,10 @@ log = logging.getLogger(__name__)
 def send_link(job, recipient, user, title, url):
     delivery = PublicationDelivery.objects.create(job=job, recipient=recipient, requested_by=user)
     try:
+        sender = getattr(settings, "CURRICULUM_BRAND_NAME", "A Budapest School")
         sent = send_mail(
             title,
-            f"{getattr(settings, 'CURRICULUM_BRAND_NAME', 'A Budapest School')} kiadványa (v{job.version}):\n\n{url}\n",
+            f"{sender} kiadványa (v{job.version}):\n\n{url}\n",
             settings.DEFAULT_FROM_EMAIL,
             [recipient],
             fail_silently=False,
