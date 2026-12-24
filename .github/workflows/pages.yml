@@ -81,6 +81,7 @@ jobs:
         run: |
           npm ci --prefer-offline --no-audit --no-fund
           npm run build
+          npm run gallery:build
       - name: Build curriculum frontend
         working-directory: backend/curriculum/frontend
         run: |
@@ -94,6 +95,7 @@ jobs:
           python manage.py migrate --noinput
           python manage.py import_curriculum_json ../examples/curriculum.json
           python manage.py export_pages ../site
+          cp -R frontend_shared/gallery-dist ../site/ui
       - name: Test the static site in the runner's preinstalled Chrome
         env:
           PLAYWRIGHT_CHANNEL: chrome

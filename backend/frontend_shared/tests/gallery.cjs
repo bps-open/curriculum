@@ -36,7 +36,7 @@ const assert = require("node:assert/strict");
         body: await readFile(file),
       });
     });
-    await page.goto("http://ui.test/");
+    await page.goto("http://ui.test/gallery.html");
     await page
       .getByRole("heading", { name: "BPS UI komponenskönyvtár" })
       .waitFor();
@@ -274,7 +274,7 @@ const assert = require("node:assert/strict");
       fullPage: true,
     });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("http://ui.test/?layout=workspace");
+    await page.goto("http://ui.test/gallery.html?layout=workspace");
     const main = page.getByRole("main");
     const rail = page.getByRole("complementary", { name: "Alkalmazások" });
     const context = page.getByRole("complementary", { name: "Munkanézetek" });
@@ -338,7 +338,7 @@ const assert = require("node:assert/strict");
       path: path.join(artifacts, "workspace-scroll-mobile.png"),
     });
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("http://ui.test/?layout=admin");
+    await page.goto("http://ui.test/gallery.html?layout=admin");
     const table = page.getByRole("region", { name: "Felszólítások" });
     const rowHeight = () =>
       table
@@ -385,7 +385,7 @@ const assert = require("node:assert/strict");
     // The admin form page: 36px fields and buttons, side panel beside the
     // fields only from 1144px of content, sticky save bar, black controls.
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("http://ui.test/?layout=form");
+    await page.goto("http://ui.test/gallery.html?layout=form");
     const height = (locator) =>
       locator.evaluate((element) =>
         Math.round(element.getBoundingClientRect().height),
@@ -486,9 +486,50 @@ const assert = require("node:assert/strict");
       path: path.join(artifacts, "form-mobile.png"),
       fullPage: true,
     });
+    // The component site: every page renders its example, on desktop and phone.
+    const fits = () =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("http://ui.test/");
+    await page.getByRole("heading", { name: "Ügynököknek" }).waitFor();
+    await page.screenshot({ path: path.join(artifacts, "site-home.png") });
+    const links = await page
+      .getByRole("navigation", { name: "Komponensek" })
+      .locator('a[href^="#/"]')
+      .evaluateAll((all) =>
+        all.map((a) => a.getAttribute("href")).filter((href) => href !== "#/"),
+      );
+    assert.ok(links.length > 40);
+    const llms = await readFile(path.join(root, "llms.txt"), "utf8");
+    for (const href of links) {
+      const id = href.slice(2);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`http://ui.test/${href}`);
+      await page.locator(`a[href="./components/${id}.md"]`).waitFor();
+      const example = page.getByTestId("example");
+      if (await example.count()) {
+        assert.ok(await example.locator("> div > *").count(), `${id} example`);
+      } else {
+        await page.frameLocator("iframe").locator("#root main").first().waitFor();
+      }
+      await page.setViewportSize({ width: 375, height: 812 });
+      assert.ok(await fits(), `${id} fits a phone`);
+      assert.ok(llms.includes(`components/${id}.md`));
+      const doc = await readFile(path.join(root, `components/${id}.md`), "utf8");
+      assert.ok(doc.includes('"@bps/ui/react"') || id === "tokens", id);
+      assert.ok(!doc.includes("../../src"), id);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("http://ui.test/#/button");
+    await page.getByRole("searchbox", { name: "Komponens keresése" }).fill("csúszka");
+    await page.getByRole("link", { name: "Slider", exact: true }).click();
+    await page.getByRole("heading", { name: "Slider", level: 1 }).waitFor();
+    await page.getByText("src/slider.tsx", { exact: true }).waitFor();
+    assert.equal(await page.title(), "Slider · BPS UI");
+    await page.screenshot({ path: path.join(artifacts, "site-component.png") });
     assert.deepEqual(errors, []);
     console.log(
-      "PASS shared UI browser: actions, dialog focus/Escape, tabs, desktop and mobile layout, admin density, action dialog and admin form page.",
+      "PASS shared UI browser: component site, actions, dialog focus/Escape, tabs, desktop and mobile layout, admin density, action dialog and admin form page.",
     );
   } finally {
     await browser.close();
