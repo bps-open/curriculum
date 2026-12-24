@@ -42,7 +42,7 @@ DJANGO_DEBUG=1 python manage.py runserver
 
 ## Public website on GitHub Pages
 
-[The CI and Pages workflow](.github/workflows/pages.yml) runs on every push and pull request. Backend checks run in parallel with shared UI and frontend checks, the latter also building and testing the public reader in headless Chromium. The browser job verifies public JSON and crawlable HTML generated from a freshly migrated database seeded with the synthetic example. npm and pip downloads are cached, and a newer push cancels outdated checks on the same ref.
+[The CI and Pages workflow](.github/workflows/pages.yml) runs on every push and pull request. Three jobs run in parallel. They check Django, test the shared UI and editor, and build the public website. Playwright uses the runner's preinstalled Chrome to verify the static reader with the synthetic example. npm and pip downloads are cached, and a newer push cancels outdated checks on the same ref.
 
 Only a successful run on `main` can deploy to [the public demo](https://bps-open.github.io/curriculum/). To publish your own fork, enable **Settings → Pages → Source → GitHub Actions** and keep the project path `/curriculum/`. Editing is available in a separately deployed instance.
 
