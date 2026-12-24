@@ -1,5 +1,5 @@
 import { Button, Field, Select, Textarea } from "@bps/ui/react";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 const variables = [
   "curriculum_code",
@@ -92,6 +92,7 @@ export function PublicationTemplateCode({
   disabled: boolean;
 }) {
   const editor = useRef<HTMLTextAreaElement>(null);
+  const insertionCaret = useRef<number | null>(null);
   const [snippet, setSnippet] = useState("0");
   const [cursor, setCursor] = useState(0);
   const [focused, setFocused] = useState(false);
@@ -101,20 +102,24 @@ export function PublicationTemplateCode({
   const suggestions = match
     ? variables.filter((variable) => variable.startsWith(match[1])).slice(0, 8)
     : [];
+  // Restore the caret after React updates the controlled value, before the next
+  // keystroke can change the selection (e.g. Select All followed by Paste).
+  useLayoutEffect(() => {
+    const position = insertionCaret.current;
+    if (position === null) return;
+    insertionCaret.current = null;
+    editor.current?.setSelectionRange(position, position);
+    editor.current?.focus();
+  });
+
   function insert(
     text: string,
     start = editor.current?.selectionStart ?? value.length,
     end = editor.current?.selectionEnd ?? start,
   ) {
+    insertionCaret.current = start + text.length;
+    setCursor(insertionCaret.current);
     onChange(value.slice(0, start) + text + value.slice(end));
-    setCursor(start + text.length);
-    requestAnimationFrame(() => {
-      editor.current?.focus();
-      editor.current?.setSelectionRange(
-        start + text.length,
-        start + text.length,
-      );
-    });
   }
   function complete(variable: string) {
     if (!match) return;

@@ -215,7 +215,7 @@ it("edits selection and Jinja template with live HTML and saves both together", 
   expect(intro).toHaveValue("{{ curriculum_code }}");
   await user.click(screen.getByRole("button", { name: "Beszúrás" }));
   expect((intro as HTMLTextAreaElement).value).toContain("break-after: page");
-  act(() => intro.focus());
+  expect(intro).toHaveFocus();
   await user.keyboard("{Control>}a{/Control}");
   await user.paste("<p>Új bevezető</p>");
   await user.click(screen.getByText("Mi kerüljön a kiadványba?"));
