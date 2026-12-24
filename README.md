@@ -1,5 +1,7 @@
 # Open Curriculum
 
+**[Projekt honlapja · Project website](https://bps-open.github.io/curriculum/)**
+
 An independent curriculum database, editor and public reader maintained by Budapest School. It uses Django, PostgreSQL and React with the shared `@bps/ui` component library. The portable [JSON Schema](contracts/curriculum/bps-curriculum.schema.json) and the [example curriculum](examples/curriculum.json) can be used independently of the application.
 
 ## Run your own instance
