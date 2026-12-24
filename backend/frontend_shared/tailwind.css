@@ -1,0 +1,343 @@
+@import "./layout.css";
+@source "./index.js";
+@source "./src";
+
+/*
+ * Inter, saját kiszolgálásból (offline is működik). Csak a latin és a latin-ext
+ * készlet kell (a magyar ő, ű a latin-extben van); a csomag teljes CSS-e a görög,
+ * cirill és vietnámi fájlokat is a PWA precache-be tenné.
+ */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/inter-latin-ext-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/inter-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * BPS design tokenek. Forrás: a weboldal Figma terve (BPS.ORG-Website fájl, Colors és
+ * Typography oldal); ugyanezek az értékek vannak az apps/website/style.css-ben.
+ * Két réteg: a nyers BPS paletta (bps-*), és a shadcn szemantikus nevek, amelyek
+ * a palettára mutatnak. Komponensben a szemantikus nevet használd
+ * (bg-primary, text-muted-foreground); nyers színt csak indokolt esetben.
+ */
+@theme {
+  --color-bps-black: #121212;
+  --color-bps-white: #ffffff;
+
+  --color-bps-gray-0: #f4f4f4;
+  --color-bps-gray-50: #e8e8e8;
+  --color-bps-gray-100: #cacaca;
+  --color-bps-gray-200: #adadad;
+  --color-bps-gray-300: #8f8f8f;
+  --color-bps-gray-400: #727272;
+  --color-bps-gray-500: #545454;
+  --color-bps-gray-700: #323232;
+  --color-bps-gray-900: #111111;
+
+  --color-bps-red-50: #fdeaea;
+  --color-bps-red-100: #fbd3d3;
+  --color-bps-red-500: #ed2124;
+  --color-bps-red-600: #f14d50;
+  --color-bps-red-700: #8e1416;
+  /* A fő gomb pirosa: a márkapirosnál sötétebb, hogy a fehér felirat 5,3:1 legyen. */
+  --color-bps-red-button: #d41a1d;
+  --color-bps-red-button-hover: #b8171a;
+  /* Borostyán az admin állapotokhoz: ikon és keret (fehéren 5,0:1). */
+  --color-bps-amber-700: #b45309;
+
+  --color-bps-blue-light: #e8f3fc;
+  --color-bps-blue-dark: #1b82e3;
+
+  --color-bps-green-500: #009437;
+
+  --font-sans:
+    'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /*
+   * Sugarak: a shadcn/ui arányai (6/8/10/14 px). A weboldal pill formája és
+   * 24 px-es kártyái marketingfelületre valók; az appban nyugodtabb a kisebb sugár.
+   */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  /*
+   * A kezelőelemek (gomb, fül, címke, menüpont) alakja: a shadcn rounded-md;
+   * munkamódban (data-density='admin') 3 px, lásd lent.
+   */
+  --radius-control: 8px;
+
+  /* A shadcn shadow-sm: kártya hover, kiemelés. */
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+
+  /*
+   * Tipográfia: a Figma paragraph és header stílusai, mobilra szabva.
+   * A weboldal 72 és 40 px-es címei marketingoldalra valók; az appban a
+   * legnagyobb cím a Figma h3 mérete (32 px).
+   */
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 26px;
+  --text-lg: 18px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 32px;
+  --text-3xl--line-height: 40px;
+
+  /* Figma „subtitle”: nagybetűs felülcím, 1 px betűköz (tracking-overline), hogy ne törjön. */
+  --tracking-overline: 1px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+  --color-info: var(--info);
+  --color-info-muted: var(--info-muted);
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
+  --color-link: var(--link);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+:root {
+  --background: var(--color-bps-white);
+  --foreground: var(--color-bps-black);
+  --card: var(--color-bps-white);
+  --card-foreground: var(--color-bps-black);
+
+  /* Fő akció: a márkapiros gombárnyalata (fehér felirattal 5,3:1). */
+  --primary: var(--color-bps-red-button);
+  --primary-hover: var(--color-bps-red-button-hover);
+  --primary-foreground: var(--color-bps-white);
+
+  /* Másodlagos akció: a weboldal btn-secondary-ja (világosszürke pill). */
+  --secondary: var(--color-bps-gray-0);
+  --secondary-hover: var(--color-bps-gray-50);
+  --secondary-foreground: var(--color-bps-black);
+
+  --muted: var(--color-bps-gray-0);
+  --muted-foreground: var(--color-bps-gray-500);
+  --accent: var(--color-bps-gray-0);
+  --accent-foreground: var(--color-bps-black);
+
+  /*
+   * A fő akció is piros, ezért a törlés és a hiba sötétvörös (red-700): így nem
+   * keveredik a „Tovább” gombbal, és fehér szöveggel is jól olvasható.
+   */
+  --destructive: var(--color-bps-red-700);
+  --destructive-foreground: var(--color-bps-white);
+  --destructive-muted: var(--color-bps-red-50);
+
+  /* A zöld és a kék fehéren 4,5:1 alatt van: ikonra, keretre, háttérre való, szövegre nem. */
+  --success: var(--color-bps-green-500);
+  --success-muted: #e6f4eb;
+  --info: var(--color-bps-blue-dark);
+  --info-muted: var(--color-bps-blue-light);
+  /* Figyelmet kérő állapot (nyitott, lejárt, részben teljesült): a borostyán
+   * csak ikon és keret, a címke háttere warning-muted, rajta foreground szöveg. */
+  --warning: var(--color-bps-amber-700);
+  --warning-muted: #fdf3e1;
+
+  /* Szövegközi link: a weboldal prose linkszíne. */
+  --link: var(--color-bps-red-700);
+
+  --border: var(--color-bps-gray-50);
+  --input: var(--color-bps-gray-100);
+  --ring: var(--color-bps-black);
+}
+
+/*
+ * Sűrűségi módok (design system v24): levegős, sűrű, admin. A módot az útvonal
+ * dönti el; az AppFrame tartalomkonténere kapja a data-density attribútumot.
+ * Komponens nem kérdezi le a módot, ezeket a változókat használja. Az alap
+ * (attribútum nélkül) a levegős mód.
+ */
+:root,
+[data-density='comfortable'] {
+  --card-radius: 14px;
+  --card-padding: 24px;
+  --stack-gap: 16px;
+  --page-title-size: 32px;
+  --page-title-weight: 800;
+  --section-title-size: 18px;
+  --body-size: 16px;
+  --button-h: 44px;
+  --button-px: 20px;
+  --button-font: 16px;
+  --row-h: 56px;
+  --screen-padding: 16px;
+  /*
+   * Telefonon ujjal kattintanak: 44 px-es gomb és mező, 16 px-es szöveg
+   * mindenkinek. A sűrű 36 px-es méret csak asztali munkamódban (admin) él.
+   */
+  --field-h: 44px;
+  --field-font: 16px;
+  --control-size: 24px;
+}
+
+@media (min-width: 768px) {
+  :root,
+  [data-density='comfortable'] {
+    --screen-padding: 40px;
+  }
+}
+
+[data-density='compact'] {
+  --card-radius: 16px;
+  --card-padding: 16px;
+  --stack-gap: 12px;
+  --page-title-size: 24px;
+  --page-title-weight: 600;
+  --section-title-size: 18px;
+  --body-size: 15px;
+  --row-h: 44px;
+  --screen-padding: 20px;
+  --field-h: 44px;
+  --control-size: 20px;
+}
+
+/*
+ * Munkamód (admin, tanári munkafelület): szigorú forma. A márkát a logó, a betű
+ * és a piros fő gomb hordozza, nem a lekerekítés. A Tailwind rounded-sm…xl
+ * osztályai ezekből a változókból számolnak, így minden keret, táblázat, mező
+ * és panel 2–4 px-es lesz anélkül, hogy a komponenseket egyenként átírnánk.
+ * A pill kezelőelemek a rounded-control osztályt használják.
+ */
+[data-density='admin'] {
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-control: 3px;
+  --shadow-card: none;
+}
+
+/*
+ * A munkaterület alatt egy halvány semleges felületszint: a táblázat, a
+ * panelek és az olvasó fehér lapként ülnek rajta (a navigáció fehér marad).
+ */
+.bps-workspace-content[data-density='admin'] {
+  background: var(--color-bps-gray-0);
+}
+
+/*
+ * Admin 768 px alatt: az AppFrame telefonon nem adja ki a munkamódot
+ * (useScreenDensity), ott a levegős mód él. Ez a blokk csak akkor számít, ha
+ * egy komponens maga teszi ki a data-density='admin'-t keskeny képernyőn.
+ */
+[data-density='admin'] {
+  --card-radius: 0px;
+  --card-padding: 0px;
+  --stack-gap: 16px;
+  --page-title-size: 20px;
+  --page-title-weight: 600;
+  --section-title-size: 18px;
+  --body-size: 16px;
+  --button-h: 44px;
+  --row-h: 44px;
+  --screen-padding: 16px;
+  --field-h: 44px;
+  --field-font: 16px;
+  --control-size: 24px;
+}
+
+@media (min-width: 768px) {
+  [data-density='admin'] {
+    --section-title-size: 14px;
+    --body-size: 14px;
+    --row-h: 36px;
+    --field-h: 36px;
+    --field-font: 14px;
+    --control-size: 20px;
+    --button-h: 36px;
+    --button-px: 14px;
+    --button-font: 14px;
+    --page-title-size: 18px;
+    /* Asztali munkamódban egy fokkal kisebb betűskála: több sor fér a képernyőre. */
+    --text-xs: 11px;
+    --text-xs--line-height: 14px;
+    --text-sm: 13px;
+    --text-sm--line-height: 18px;
+    --text-base: 14px;
+    --text-base--line-height: 20px;
+    --text-lg: 15px;
+    --text-lg--line-height: 20px;
+    --text-xl: 17px;
+    --text-xl--line-height: 24px;
+    --text-2xl: 19px;
+    --text-2xl--line-height: 26px;
+    --text-3xl: 22px;
+    --text-3xl--line-height: 28px;
+  }
+}
+
+/*
+ * Felülcím (bps-overline: „Teendő”, „Modul”): kis szürke cím, nagybetű és
+ * ritkítás nélkül, minden nézetben. A ritkított nagybetű a weboldalra való.
+ */
+.bps-overline {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+@layer components {
+  /*
+   * Native select without the browser's own arrow (it sits 4–8px from the edge
+   * and differs per browser): a 16px chevron 12px from the right edge, the
+   * same as the text's 12px left padding. Pair it with pl-3 pr-9.
+   */
+  .bps-select {
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23121212' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right calc(var(--spacing) * 3) center;
+    background-repeat: no-repeat;
+  }
+}

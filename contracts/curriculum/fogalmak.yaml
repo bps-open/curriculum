@@ -1,0 +1,676 @@
+strandLevels:
+  pillar: Pillér
+  developmentArea: Fejlesztési terület
+  topic: Téma
+goalLevels:
+  Recall: Felidézés
+  Explain: Magyarázat saját szavakkal
+  UseConceptIndependently: Önálló fogalomhasználat
+  WithGuidance: Segítséggel
+  Independently: Önállóan
+  OccasionallyUnprompted: Alkalomszerűen, emlékeztetés nélkül
+  ConsistentlyUnprompted: Következetesen, emlékeztetés nélkül
+goalFields:
+  type: {label: Célfajta}
+  statement: {label: Állítás}
+  expected: {label: Elvárt fokozat}
+  evidence: {label: A fokozatok felismerhető jelei}
+  activity: {label: Gyakorlandó tevékenység}
+  reflectionPrompt: {label: Önreflexiós kérdés}
+  situation: {label: Biztosítandó helyzet}
+types:
+  Curriculum:
+    label: "tantárgy (kurrikulum)"
+    en: curriculum
+    definition: "Egy tantárgy teljes leírása: mit tanulnak a gyerekek, milyen sorrendben, és miért. Ez a tantervi fa gyökere: alatta a pillérek, azok alatt a fejlesztési területek és a témák. A tantárgynak saját szakaszcéljai is lehetnek. A kurrikulum az adatbázisban él, és innen készül az export."
+    example: A Jóllét kurrikulum (BPS-JOLLET), benne a 7 pillérrel; ennek egyik pillére az Érzelmi intelligencia.
+    oak: Curriculum (Oak nem nevesíti külön; a Programme-ok és Subject-ek összessége)
+  strand:
+    label: "pillér, fejlesztési terület, téma"
+    en: strand
+    definition: "A tantárgy alatti három szint közös rekordformája. A pillér a tantárgy nagy részterülete, alatta fejlesztési területek, azok alatt témák állhatnak. Mindegyik a tudás tengelyén van: azt mondja meg, MIT tanulnak, évfolyamtól függetlenül. A szintet az x-bps-strandLevel mező jelöli, és egyeznie kell a fában elfoglalt hellyel. Minden szinten lehetnek szakaszcélok. A régi „alpillér” szó helyett ma fejlesztési területet mondunk."
+    example: "Érzelmi intelligencia (pillér), alatta Az érzelmek számítanak, Kapcsolatom önmagammal, Kapcsolatom másokkal (fejlesztési területek). A szakaszcélok itt közvetlenül a fejlesztési területen vannak, téma nélkül."
+    oak: Strand, SubStrand
+  programme:
+    label: tanulási ív
+    en: programme
+    definition: 'Egy vagy több évfolyam modulsorozata, sorrendben. A tanulási ív az idő tengelye: azt
+      mondja meg, MIKOR mi következik. Egy ív általában egy tanév egy pillérből.'
+    example: EQ ötödik év „Én meg a többiek” – három modul, trimeszterenként egy.
+    oak: Programme
+  unit:
+    label: modul
+    en: unit
+    definition: 'Összefüggő foglalkozássorozat egy témáról, jellemzően egy trimeszternyi. A modulnak vannak
+      céljai (mit tudnak a végére), foglalkozásai sorrendben, és értékelése. A modul a kurrikulum legfontosabb
+      egysége: ezt tervezik, tanítják és értékelik egyben.'
+    example: „A láthatatlan hajtóerők – Miért érzem ezt és mit csináljak vele?” (5. év, 2. trimeszter,
+      12 foglalkozás).
+    oak: Unit
+  lesson:
+    label: foglalkozás
+    en: lesson
+    definition: Egy tanóra vagy alkalom. Hogy melyik modulhoz tartozik és hányadik, azt nem a foglalkozás
+      tudja, hanem a modul foglalkozáslistája; így ugyanaz a foglalkozás több modulban is szerepelhet.
+    example: „A Hangulatmérő” – a négy kvadráns logikája, érzelemkártyákkal.
+    oak: Lesson
+  activity:
+    label: gyakorlat
+    en: activity
+    definition: Újrahasznosítható játék, feladat vagy rutin lépésekkel, amelyet több foglalkozás is használhat.
+      A foglalkozás egyszeri alkalom; a gyakorlat recept, amelyet bármikor elő lehet venni.
+    example: „Hangulatmérő check-in, check-out” – 10 perc, lépésekkel és facilitálási tippekkel.
+    oak: nincs megfelelője (Oak-ban a tevékenység a lecke része)
+  concept:
+    label: fogalom (tudástár)
+    en: concept
+    definition: 'A tudástár egy szócikke: egy fogalom, amelyet a gyerekek vagy a tanárok megtanulnak és
+      használnak. A fogalmak egymásra mutathatnak (tágabb fogalom, rokon fogalmak), így fogalmi hálót
+      alkotnak.'
+    example: Trigger; Érzet, érzelem, érzés, hangulat; RULER.
+    oak: nincs külön osztálya (Oak-ban a kulcsfogalmak a lecke szövegében vannak)
+  tool:
+    label: eszköz
+    en: tool
+    definition: 'Visszatérő módszer vagy segédeszköz, amelyet évről évre újra használnak: a RULER négy
+      alapeszköze, vagy egy iskolai önértékelő kérdőív. Az eszköz több gyakorlatot is összefoghat.'
+    example: Hangulatmérő; EQ kódex; Meta-idő; Iskolai érzelmi kultúra checklist.
+    oak: nincs megfelelője
+  thread:
+    label: szál
+    en: thread
+    definition: 'Egy gondolat vagy készség fejlődése évfolyamokon és modulokon át. A pillér terület, a
+      szál egy végigkövethető vonal a területen belül: például hogyan gazdagodik az érzelmi szókincs az
+      1. évtől a 8.-ig.'
+    example: Érzelmi szókincs (1. évben 5 alapérzelem, 5. évben a hangulatmérő 100 szava).
+    oak: Thread
+  Outcome:
+    label: cél (tanulási eredmény)
+    en: outcome
+    definition: "Egy állítás arról, mit tud, ért vagy mire képes a tanuló. Célja lehet a tantárgynak, a pillérnek, a fejlesztési területnek és a témának (szakaszonként), az ívnek és a modulnak. Kétféle van. A tantervi cél (szakaszcél, pillércél) egyszerű: azonosító, szöveg és opcionálisan „ezt szolgálja” és a célfajta címkéje (x-bps-goalType). A modulcél ezen felül visszajelzési célt kaphat, hat fajta közül (lásd alább). Egy cél a supports mezővel egy magasabb szintű célra mutathat: így látszik, melyik modul melyik szakaszcélért dolgozik."
+    example: „Megértik, hogy minden érzelem információ, és mögötte egy fontos szükséglet állhat.” (modulcél,
+      lo-1)
+    oak: ContentDescriptor (pillércél), Progression (szakaszcél)
+  Goal:
+    label: Visszajelzési cél
+    en: Goal
+    definition: A modulcélok hat fajtája. Azt adja meg, hogy miről adunk visszajelzést.
+  Understand:
+    label: Megértés
+    en: Understand
+    definition: Valaminek a megértése, a felidézéstől a fogalom önálló használatáig.
+  CanDo:
+    label: Készség
+    en: CanDo
+    definition: Egy készség alkalmazása segítséggel vagy önállóan.
+  Practice:
+    label: Gyakorlás
+    en: Practice
+    definition: Egy megnevezett tevékenység gyakorlása.
+  Habit:
+    label: Szokás
+    en: Habit
+    definition: A viselkedés előfordulása emlékeztetés nélkül, alkalomszerűen vagy következetesen.
+  Attitude:
+    label: Attitűd
+    en: Attitude
+    definition: Attitűd, amelyhez opcionális önreflexiós kérdés kapcsolódhat.
+  Encounter:
+    label: Találkozás
+    en: Encounter
+    definition: Biztosítandó helyzet, amelyben a tanuló részvétele követhető.
+  Provenance:
+    label: eredet
+    en: provenance
+    definition: Kitől származik a tartalom (ember, AI-val segítve, AI által írva), és ki nézte át.
+    example: '{origin: human, unreviewedFields: [rulerSkills, tools]} – emberi tartalom, de két mezőjét
+      gép töltötte ki.'
+  Placeholder:
+    label: üres hely
+    en: placeholder
+    definition: Kitöltetlen alkalom egy modul foglalkozáslistájában. Nem entitás, nincs azonosítója; amikor
+      tartalmat kap, egy valódi foglalkozás lép a helyére.
+    example: '{placeholder: true, sessionLabel: ''9''}'
+  Alignment:
+    label: megfeleltetés
+    en: alignment
+    definition: Kapcsolat egy külső keretrendszer elemével, például a NAT egy céljával vagy a Jóllét-repó
+      egy témakörével.
+    example: '{framework: BPS-JOLLET-TEMAKOR, targetCode: 05-06__eq__5-2__…, relation: exactMatchOf}'
+  Resource:
+    label: forrás, csatolmány
+    en: resource
+    definition: 'Külső anyag, amelyre a tartalom épül vagy amelyet használ: link, munkalap, szakirodalom,
+      média.'
+  Rights:
+    label: jogok
+    en: rights
+    definition: Licenc és jogtulajdonos, ha eltér a kurrikulum alapértelmezett licencétől.
+  Alias:
+    label: másik név
+    en: alias
+    definition: Egy fogalom vagy eszköz másik neve, amelyen egy adott évfolyamon tanítják.
+    example: A Hangulatmérőt az 1. évben Hangulatháznak hívják.
+  Vocabularies:
+    label: szótárak
+    en: vocabularies
+    definition: A kurrikulum közös listái (vocabularies.yaml), amelyekre az entitások kóddal hivatkoznak.
+shared:
+  summary:
+    label: összefoglaló
+    definition: Egy-két mondatos leírás; ez jelenik meg listákban és kártyákon.
+  rulerSkills:
+    label: RULER-készségek
+    definition: 'A RULER öt lépése közül melyeket fejleszti: recognize (felismerés), understand (megértés),
+      label (megnevezés), express (kifejezés), regulate (szabályozás).'
+  concepts:
+    label: fogalmak
+    definition: A tudástár fogalmai, amelyek itt előkerülnek.
+    target: concept
+  tools:
+    label: eszközök
+    definition: Az eszközök, amelyeket itt használnak.
+    target: tool
+  activities:
+    label: gyakorlatok
+    definition: A gyakorlatok, amelyeket itt használnak.
+    target: activity
+  yearGroups:
+    label: évfolyamok
+    definition: Mely évfolyamokra vonatkozik (0 = előkészítő év).
+  durationMinutes:
+    label: időtartam
+    definition: Percben, egy számmal vagy {min, max} tartománnyal.
+  materials:
+    label: eszközigény
+    definition: Mi kell hozzá (papír, kártyák, tábla …).
+  keyQuestions:
+    label: kulcskérdések
+    definition: A kérdések, amelyeket a tanár feltesz.
+  introducedInYear:
+    label: bevezetés éve
+    definition: Melyik évfolyamon találkoznak vele először.
+  aliases:
+    label: más nevek
+    definition: Más nevek, amelyeken egy-egy évfolyamon tanítják.
+  description:
+    label: leírás
+    definition: Szöveges leírás.
+  note:
+    label: megjegyzés
+    definition: Szabad megjegyzés szerkesztőknek.
+  name:
+    label: név
+    definition: Az elem címe, ahogy a tanárok és a gyerekek ismerik.
+  source:
+    label: forrás
+    definition: Honnan származik a szöveg (dokumentum és hely).
+  dateModified:
+    label: módosítás dátuma
+    definition: Az utolsó érdemi változás napja (ÉÉÉÉ-HH-NN).
+  id:
+    label: azonosító
+    definition: Állandó, ékezet nélküli kisbetűs azonosító (pl. a-hangulatmero). Közzététel után soha
+      nem változik, és nem kódol évfolyamot vagy sorrendet.
+  totalSessions:
+    label: tervezett alkalomszám
+    definition: A modul összes tervezett alkalma, a foglalkozáshelyek számától külön megadva.
+    since: 0.7.5
+fields:
+  common:
+    type:
+      label: típus
+      definition: Az entitás típusa (strand, programme, unit, lesson, activity, concept, tool, thread).
+    status:
+      label: "állapot (kidolgozottság)"
+      definition: "Hol tart a kidolgozás: tervezett, vázlat, kidolgozott, kipróbált vagy archív (már nem tanítják). Kidolgozott és kipróbált elemre szigorúbb szabályok vonatkoznak. A „vázlat” a tartalomról szól, nem azonos a piszkozattal (lásd lent)."
+    participants:
+      label: résztvevők
+      definition: 'Kinek szól a gyakorlatban: tanulóknak, tanároknak, vegyesen vagy az iskola egészének.'
+    visibility:
+      label: láthatóság
+      definition: 'Nyilvános vagy belső. A belső tartalom nem kerül a nyilvános weboldalra
+        és exportba, és a láthatóság öröklődik: egy belső ív elrejti a moduljait, egy belső modul a foglalkozásait.'
+    altLabels:
+      label: idegen nyelvű nevek
+      definition: 'A név más nyelveken, nyelvkóddal (pl. en: Mood Meter).'
+    tags:
+      label: címkék
+      definition: Szabad kulcsszavak kereséshez és szűréshez.
+    strands:
+      label: pillérek
+      definition: Mely pillérhez vagy alpillérhez tartozik az elem.
+      target: strand
+    alignments:
+      label: megfeleltetések
+      definition: Kapcsolatok külső keretrendszerekhez (NAT, Jóllét-témakörök, Yale RULER).
+    resources:
+      label: források
+      definition: Csatolmányok, linkek, szakirodalom.
+    rights:
+      label: jogok
+      definition: Licenc, ha eltér a kurrikulumétól.
+    provenance:
+      label: eredet
+      definition: Ki írta (ember vagy AI), ki nézte át, és mely mezőit töltötte ki gép.
+    contributors:
+      label: kidolgozók
+      definition: Akik a tartalmat kidolgozták (pl. „A MODULT KIDOLGOZTA”).
+      since: 0.7.3
+    replaces:
+      label: helyettesíti
+      definition: Egy korábbi, archivált változat azonosítója, amelyet ez az elem vált.
+      target: same
+    versionNote:
+      label: változási megjegyzés
+      definition: Mi változott a korábbi változathoz képest.
+    body:
+      label: szöveg
+      definition: 'Hosszabb szöveg Markdownban (a fájlban a fejléc alatt). Wikilinkkel hivatkozhat más
+        elemre: [[tool/hangulatmero]].'
+  strand:
+    code:
+      label: kód
+      definition: Rövid kód, amelyet más BPS-dokumentumok használnak (pl. EQ, MOZ, GM).
+    subStrands:
+      label: "alszintek"
+      definition: "A közvetlen gyermekek sorrendben: a pillér alatt fejlesztési területek, a terület alatt témák. Minden gyermeknek csak egy szülője lehet."
+      target: strand
+    x-bps-strandLevel:
+      label: "tantervi szint"
+      definition: "Pillér, fejlesztési terület vagy téma. A besorolásnak egyeznie kell a fa szerinti szinttel: pillér a tantárgy alatt, terület a pillér alatt, téma a terület alatt. Ha hiányzik, a régi adatban a szülői út adja meg."
+    outcomes:
+      label: pillércélok
+      definition: "Amit a pillér (terület, téma) egészében elérni szeretnénk, évfolyamtól függetlenül. A célfajta csak címke."
+    stageOutcomes:
+      label: szakaszcélok
+      definition: "Szakaszvégi eredmények: mit tud a tanuló egy pedagógiai szakasz végére ebben a pillérben, fejlesztési területben vagy témában. Ez a fa × szakasz rács egy cellája; szakaszonként egy csoport, benne több cél és egy opcionális összefoglaló (pl. a korcsoportváltás irányelvei). A célok fajtája címke, a hivatkozásuk pl. strand/az-erzelmek-szamitanak#s-2. A négyéves (alsós, felsős) célok a korcsoport utolsó szakaszához kerülnek: az alsós a 03-04, a felsős a 07-08 szakaszhoz."
+    pedagogy:
+      label: hogyan tanulja meg
+      definition: 'A pillér tanulásának módja: milyen helyzetekben, módszerekkel tanulják meg a gyerekek
+        (a Craft-anyag „Hogyan tanulja meg?” része).'
+      since: 0.7.3
+    evidenceOfLearning:
+      label: honnan tudjuk
+      definition: Miből látszik, hogy a tanuló megtanulta (a Craft-anyag „Honnan tudjuk, hogy megtanulta?”
+        része).
+      since: 0.7.3
+    rubric:
+      label: értékelési szempontok
+      definition: 'A pillér (vagy témakör) rubrikasorai: szempont, kód (pl. SCA83), szintenként leírás,
+        és hogy melyik pillércélt méri. Egy témakör az alpillér alatti pillér, így a tanulási háló témakörei
+        is ide kerülnek.'
+      since: 0.7.4
+  programme:
+    subtitle:
+      label: alcím
+      definition: Az év mottója vagy címe (pl. „Én meg a többiek”).
+    summary:
+      label: bevezető
+      definition: Mi jellemzi ezt a korosztályt, és mire épül az év.
+    bigQuestion:
+      label: nagy kérdés
+      definition: Az évet átfogó kérdés (főleg a gimnáziumi íveknél).
+    learningOutcomes:
+      label: az ív céljai
+      definition: Mit tud és mire képes a tanuló az ív végére, ha ezek nincsenek pillérenként bontva (különben
+        a pillér szakaszcéljai valók erre).
+      since: 0.7.4
+    units:
+      label: modulok
+      definition: Az ív moduljai, a tanítás sorrendjében.
+      target: unit
+  unit:
+    programme:
+      label: tanulási ív
+      definition: Melyik ívhez tartozik (az ív units listájának meg kell egyeznie vele).
+      target: programme
+    yearGroup:
+      label: évfolyam
+      definition: Melyik évfolyamon tanítják.
+    term:
+      label: trimeszter
+      definition: Hányadik trimeszterben (1–3). A trimeszter, a félév és a sorszám közül legfeljebb egy
+        adható meg.
+    semester:
+      label: félév
+      definition: Hányadik félévben (1–2).
+    unitNumber:
+      label: sorszám
+      definition: A modul sorszáma, ha nem trimeszterhez vagy félévhez kötött.
+    whyThisWhyNow:
+      label: miért ez, miért most
+      definition: Miért éppen ebben a korban és ebben a sorrendben tanítjuk.
+    priorKnowledge:
+      label: előzetes tudás
+      definition: Mire épít; szöveg vagy hivatkozás egy korábbi célra.
+    learningOutcomes:
+      label: modulcélok
+      definition: "Mit tudnak a tanulók a modul végére (azonosítójuk lo-1, lo-2 …). Mindegyik kaphat visszajelzési célt (x-bps-goal, hat fajta), és az „ezt szolgálja” mezővel szakaszcélra mutathat. Kidolgozott modulnál kötelező."
+    lessons:
+      label: foglalkozások
+      definition: 'A foglalkozások sorrendben; egy kitöltetlen alkalom helyén üres hely ({placeholder:
+        true}) áll. Kidolgozott modulnál kötelező.'
+      target: lesson
+    sections:
+      label: szakaszok
+      definition: A modul belső tagolása, ha van (pl. „Hajrá-hét”); a foglalkozásai a modul foglalkozásai
+        közül valók.
+    assessmentTasks:
+      label: feladathelyzetek
+      definition: Helyzetek, amelyekben a tanulók megmutatják a tudásukat (a Craft-anyag „Tudást megmutató”
+        része).
+    rubric:
+      label: értékelési szempontok
+      definition: 'Rubrika: szempontok, mindegyikhez leírás, megfigyelhető jelek, szintek, és hogy melyik
+        modulcélt méri.'
+    bigQuestion:
+      label: hívókérdés
+      definition: A modult átfogó kérdés, amelyre a modul keresi a választ.
+      since: 0.7.4
+    duration:
+      label: időtartam
+      definition: "Meddig tart a modul: hetek, heti alkalmak, alkalmanként perc, az alkalmak száma összesen (totalSessions, 0.7.5 óta), és/vagy szövegesen (pl. „10 hét, heti 2×90 perc”)."
+      since: 0.7.4
+    vocabulary:
+      label: szókészlet
+      definition: A modulban megtanult kifejezések.
+    crossCurricular:
+      label: tantárgyi kapcsolódások
+      definition: Más tantárgyak, amelyekhez a modul kapcsolódik.
+    threads:
+      label: szálak
+      definition: A szálak, amelyeket a modul visz tovább.
+      target: thread
+    buildsTowards:
+      label: erre épül tovább
+      definition: Későbbi modulok, amelyek erre a modulra építenek.
+      target: unit
+    alternativeTo:
+      label: változata ennek
+      definition: Egy másik modul, amelynek ez a változata (pl. haladó és kezdő). Az ív mindkettőt felsorolja,
+        a tanár választ közülük.
+      target: unit
+      since: 0.7.3
+    variantLabel:
+      label: változat neve
+      definition: A változat rövid neve, pl. „haladó” vagy „kezdő”.
+      since: 0.7.3
+  lesson:
+    sessionLabel:
+      label: alkalom
+      definition: Hányadik alkalom a forrás szerint (pl. „4”, „1-2.”, „EXTRA”).
+    brief:
+      label: röviden
+      definition: Mi történik a foglalkozáson, egy-két mondatban.
+    focus:
+      label: fókusz
+      definition: A foglalkozás EQ-fogalma vagy fő témája (a drótváz „EQ fogalom” oszlopa).
+    learningSituation:
+      label: tanulási helyzet
+      definition: Milyen helyzetben, milyen eszközökkel tanulnak (játék, beszélgetés, mese …).
+    optional:
+      label: választható
+      definition: Extra vagy elágazó foglalkozás (EXTRA, ELÁGAZÁS, +1).
+    alternativeTo:
+      label: helyette is tartható
+      definition: Egy másik foglalkozás, amelynek ez az alternatívája.
+      target: lesson
+    phases:
+      label: óraszakaszok
+      definition: 'Az óra menete szakaszokra bontva: név, idő, leírás, gyakorlatok, kulcskérdések.'
+    homework:
+      label: otthoni feladat
+      definition: Feladat a következő alkalomig.
+    pupilOutcome:
+      label: a foglalkozás célja
+      definition: Egy mondat arról, mit tud a tanuló az óra végére.
+    keyLearningPoints:
+      label: fő tanulságok
+      definition: A legfontosabb dolgok, amiket az órán megtanulnak.
+    keywords:
+      label: kulcsszavak
+      definition: Az óra kulcsszavai.
+    misconceptions:
+      label: tévhitek
+      definition: Gyakori téves elképzelések és a helyreigazításuk.
+  activity:
+    ageRange:
+      label: életkor
+      definition: Életkor években, ahogy a forrás adja (pl. 8–18 év, 7+), az évfolyamok mellett.
+      since: 0.7.3
+    groupSize:
+      label: csoportméret
+      definition: Hány fővel működik (pl. „párban”, „4–6 fős csoport”).
+    steps:
+      label: lépések
+      definition: A gyakorlat lépései sorrendben.
+    facilitationTips:
+      label: facilitálási tippek
+      definition: Tanácsok a gyakorlat vezetéséhez.
+    debriefQuestions:
+      label: feldolgozó kérdések
+      definition: Kérdések a gyakorlat utáni beszélgetéshez.
+  concept:
+    summary:
+      label: meghatározás
+      definition: A fogalom rövid meghatározása. Kidolgozott fogalomnál kötelező.
+    broader:
+      label: tágabb fogalom
+      definition: Az a fogalom, amelynek ez egy fajtája vagy része.
+      target: concept
+    related:
+      label: rokon fogalmak
+      definition: Más fogalmak, amelyekkel összefügg.
+      target: concept
+  tool:
+    usageContexts:
+      label: használati helyzetek
+      definition: Mikor és mire használják (helyzet és cél).
+    tips:
+      label: tippek
+      definition: Amit fontos tudni a használatáról.
+    questionGroups:
+      label: kérdéscsoportok
+      definition: Kérdőív-eszköznél a kérdések csoportokban.
+  thread:
+    description:
+      label: leírás
+      definition: Mit követ a szál, és miért fontos.
+    progression:
+      label: fejlődés
+      definition: Évfolyamonként mi történik a szálon.
+  Curriculum:
+    id:
+      label: azonosító
+      definition: A kurrikulum kódja nagybetűvel (pl. BPS-JOLLET).
+    subtitle:
+      label: alcím
+      definition: Egy mondat arról, mi ez a kurrikulum.
+    version:
+      label: verzió
+      definition: A tartalom verziószáma (pl. 0.2.0); nem azonos a séma verziójával.
+    language:
+      label: nyelv
+      definition: A tartalom nyelve (pl. hu).
+    license:
+      label: licenc
+      definition: Az alapértelmezett licenc (pl. CC-BY-SA-4.0); egy elem a saját jogok mezőjével eltérhet
+        tőle.
+    translationOf:
+      label: fordítása ennek
+      definition: Ha fordítás, melyik kurrikulumé.
+    authors:
+      label: szerzők
+      definition: A kurrikulum szerzői.
+    vision:
+      label: vízió
+      definition: A kurrikulum víziója, szöveg.
+    body:
+      label: bevezető és útmutató
+      definition: 'A kurrikulum hosszabb szövege Markdownban: bevezető, használati útmutató.'
+      since: 0.7.4
+    resources:
+      label: általános források
+      definition: A kurrikulum egészére szóló linkek, csatolmányok, szakirodalom.
+      since: 0.7.4
+    stageGoals:
+      label: régi szakaszcélok
+      definition: "Régi, szöveges célok egy évfolyam végére. Olvasható, de helyette a tantárgyi szakaszcélokat (stageOutcomes) használjuk."
+    stageOutcomes:
+      label: "tantárgyi szakaszcélok"
+      definition: "Tantárgyi célok pedagógiai szakaszonként: egy csoport szakaszonként (szakasz, opcionális összefoglaló, célok). A célok fajtája címke, hivatkozásuk pl. curriculum#lo-1. A szerkesztőben a Tanterv fa gyökerén (a tantárgyon) szerkeszthetők."
+    competencyAreas:
+      label: kompetenciaterületek
+      definition: "A korábbi tantárgyi célgyűjtemények. Régi forma; helyette a tantárgy, a pillérek és a fejlesztési területek szakaszcéljai használatosak."
+    strands:
+      label: pillérek
+      definition: A felső szintű pillérek, sorrendben.
+      target: strand
+    programmes:
+      label: tanulási ívek
+      definition: Az ívek, sorrendben.
+      target: programme
+    responsibilities:
+      label: területi felelősök
+      definition: Ki fejleszti melyik területet (pillér × évfolyamok), BPS-szerkesztői azonosítóval; a régi forrásnevek megőrzésével. A szerkesztő
+        ebből tudja, kinek melyek a teendői. Belső adat, a nyilvános exportból kimarad.
+      since: 0.7.2
+  Outcome:
+    id:
+      label: azonosító
+      definition: A cél azonosítója az elemen belül (pl. lo-3 modulcél, k-1 ismeret, s-2 képesség).
+    text:
+      label: szöveg
+      definition: "Maga az állítás."
+    kind:
+      label: fajta
+      definition: "A cél durva besorolása: mit ismer, mit ért, mire képes, rutinszerű tudás, attitűd. Nem kötelező. A szakaszcél és a pillércél a célfajtát az x-bps-goalType címkében kapja, a modulcélnál a visszajelzési cél (x-bps-goal) dönt."
+    x-bps-goal:
+      label: "visszajelzési cél"
+      definition: "Csak modulcélon. A célfajta és a hozzá tartozó állítás, tevékenység vagy helyzet."
+    x-bps-goalType:
+      label: "célfajta"
+      definition: "Csak szakasz- és pillércélon, címkeként: ugyanaz a hat fajta, mint a modulcélé (Understand, CanDo, Practice, Habit, Attitude, Encounter). Nincs hozzá elvárt fokozat vagy felismerhető jel; a visszajelzési ágat csak a modulcél kapja."
+    supports:
+      label: ezt szolgálja
+      definition: "Magasabb szintű cél, amelyért ez a cél dolgozik (pl. strand/kapcsolatom-onmagammal#k-1 vagy curriculum#lo-1). Ebből látszik a tantervi lefedettség."
+  Provenance:
+    origin:
+      label: eredet
+      definition: human (ember írta), ai-assisted (AI segítségével), ai-generated (AI írta).
+    reviewedBy:
+      label: átnézte
+      definition: Ki nézte át.
+    reviewedOn:
+      label: átnézés napja
+      definition: Mikor nézte át.
+    unreviewedFields:
+      label: átnézendő mezők
+      definition: Azok a mezők, amelyeket gép töltött ki (konverter vagy AI), és ember még nem ellenőrzött.
+        Aki átnézte, kiveszi a mezőt a listából.
+      since: 0.7.1
+  Placeholder:
+    placeholder:
+      label: üres hely
+      definition: Mindig true; ez jelzi, hogy itt még nincs foglalkozás.
+    sessionLabel:
+      label: alkalom
+      definition: Hányadik alkalom helyén áll.
+  Alignment:
+    framework:
+      label: keretrendszer
+      definition: A keretrendszer kódja a szótárból (pl. BPS-JOLLET-TEMAKOR, NAT2020).
+    targetCode:
+      label: célkód
+      definition: A külső elem kódja.
+    targetName:
+      label: célnév
+      definition: A külső elem neve.
+    targetUrl:
+      label: link
+      definition: A külső elem címe.
+    relation:
+      label: viszony
+      definition: 'Milyen viszonyban áll vele: exactMatchOf (megegyezik), isPartOf (része), isRelatedTo
+        (kapcsolódik), teaches (tanítja), assesses (méri) stb.'
+  Resource:
+    title:
+      label: cím
+      definition: A forrás címe.
+    kind:
+      label: fajta
+      definition: attachment (csatolmány), link, literature (szakirodalom), media, worksheet (munkalap).
+    url:
+      label: link
+      definition: A forrás címe.
+    citation:
+      label: hivatkozás
+      definition: Bibliográfiai hivatkozás.
+    rights:
+      label: jogok
+      definition: A forrás licence.
+    visibility:
+      label: láthatóság
+      definition: A belső forrás nem kerül a nyilvános exportba.
+  Rights:
+    license:
+      label: licenc
+      definition: Licenckód (pl. CC-BY-4.0) vagy proprietary.
+    rightsHolder:
+      label: jogtulajdonos
+      definition: Kié a mű.
+    attribution:
+      label: forrásmegjelölés
+      definition: Hogyan kell feltüntetni a szerzőt.
+  Alias:
+    label:
+      label: név
+      definition: A másik név.
+    yearGroups:
+      label: évfolyamok
+      definition: Mely évfolyamokon használják ezt a nevet.
+  Vocabularies:
+    rulerSkills:
+      label: RULER-készségek
+      definition: A RULER öt készségének nevei nyelvenként.
+    frameworks:
+      label: keretrendszerek
+      definition: A külső keretrendszerek jegyzéke, amelyekre megfeleltetés mutathat.
+    stages:
+      label: pedagógiai szakaszok
+      definition: A NAT kétéves szakaszai sorrendben (01-02 … 11-12), mindegyikhez a hozzá tartozó évfolyamok.
+    tags:
+      label: címkejegyzék
+      definition: Ha megvan, az elemek címkéi csak ebből a listából valók lehetnek.
+glossary:
+- term: "Tantervi fa"
+  en: "curriculum tree"
+  definition: "Tantárgy › pillér › fejlesztési terület › téma. Minden gyermeknek egy szülője van. A pillér, a terület és a téma ugyanaz a rekordforma (strand), a szintjét az `x-bps-strandLevel` mező és a fában elfoglalt helye mondja meg. A mentés ellenőrzi, hogy a szint és a szülő összeillik."
+- term: "Szakaszcél"
+  en: "stage outcome"
+  definition: "Mit tud a tanuló a fa egy elemében egy pedagógiai szakasz végére. Bármelyik szinten lehet, szakaszonként több is. Egyszerű mondat azonosítóval és célfajta-címkével; magasabb célra mutathat."
+- term: "Modulcél és visszajelzés"
+  en: "module outcome, feedback"
+  definition: "A modul céljai. Mindegyik megmondhatja, miről adunk visszajelzést: megértés, készség, gyakorlás, szokás, attitűd vagy találkozás. A visszajelzés egy tanulóhoz, egy célhoz és egy konkrét alkalomhoz kötött, és nem része a kurikulum exportjának."
+- term: "Piszkozat és közzététel"
+  en: "draft, publish"
+  definition: "A szerkesztőben felvett új elem belső és `x-bps-draft` jelölésű. A mentései nem nyilvánosak, a Közzététel gomb teszi nyilvánossá. A már nyilvános elem mentése azonnal látszik."
+- term: "Pedagógiai szakasz"
+  en: "stage"
+  definition: "Két évfolyam együtt, ahogy a Nemzeti alaptanterv tagolja: 01-02, 03-04, 05-06, 07-08, 09-10, 11-12. Az Oak ugyanezt key stage-nek hívja. A szakaszok a szótárban vannak (vocabularies.yaml), mert más iskola máshogy tagolhat."
+- term: "Entitás"
+  en: "entity"
+  definition: "A kurrikulum önálló, azonosítóval rendelkező eleme: pillér (vagy fejlesztési terület, téma), ív, modul, foglalkozás, gyakorlat, fogalom, eszköz vagy szál. Az adatbázisban saját rekordja van, az exportban egy elem. A cél, az üres hely, a megfeleltetés nem entitás, hanem egy entitás része."
+- term: "Hivatkozás"
+  en: "reference"
+  definition: "Az entitások azonosítóval mutatnak egymásra (pl. a modul foglalkozáslistája foglalkozás-azonosítókat sorol). A sorrend mindig a szülő listájában van, soha nem a gyerekben. Szövegben wikilinkkel lehet hivatkozni: [[tool/hangulatmero]], egy célra: [[unit/x#lo-2]]. A tantárgyi cél hivatkozása curriculum#lo-1."
+- term: "Kidolgozott elem szabályai"
+  en: "maturity rules"
+  definition: "Vázlatban szinte bármi hiányozhat. Kidolgozott vagy kipróbált állapotban viszont a modulnak kell évfolyam, legalább egy cél és foglalkozás; a foglalkozásnak rövid leírás, tanulási helyzet, óraszakaszok vagy szöveg; a fogalomnak és az eszköznek összefoglaló; a gyakorlatnak összefoglaló vagy lépések; a pillérnek célok."
+- term: "Láthatóság és export"
+  en: "visibility, export"
+  definition: "A kurikulum az adatbázisban él, az éles szerkesztő ezt írja. Ebből készül az export (többek között JSON, JSON-LD és Oak-formátumban), a kereshető nézetek és a PDF-ek. A nyilvános exportból kimarad minden belső tartalom (a piszkozatok is, és ami csak belső szülő alatt van), valamint a területi felelősök. Az Oak-exportba a tantárgyi szakaszcélok nem kerülnek át."
+- term: "Kiterjesztés"
+  en: "extension"
+  definition: "Minden elem kaphat x- kezdetű mezőt (pl. x-uncertain) olyan adatnak, amelyre a sémában még nincs hely. Ha egy x- mező többször is kell, beemeljük a sémába rendes mezőként."

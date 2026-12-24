@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: curriculum
+      POSTGRES_USER: curriculum
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U curriculum"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  redis:
+    image: redis:7-alpine
+  web:
+    build: .
+    environment: &runtime
+      DATABASE_HOST: db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      DJANGO_SECURE_COOKIES: ${DJANGO_SECURE_COOKIES:-0}
+      CURRICULUM_BRAND_NAME: ${CURRICULUM_BRAND_NAME:-Open Curriculum}
+      CURRICULUM_BRAND_HOME: ${CURRICULUM_BRAND_HOME:-/curriculum/browse/}
+      CURRICULUM_PUBLIC_ORIGIN: ${CURRICULUM_PUBLIC_ORIGIN:-http://localhost:8000}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CURRICULUM_FILE_ROOT: /app/var
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - publications:/app/var
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput && exec gunicorn standalone.wsgi:application --bind 0.0.0.0:8000"]
+  worker:
+    build: .
+    environment: *runtime
+    volumes:
+      - publications:/app/var
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    command: ["celery", "-A", "standalone", "worker", "--loglevel=INFO"]
+volumes:
+  database:
+  publications:

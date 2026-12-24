@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="hu">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Open Curriculum – Bejelentkezés</title>
+<style>body{font-family:system-ui,sans-serif;background:#f6f6f6;display:grid;min-height:100vh;margin:0;place-items:center}main{background:white;border:1px solid #ddd;border-radius:12px;padding:2rem;max-width:24rem;width:calc(100% - 5rem)}label{display:block;font-weight:600}input{width:100%;padding:.65rem .5rem;border:1px solid #aaa;border-radius:4px;box-sizing:border-box}button{background:#ed2124;color:white;border:0;padding:.7rem 1.25rem;border-radius:4px;font-weight:600}a{color:#9a1618}</style>
+</head>
+<body><main><h1>Bejelentkezés</h1><form method="post">{% csrf_token %}{{ form.as_p }}<input type="hidden" name="next" value="{{ next }}"><button type="submit">Belépés</button></form><p><a href="/curriculum/browse/">Kurikulumok böngészése</a></p></main></body>
+</html>

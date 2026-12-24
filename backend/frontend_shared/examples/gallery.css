@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@import "../tailwind.css";
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply m-0 bg-background text-foreground font-sans antialiased;
+  }
+}

@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.sqlite3
+node_modules/
+dist/
+staticfiles/
+backend/curriculum/static/
+backend/var/
+site/
+test-results/

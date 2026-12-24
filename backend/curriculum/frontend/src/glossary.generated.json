@@ -1,0 +1,322 @@
+{
+  "sources": [
+    {
+      "key": "content",
+      "id": "https://budapestschool.org/schema/curriculum/0.7/bps-curriculum.schema.json",
+      "title": "BPS Curriculum Schema 0.7"
+    },
+    {
+      "key": "graph",
+      "id": "https://budapestschool.org/schema/learning-graph/1",
+      "title": "BPS explicit learning graph v1"
+    }
+  ],
+  "terms": [
+    {
+      "id": "curriculum",
+      "en": "Curriculum",
+      "hu": "tantárgy (kurrikulum)",
+      "definition": "Egy tantárgy teljes leírása: mit tanulnak a gyerekek, milyen sorrendben, és miért. Ez a tantervi fa gyökere: alatta a pillérek, azok alatt a fejlesztési területek és a témák. A tantárgynak saját szakaszcéljai is lehetnek. A kurrikulum az adatbázisban él, és innen készül az export.",
+      "source": "content#/$defs/Curriculum",
+      "group": "Tartalmi fogalmak",
+      "note": "A fájlokra és mappákra utaló eredeti leírás a csereformátumot magyarázza. A futó alkalmazás Django-adatbázist használ."
+    },
+    {
+      "id": "strand",
+      "en": "Strand",
+      "hu": "pillér, fejlesztési terület, téma",
+      "definition": "A tantárgy alatti három szint közös rekordformája. A pillér a tantárgy nagy részterülete, alatta fejlesztési területek, azok alatt témák állhatnak. Mindegyik a tudás tengelyén van: azt mondja meg, MIT tanulnak, évfolyamtól függetlenül. A szintet az x-bps-strandLevel mező jelöli, és egyeznie kell a fában elfoglalt hellyel. Minden szinten lehetnek szakaszcélok. A régi „alpillér” szó helyett ma fejlesztési területet mondunk.",
+      "source": "content#/$defs/Strand",
+      "group": "Tartalmi fogalmak",
+      "note": ""
+    },
+    {
+      "id": "programme",
+      "en": "Programme",
+      "hu": "tanulási ív",
+      "definition": "Egy vagy több évfolyam modulsorozata, sorrendben. A tanulási ív az idő tengelye: azt mondja meg, MIKOR mi következik. Egy ív általában egy tanév egy pillérből.",
+      "source": "content#/$defs/Programme",
+      "group": "Tartalmi fogalmak",
+      "note": "Itt a Programme rendezett modulsorozatot jelent. A felület Tanulási ív nézete ennél tágabb: célokat és kapcsolataikat is bemutathatja. Nem azonos a Thread típussal."
+    },
+    {
+      "id": "unit",
+      "en": "Unit",
+      "hu": "modul",
+      "definition": "Összefüggő foglalkozássorozat egy témáról, jellemzően egy trimeszternyi. A modulnak vannak céljai (mit tudnak a végére), foglalkozásai sorrendben, és értékelése. A modul a kurrikulum legfontosabb egysége: ezt tervezik, tanítják és értékelik egyben.",
+      "source": "content#/$defs/Unit",
+      "group": "Tartalmi fogalmak",
+      "note": "A modul a BPS-ben több foglalkozásból álló tanulási–tanítási egység. Egy egyszeri workshop önálló foglalkozás, nem modul. A készülő modulterv fokozatosan felépíthető; a több foglalkozás a kész egység meghatározása, nem az első mentés feltétele. A curriculum Unit megosztható modulterv vagy modulváz; a MyBPS Module egy konkrétan meghirdetett modult is leírhat. Ugyanannak a BPS-fogalomnak eltérő reprezentációi. A 12 hetes időkeret nem általános adatbázis-korlát. Tudástári háttér: Modulok – a tanulásszervezés alapegységei (guide-599)."
+    },
+    {
+      "id": "lesson",
+      "en": "Lesson",
+      "hu": "foglalkozás",
+      "definition": "Egy tanóra vagy alkalom. Hogy melyik modulhoz tartozik és hányadik, azt nem a foglalkozás tudja, hanem a modul foglalkozáslistája; így ugyanaz a foglalkozás több modulban is szerepelhet.",
+      "source": "content#/$defs/Lesson",
+      "group": "Tartalmi fogalmak",
+      "note": ""
+    },
+    {
+      "id": "activity",
+      "en": "Activity",
+      "hu": "gyakorlat",
+      "definition": "Újrahasznosítható játék, feladat vagy rutin lépésekkel, amelyet több foglalkozás is használhat. A foglalkozás egyszeri alkalom; a gyakorlat recept, amelyet bármikor elő lehet venni.",
+      "source": "content#/$defs/Activity",
+      "group": "Tartalmi fogalmak",
+      "note": ""
+    },
+    {
+      "id": "concept",
+      "en": "Concept",
+      "hu": "fogalom (tudástár)",
+      "definition": "A tudástár egy szócikke: egy fogalom, amelyet a gyerekek vagy a tanárok megtanulnak és használnak. A fogalmak egymásra mutathatnak (tágabb fogalom, rokon fogalmak), így fogalmi hálót alkotnak.",
+      "source": "content#/$defs/Concept",
+      "group": "Tartalmi fogalmak",
+      "note": ""
+    },
+    {
+      "id": "tool",
+      "en": "Tool",
+      "hu": "eszköz",
+      "definition": "Visszatérő módszer vagy segédeszköz, amelyet évről évre újra használnak: a RULER négy alapeszköze, vagy egy iskolai önértékelő kérdőív. Az eszköz több gyakorlatot is összefoghat.",
+      "source": "content#/$defs/Tool",
+      "group": "Tartalmi fogalmak",
+      "note": ""
+    },
+    {
+      "id": "thread",
+      "en": "Thread",
+      "hu": "szál",
+      "definition": "Egy gondolat vagy készség fejlődése évfolyamokon és modulokon át. A pillér terület, a szál egy végigkövethető vonal a területen belül: például hogyan gazdagodik az érzelmi szókincs az 1. évtől a 8.-ig.",
+      "source": "content#/$defs/Thread",
+      "group": "Tartalmi fogalmak",
+      "note": "A típus létezése nem jelenti, hogy minden területen rögzítettük már a tanulási szálakat. A közös szálhoz tartozás nem bizonyít előfeltételt."
+    },
+    {
+      "id": "outcome",
+      "en": "Learning outcome",
+      "hu": "cél (tanulási eredmény)",
+      "definition": "Egy állítás arról, mit tud, ért vagy mire képes a tanuló. Célja lehet a tantárgynak, a pillérnek, a fejlesztési területnek és a témának (szakaszonként), az ívnek és a modulnak. Kétféle van. A tantervi cél (szakaszcél, pillércél) egyszerű: azonosító, szöveg és opcionálisan „ezt szolgálja” és a célfajta címkéje (x-bps-goalType). A modulcél ezen felül visszajelzési célt kaphat, hat fajta közül (lásd alább). Egy cél a supports mezővel egy magasabb szintű célra mutathat: így látszik, melyik modul melyik szakaszcélért dolgozik.",
+      "source": "content#/$defs/Outcome",
+      "group": "Tartalmi fogalmak",
+      "note": ""
+    },
+    {
+      "id": "stage",
+      "en": "Pedagogical stage",
+      "hu": "Pedagógiai szakasz",
+      "definition": "A kurikulum szakaszszótárának egy eleme, amely évfolyamokat foghat össze. Nem önálló foglalkozás és nem előfeltétel.",
+      "source": "content#/$defs/StageId",
+      "group": "Időbeli elhelyezés",
+      "note": "Felületi magyarázat. A sémában a StageId a vocabularies.stages egy kulcsa. Key in vocabularies.stages, e.g. 01-02."
+    },
+    {
+      "id": "Understand",
+      "en": "Understand",
+      "hu": "Megértés",
+      "definition": "Valaminek a megértése, a felidézéstől a fogalom önálló használatáig.",
+      "source": "content#/$defs/Understand",
+      "group": "Eredményfajták",
+      "note": ""
+    },
+    {
+      "id": "CanDo",
+      "en": "CanDo",
+      "hu": "Készség",
+      "definition": "Egy készség alkalmazása segítséggel vagy önállóan.",
+      "source": "content#/$defs/CanDo",
+      "group": "Eredményfajták",
+      "note": ""
+    },
+    {
+      "id": "Practice",
+      "en": "Practice",
+      "hu": "Gyakorlás",
+      "definition": "Egy megnevezett tevékenység gyakorlása.",
+      "source": "content#/$defs/Practice",
+      "group": "Eredményfajták",
+      "note": ""
+    },
+    {
+      "id": "Habit",
+      "en": "Habit",
+      "hu": "Szokás",
+      "definition": "A viselkedés előfordulása emlékeztetés nélkül, alkalomszerűen vagy következetesen.",
+      "source": "content#/$defs/Habit",
+      "group": "Eredményfajták",
+      "note": ""
+    },
+    {
+      "id": "Attitude",
+      "en": "Attitude",
+      "hu": "Attitűd",
+      "definition": "Attitűd, amelyhez opcionális önreflexiós kérdés kapcsolódhat.",
+      "source": "content#/$defs/Attitude",
+      "group": "Eredményfajták",
+      "note": ""
+    },
+    {
+      "id": "Encounter",
+      "en": "Encounter",
+      "hu": "Találkozás",
+      "definition": "Biztosítandó helyzet, amelyben a tanuló részvétele követhető.",
+      "source": "content#/$defs/Encounter",
+      "group": "Eredményfajták",
+      "note": ""
+    },
+    {
+      "id": "knowledge",
+      "en": "Knowledge",
+      "hu": "Ismeret",
+      "definition": "A cél durva besorolása: mit ismer, mit ért, mire képes, rutinszerű tudás, attitűd. Nem kötelező. A szakaszcél és a pillércél a célfajtát az x-bps-goalType címkében kapja, a modulcélnál a visszajelzési cél (x-bps-goal) dönt.",
+      "source": "content#/$defs/Outcome/properties/kind",
+      "group": "Korábbi célbesorolások",
+      "note": ""
+    },
+    {
+      "id": "understanding",
+      "en": "Understanding",
+      "hu": "Megértés",
+      "definition": "A cél durva besorolása: mit ismer, mit ért, mire képes, rutinszerű tudás, attitűd. Nem kötelező. A szakaszcél és a pillércél a célfajtát az x-bps-goalType címkében kapja, a modulcélnál a visszajelzési cél (x-bps-goal) dönt.",
+      "source": "content#/$defs/Outcome/properties/kind",
+      "group": "Korábbi célbesorolások",
+      "note": ""
+    },
+    {
+      "id": "skill",
+      "en": "Skill",
+      "hu": "Készség",
+      "definition": "A cél durva besorolása: mit ismer, mit ért, mire képes, rutinszerű tudás, attitűd. Nem kötelező. A szakaszcél és a pillércél a célfajtát az x-bps-goalType címkében kapja, a modulcélnál a visszajelzési cél (x-bps-goal) dönt.",
+      "source": "content#/$defs/Outcome/properties/kind",
+      "group": "Korábbi célbesorolások",
+      "note": ""
+    },
+    {
+      "id": "habit",
+      "en": "Habit",
+      "hu": "Szokás",
+      "definition": "A cél durva besorolása: mit ismer, mit ért, mire képes, rutinszerű tudás, attitűd. Nem kötelező. A szakaszcél és a pillércél a célfajtát az x-bps-goalType címkében kapja, a modulcélnál a visszajelzési cél (x-bps-goal) dönt.",
+      "source": "content#/$defs/Outcome/properties/kind",
+      "group": "Korábbi célbesorolások",
+      "note": ""
+    },
+    {
+      "id": "attitude",
+      "en": "Attitude",
+      "hu": "Attitűd",
+      "definition": "A cél durva besorolása: mit ismer, mit ért, mire képes, rutinszerű tudás, attitűd. Nem kötelező. A szakaszcél és a pillércél a célfajtát az x-bps-goalType címkében kapja, a modulcélnál a visszajelzési cél (x-bps-goal) dönt.",
+      "source": "content#/$defs/Outcome/properties/kind",
+      "group": "Korábbi célbesorolások",
+      "note": ""
+    },
+    {
+      "id": "requires",
+      "en": "Required prerequisite",
+      "hu": "Szükséges előfeltétel",
+      "definition": "A forrásként megjelölt cél megtanulásához a célpontként hivatkozott tanulási eredmény szükséges. A → B azt jelenti: A megtanulásához B kell.",
+      "source": "graph#/properties/relations/items/properties/relation",
+      "group": "Tanulási kapcsolatok",
+      "note": "Szerkesztett jelentésmagyarázat a megvalósított tanulási adatmodell alapján; a kód és a megengedett típusok a sémából származnak."
+    },
+    {
+      "id": "recommended",
+      "en": "Recommended prior knowledge",
+      "hu": "Ajánlott előzetes tudás",
+      "definition": "A forrásként megjelölt célhoz a célpontként hivatkozott eredmény ajánlott előzetes tudás. Nem kötelező előfeltétel.",
+      "source": "graph#/properties/relations/items/properties/relation",
+      "group": "Tanulási kapcsolatok",
+      "note": "Szerkesztett jelentésmagyarázat a megvalósított tanulási adatmodell alapján; a kód és a megengedett típusok a sémából származnak."
+    },
+    {
+      "id": "usesConcept",
+      "en": "Uses concept",
+      "hu": "Fogalmat használ",
+      "definition": "Tanulási eredményből fogalomra mutat: az eredmény ehhez a fogalomhoz kapcsolódik. Ez nem állít előfeltételt.",
+      "source": "graph#/properties/relations/items/properties/relation",
+      "group": "Tanulási kapcsolatok",
+      "note": "Szerkesztett jelentésmagyarázat a megvalósított tanulási adatmodell alapján; a kód és a megengedett típusok a sémából származnak."
+    },
+    {
+      "id": "progressesTo",
+      "en": "Progresses to",
+      "hu": "Fejlődési kapcsolat",
+      "definition": "A forrásként megjelölt eredményből a célpontként megjelölt későbbi eredmény felé vezető fejlődési lépés. Nem azonos a szükséges előfeltétellel.",
+      "source": "graph#/properties/relations/items/properties/relation",
+      "group": "Tanulási kapcsolatok",
+      "note": "Szerkesztett jelentésmagyarázat a megvalósított tanulási adatmodell alapján; a kód és a megengedett típusok a sémából származnak."
+    },
+    {
+      "id": "introduce",
+      "en": "Introduce",
+      "hu": "Bevezetés",
+      "definition": "Az eredmény bevezetése az adott szakaszban vagy évfolyamon.",
+      "source": "graph#/properties/placements/items/properties/depth",
+      "group": "Tanulási mélység",
+      "note": "Szerkesztett jelentésmagyarázat. A mélység csak rögzített elhelyezésből származhat, nem következik automatikusan a szakasz sorszámából."
+    },
+    {
+      "id": "deepen",
+      "en": "Deepen",
+      "hu": "Elmélyítés",
+      "definition": "A tanulási eredményhez kapcsolódó tudás elmélyítése.",
+      "source": "graph#/properties/placements/items/properties/depth",
+      "group": "Tanulási mélység",
+      "note": "Szerkesztett jelentésmagyarázat. A mélység csak rögzített elhelyezésből származhat, nem következik automatikusan a szakasz sorszámából."
+    },
+    {
+      "id": "apply",
+      "en": "Apply",
+      "hu": "Alkalmazás",
+      "definition": "A tudás alkalmazása az adott elhelyezésben.",
+      "source": "graph#/properties/placements/items/properties/depth",
+      "group": "Tanulási mélység",
+      "note": "Szerkesztett jelentésmagyarázat. A mélység csak rögzített elhelyezésből származhat, nem következik automatikusan a szakasz sorszámából."
+    },
+    {
+      "id": "transfer",
+      "en": "Transfer",
+      "hu": "Új helyzetben használat",
+      "definition": "A tudás átvitele és használata új helyzetben.",
+      "source": "graph#/properties/placements/items/properties/depth",
+      "group": "Tanulási mélység",
+      "note": "Szerkesztett jelentésmagyarázat. A mélység csak rögzített elhelyezésből származhat, nem következik automatikusan a szakasz sorszámából."
+    },
+    {
+      "id": "placement",
+      "en": "Learning placement",
+      "hu": "Tanulási elhelyezés",
+      "definition": "Egy tanulási eredmény szakaszhoz és/vagy évfolyamhoz rendelése, a tanulási mélységgel és opcionális indoklással. Ugyanannak az eredménynek több elhelyezése is lehet.",
+      "source": "graph#/properties/placements",
+      "group": "Időbeli elhelyezés",
+      "note": "Szerkesztett jelentésmagyarázat a LearningPlacement adatmodell alapján."
+    },
+    {
+      "id": "supports",
+      "en": "Contributes to an outcome",
+      "hu": "ezt szolgálja",
+      "definition": "Magasabb szintű cél, amelyért ez a cél dolgozik (pl. strand/kapcsolatom-onmagammal#k-1 vagy curriculum#lo-1). Ebből látszik a tantervi lefedettség.",
+      "source": "content#/$defs/Outcome/properties/supports",
+      "group": "További kapcsolatok",
+      "note": "A célhoz való hozzájárulás nem előfeltétel. A kapcsolat mennyisége önmagában nem bizonyít pedagógiai lefedettséget."
+    },
+    {
+      "id": "broader",
+      "en": "Broader concept",
+      "hu": "tágabb fogalom",
+      "definition": "Az a fogalom, amelynek ez egy fajtája vagy része.",
+      "source": "content#/$defs/Concept/properties/broader",
+      "group": "További kapcsolatok",
+      "note": "Fogalmi kapcsolat; nem előfeltétel és nem tanítási sorrend."
+    },
+    {
+      "id": "related",
+      "en": "Related concept",
+      "hu": "rokon fogalmak",
+      "definition": "Más fogalmak, amelyekkel összefügg.",
+      "source": "content#/$defs/Concept/properties/related",
+      "group": "További kapcsolatok",
+      "note": "Fogalmi kapcsolat; nem előfeltétel és nem tanítási sorrend."
+    }
+  ]
+}

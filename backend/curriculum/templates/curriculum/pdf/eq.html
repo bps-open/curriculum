@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>{{ texts.document_title }}</title>
+  <meta name="author" content="{{ texts.brand }}">
+  <meta name="description" content="{{ texts.document_description }}">
+  <style>
+    @page {
+      size: A4; margin: 19mm 19mm 21mm; font-family: "DejaVu Sans", sans-serif;
+      @top-left { content: {{ header_css }}; font-size: 7pt; color: #666; letter-spacing: .7pt; }
+      @bottom-left { content: {{ footer_css }}; font-size: 7pt; color: #666; }
+      @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #333; }
+    }
+    @page cover { @top-left { content: none; } @bottom-left { content: none; } @bottom-right { content: none; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #202020; font: 10pt/1.5 "DejaVu Sans", sans-serif; }
+    h1, h2, h3, h4 { line-height: 1.2; margin: 0; break-after: avoid; }
+    h1 { font-size: 42pt; letter-spacing: -1.5pt; }
+    h2 { font-size: 27pt; letter-spacing: -.5pt; }
+    h3 { font-size: 22pt; letter-spacing: -.4pt; }
+    h4 { font-size: 12pt; margin: 7mm 0 3mm; }
+    p { margin: 0 0 3mm; orphans: 3; widows: 3; }
+    ul, ol { margin: 2mm 0 5mm; padding-left: 6mm; }
+    li { padding-left: 1mm; margin-bottom: 2mm; }
+    a { color: #a8171a; text-decoration: none; overflow-wrap: anywhere; }
+    .eyebrow { font-size: 8pt; font-weight: bold; letter-spacing: 1pt; text-transform: uppercase; color: #b3161a; }
+    .muted { color: #666; }
+    .cover { page: cover; height: 250mm; position: relative; }
+    .brand { font-size: 12pt; font-weight: bold; border-bottom: 1pt solid #222; padding: 2mm 0 7mm; }
+    .cover-title { padding-top: 36mm; }
+    .eq { font-size: 78pt; font-weight: bold; letter-spacing: -4pt; color: #ed2124; line-height: 1; margin-bottom: 11mm; }
+    .subtitle { margin-top: 8mm; font-size: 18pt; max-width: 135mm; }
+    .age { margin-top: 8mm; font-size: 13pt; }
+    .cover-bottom { position: absolute; bottom: 0; left: 0; right: 0; border-top: 4pt solid #ed2124; padding-top: 6mm; }
+    .cover-bottom p { font-size: 9pt; }
+    .intro, .contents, .year, .pillar { break-before: page; }
+    .intro h2, .contents h2, .pillar h2 { margin: 3mm 0 10mm; }
+    .pillar h3 { font-size: 16pt; margin: 6mm 0 3mm; }
+    .pillar-copy h2 { font-size: 16pt; margin: 5mm 0 3mm; }
+    .pillar-goals { margin-top: 5mm; }
+    .development-area { break-before: page; }
+    .intro-copy h2:first-child + p { font-size: 13pt; margin-bottom: 8mm; }
+    .intro-copy h3 { font-size: 12pt; margin: 7mm 0 3mm; }
+    .intro-copy blockquote { border-left: 3pt solid #ed2124; background: #f5f5f3; padding: 4mm 5mm; margin: 6mm 0; }
+    .intro-copy blockquote p:last-child { margin-bottom: 0; }
+    .small { font-size: 8.5pt; }
+    .contents a { color: #202020; }
+    .toc-year { margin-top: 6mm; break-inside: avoid; }
+    .toc-year:nth-of-type(5) { break-before: page; }
+    .toc-year h3 { font-size: 12pt; margin-bottom: 3mm; }
+    .toc-row { margin-bottom: 2mm; font-size: 9pt; }
+    .toc-area { padding-left: 4mm; }
+    .toc-row a::after { content: leader('.') target-counter(attr(href), page); }
+    .year-header { border-top: 4pt solid #ed2124; padding-top: 7mm; margin-bottom: 7mm; }
+    .year-header h2 { margin: 3mm 0 7mm; }
+    .year-summary { color: #444; margin-bottom: 10mm; }
+    .year-body { font-size: 9pt; margin-bottom: 10mm; }
+    .module { break-before: page; }
+    .module-header { border-top: 1pt solid #bfbfba; padding-top: 6mm; }
+    .module-header h3 { margin: 3mm 0 4mm; }
+    .module-meta { font-size: 8pt; color: #666; margin-bottom: 6mm; }
+    .module-summary { font-size: 11pt; }
+    .outcomes li { break-inside: avoid; }
+    .narrative { font-size: 9pt; }
+    .narrative h1, .narrative h2, .narrative h3 { font-size: 13pt; margin: 5mm 0 3mm; }
+    .lesson { margin-top: 5mm; border-top: .5pt solid #deded8; padding-top: 4mm; break-inside: avoid; }
+    .lesson-title { font-size: 11pt; font-weight: bold; margin-bottom: 2mm; break-after: avoid; }
+    .lesson-number { color: #b3161a; }
+    .lesson p { margin-bottom: 2mm; }
+    .lesson-focus { font-size: 8pt; color: #666; }
+    .activity { margin-top: 2mm; padding-left: 4mm; border-left: 1.5pt solid #deded8; }
+    .activity-label { font-size: 8pt; font-weight: bold; color: #555; }
+    .badge { font-size: 8pt; color: #a8171a; font-weight: normal; }
+    .criteria { width: 100%; border-collapse: collapse; font-size: 9pt; break-inside: avoid; }
+    .criteria th, .criteria td { text-align: left; vertical-align: top; border-bottom: .5pt solid #ddd; padding: 3mm 2mm; }
+    .criteria th { width: 34%; }
+    .criteria tr { break-inside: avoid; }
+    table { max-width: 100%; }
+    pre, code { white-space: pre-wrap; overflow-wrap: anywhere; }
+    blockquote { margin: 4mm; padding-left: 4mm; border-left: 1pt solid #ddd; }
+    @media screen {
+      html { background: #eee; }
+      body { max-width: 210mm; margin: 0 auto; padding: min(5vw, 19mm); background: white; }
+      .intro, .contents, .year, .pillar { margin-top: 14mm; padding-top: 7mm; border-top: 1pt solid #ddd; }
+    }
+  </style>
+</head>
+<body>
+  {% if "cover" in blocks %}<section class="cover" id="cover">
+    <div class="brand">{{ texts.brand }}</div>
+    <div class="cover-title">{% if texts.cover_acronym %}<div class="eq">{{ texts.cover_acronym }}</div>{% endif %}<h1>{{ texts.cover_title|linebreaksbr }}</h1>
+      <p class="subtitle">{{ texts.cover_subtitle|linebreaksbr }}</p><p class="age">{{ grade_range }}</p>
+    </div>
+    <div class="cover-bottom"><p><strong>{{ texts.edition_status }}</strong> · <span class="edition-date">{{ edition_date|date:"Y. m. d." }}</span>{% if "sources" in blocks %}<br>{{ source_label }}{% endif %}</p><p class="muted">{% if show_modules %}{{ module_count }} {{ texts.module_count_label }}{% endif %}{% if "lessons" in blocks %} · {{ lesson_count }} {{ texts.lesson_count_label }}{% endif %}{% if texts.website_label %}<br>{{ texts.website_label }}{% endif %}</p></div>
+  </section>{% endif %}
+  {% if "intro" in blocks %}<section class="intro" id="intro">
+    <p class="eyebrow">{{ texts.intro_eyebrow }}</p>
+    <div class="intro-copy">{{ intro_html }}</div>
+    {% if "sources" in blocks %}<p class="small muted">{{ source_label }}<br>{{ texts.compiled_label }}: <span class="edition-date">{{ edition_date|date:"Y. m. d." }}</span><br>{% if texts.website_label %}<a href="https://eqtanulas.hu/">{{ texts.website_label }}</a> · {% endif %}<a href="{{ reader_url }}">{{ texts.online_reader_label }}</a></p>{% endif %}
+  </section>{% endif %}
+  {% if "contents" in blocks %}<section class="contents" id="contents"><p class="eyebrow">{{ texts.toc_eyebrow }}</p><h2>{{ texts.toc_title }}</h2>
+    {% for pillar in pillars %}<div class="toc-year"><p class="toc-row"><a href="#pillar-{{ pillar.id }}">{{ pillar.name }}</a></p>
+      {% for owner in pillar.sections %}{% if owner.id != pillar.id %}<p class="toc-row toc-area"><a href="#pillar-{{ pillar.id }}-{{ owner.id }}">{{ owner.name }}</a></p>{% endif %}{% endfor %}
+    </div>{% endfor %}
+    {% if show_modules or "programme" in blocks %}{% for year in years %}<div class="toc-year"><h3><a href="#{{ year.id }}">{{ year.label }} · {{ year.title }}</a></h3>
+      {% if show_modules %}{% for module in year.modules %}<p class="toc-row"><a href="#{{ year.id }}-{{ module.id }}">{{ module.period }} · {{ module.name }}</a></p>{% endfor %}{% endif %}
+    </div>{% endfor %}{% endif %}
+  </section>{% endif %}
+  {% for pillar in pillars %}
+  <section class="pillar" id="pillar-{{ pillar.id }}">
+    <p class="eyebrow">{{ texts.pillar_heading }}</p><h2>{{ pillar.name }}</h2>
+    {% for owner in pillar.sections %}<div class="pillar-goals{% if owner.id != pillar.id %} development-area{% endif %}">
+      {% if owner.id != pillar.id %}<h3 id="pillar-{{ pillar.id }}-{{ owner.id }}">{{ owner.name }}</h3>{% endif %}
+      <div class="pillar-copy">{{ owner.summary }}{% for part in owner.description %}{{ part }}{% endfor %}</div>
+      {% for group in owner.groups %}
+        <h4>{% if group.kind == "general" %}{{ texts.general_goals_heading }}{% elif group.kind == "stage" %}{{ texts.stage_goals_heading }} · {{ group.label }}{% else %}{{ texts.year_goals_heading }} · {{ group.label }}. {{ texts.year_label }}{% endif %}</h4>
+        {{ group.summary }}{{ group.body }}{% if group.outcomes %}<ul class="outcomes">{% for outcome in group.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul>{% endif %}
+      {% endfor %}</div>{% endfor %}
+  </section>{% endfor %}
+  {% if show_modules or "programme" in blocks %}{% for year in years %}
+  <section class="year" id="{{ year.id }}">
+    <header class="year-header"><p class="eyebrow">{{ year.label }}</p><h2>{{ year.title }}</h2></header>
+    {% if "programme" in blocks %}<div class="year-summary">{{ year.summary_html }}</div><div class="year-body">{{ year.body_html }}</div>{% if year.outcomes %}<h4>{{ texts.outcomes_heading }}</h4><ul class="outcomes">{% for outcome in year.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul>{% endif %}{% endif %}
+    {% if show_modules %}{% for module in year.modules %}
+    <article class="module" id="{{ year.id }}-{{ module.id }}">
+      <header class="module-header"><p class="eyebrow">{{ year.label }}{% if module.period %} / {{ module.period }}{% endif %}</p><h3>{{ module.name }}</h3>{% if "lessons" in blocks %}<p class="module-meta">{{ module.lesson_count }} {{ texts.lesson_count_label }}</p>{% endif %}</header>
+      {% if "module" in blocks %}<div class="module-summary">{{ module.summary_html }}</div>{% endif %}
+      {% if "module_goals" in blocks and module.outcomes %}<h4>{{ texts.outcomes_heading }}</h4><ul class="outcomes">{% for outcome in module.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul>{% endif %}
+      {% if "module" in blocks and module.body_html %}<h4>{{ texts.narrative_heading }}</h4><div class="narrative">{{ module.body_html }}</div>{% endif %}
+      {% if "lessons" in blocks %}{% if module.lesson_rows %}<h4>{{ texts.lessons_heading }}</h4>{% endif %}
+      {% for lesson in module.lesson_rows %}
+      <section class="lesson">
+        <p class="lesson-title">{% if lesson.sessionLabel %}<span class="lesson-number">{{ lesson.sessionLabel }}.</span> {% endif %}{{ lesson.name }}{% if lesson.status == "draft" %} <span class="badge">({{ texts.draft_badge }})</span>{% endif %}{% if lesson.optional %} <span class="badge">({{ texts.optional_badge }})</span>{% endif %}</p>
+        <div>{{ lesson.brief_html }}</div>
+        {% if lesson.focus_html %}<div class="lesson-focus">{{ texts.focus_label }}: {{ lesson.focus_html }}</div>{% endif %}
+        {% if lesson.situation_html %}<div class="activity"><p class="activity-label">{{ texts.activity_label }}</p>{{ lesson.situation_html }}</div>{% endif %}
+        {% if lesson.body_html %}<div class="narrative">{{ lesson.body_html }}</div>{% endif %}
+      </section>
+      {% endfor %}{% endif %}
+      {% if "assessment" in blocks and module.assessments %}<h4>{{ texts.assessments_heading }}</h4><ul>{% for task in module.assessments %}<li>{{ task }}</li>{% endfor %}</ul>{% endif %}
+      {% if "rubric" in blocks and module.criteria %}<h4>{{ texts.criteria_heading }}</h4><table class="criteria"><tbody>{% for row in module.criteria %}<tr><th scope="row">{{ row.name }}</th><td>{{ row.description_html }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+    </article>
+    {% endfor %}{% endif %}
+  </section>
+  {% endfor %}{% endif %}
+</body></html>

@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BPS kurrikulum-séma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a lexicon - sticky term index on the left, entries as dictionary articles on the right */
+:root{--bg:#f6f7f9;--panel:#ffffff;--ink:#1a2230;--muted:#5a6475;--rule:#d9dee6;--accent:#0d6b66;--accent-soft:#e1f0ee;
+--know:#0d6b66;--know-bg:#e3f1ef;--time:#2f5aa8;--time-bg:#e5ecf8;--use:#8a5a12;--use-bg:#f6eddc;--root:#3a4352;--root-bg:#e9ecf1;
+--new:#7a3b8f;--new-bg:#f1e6f5;--warn:#8a5a12;--warn-bg:#f6eddc;
+--f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--f-body:"Literata",Georgia,"Times New Roman",serif;--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151b;--panel:#171c24;--ink:#e4e8ee;--muted:#9aa4b4;--rule:#2b3340;--accent:#5cc2b9;--accent-soft:#16302e;
+--know:#5cc2b9;--know-bg:#14302e;--time:#8fb0ec;--time-bg:#18243a;--use:#e0b36a;--use-bg:#33280f;--root:#c3cad6;--root-bg:#232a35;--new:#d49be6;--new-bg:#2f1f37;--warn:#e0b36a;--warn-bg:#33280f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11151b;--panel:#171c24;--ink:#e4e8ee;--muted:#9aa4b4;--rule:#2b3340;--accent:#5cc2b9;--accent-soft:#16302e;
+--know:#5cc2b9;--know-bg:#14302e;--time:#8fb0ec;--time-bg:#18243a;--use:#e0b36a;--use-bg:#33280f;--root:#c3cad6;--root-bg:#232a35;--new:#d49be6;--new-bg:#2f1f37;--warn:#e0b36a;--warn-bg:#33280f;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body)}
+a{color:var(--accent)}a:focus-visible,.node:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font:0.82em var(--f-mono);color:var(--muted)}
+.wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;max-width:1240px;margin:0 auto;padding-inline:24px;padding-block:32px 80px}
+.side{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;display:flex;flex-direction:column;gap:2px;font:14px/1.4 var(--f-display);max-height:calc(100vh - 48px);overflow:auto}
+.side a{color:var(--ink);text-decoration:none;padding:3px 8px;border-radius:4px}.side a:hover{background:var(--accent-soft)}
+.side .home{font-weight:700;color:var(--accent);margin-bottom:8px}
+.side .nh{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 8px 4px}
+main{min-width:0}
+.hero{padding-block:8px 24px;border-bottom:1px solid var(--rule)}
+.kicker{font:500 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font:700 clamp(36px,6vw,56px)/1.05 var(--f-display);margin:.2em 0 .3em;letter-spacing:-.01em}
+h2{font:700 26px/1.2 var(--f-display);margin:56px 0 12px;text-wrap:balance}
+h2.part{font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--rule);padding-top:24px;margin-top:72px}
+.lede,.intro{max-width:68ch;color:var(--ink)}.intro{color:var(--muted)}
+.dia{overflow-x:auto;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:8px}
+.dia svg{display:block;width:100%;min-width:760px;height:auto}
+.axis{font:500 11px var(--f-mono);letter-spacing:.08em;fill:var(--muted);paint-order:stroke;stroke:var(--panel);stroke-width:6px}
+.node rect{stroke-width:1.5}.node{cursor:pointer}
+.node .nl{font:600 15px var(--f-display);text-anchor:middle}.node .ns{font:11px var(--f-mono);text-anchor:middle;fill:var(--muted)}
+.n-know rect{fill:var(--know-bg);stroke:var(--know)}.n-know .nl{fill:var(--know)}
+.n-time rect{fill:var(--time-bg);stroke:var(--time)}.n-time .nl{fill:var(--time)}
+.n-use rect{fill:var(--use-bg);stroke:var(--use)}.n-use .nl{fill:var(--use)}
+.n-root rect{fill:var(--root-bg);stroke:var(--root)}.n-root .nl{fill:var(--root)}
+.node[data-n="stage"] rect{stroke-dasharray:5 4}
+.edge line,.edge path{stroke:var(--muted);stroke-width:1.2;fill:none;opacity:.75}.edge.dashed line{stroke-dasharray:5 4}
+.ahp{fill:var(--muted)}
+.el{font:11px var(--f-body);fill:var(--muted);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+svg.focus .edge{opacity:.12}svg.focus .edge.on{opacity:1}svg.focus .edge.on line,svg.focus .edge.on path{stroke:var(--accent);stroke-width:2;opacity:1}
+svg.focus .edge.on .el{fill:var(--ink)}svg.focus .node{opacity:.35}svg.focus .node.on{opacity:1}
+.legend{font:13px var(--f-display);color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.lg{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:-8px;vertical-align:middle}
+.lg.know{background:var(--know-bg);border:1.5px solid var(--know)}.lg.time{background:var(--time-bg);border:1.5px solid var(--time)}
+.lg.use{background:var(--use-bg);border:1.5px solid var(--use)}.lg.dash{border:1.5px dashed var(--muted)}
+.axes{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:16px;overflow-x:auto}
+.ax-grid{display:grid;grid-template-columns:170px repeat(6,minmax(64px,1fr));gap:4px;min-width:600px;font:13px var(--f-display)}
+.ax-corner{font:11px var(--f-mono);color:var(--muted);align-self:end}
+.ax-h{font:500 12px var(--f-mono);color:var(--time);text-align:center;padding:4px;background:var(--time-bg);border-radius:4px}
+.ax-r{color:var(--know);font-weight:600;align-self:center}
+.ax-c{min-height:52px;border:1px dashed var(--rule);border-radius:4px}
+.ax-c.hit{border:1.5px solid var(--accent);background:var(--accent-soft);padding:6px;display:flex;flex-direction:column;font-size:12px;line-height:1.3}
+.ax-c.hit b{color:var(--accent)}.ax-c.hit span{color:var(--muted)}
+.ax-note{margin:14px 0 0;color:var(--muted);max-width:72ch}
+.chip{font:500 12px var(--f-display);color:var(--time);background:var(--time-bg);border:1px solid var(--time);border-radius:4px;padding:1px 7px}
+.arr{color:var(--accent);font-family:var(--f-mono)}
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px 32px;margin:0}
+.g dt{font:700 17px var(--f-display)}.g dd{margin:4px 0 0;color:var(--ink)}
+.en{font:12px var(--f-mono);color:var(--muted);font-weight:400;margin-left:6px}
+.nv h4{font:500 13px var(--f-mono);color:var(--new);margin:20px 0 6px}.nv ul{margin:0;padding-left:18px}.nv li{margin:4px 0;max-width:80ch}
+.where{font:12px var(--f-display);color:var(--muted)}
+.entry{border-top:1px solid var(--rule);padding-top:28px;margin-top:40px}
+.entry header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.entry h3{font:700 28px/1.1 var(--f-display);margin:0}
+.entry .en{font-size:14px;margin:0}
+.oak{font:12px var(--f-display);color:var(--muted);border:1px solid var(--rule);border-radius:4px;padding:1px 7px}
+.def{font-size:17px;max-width:68ch;margin:12px 0}
+.ex{max-width:68ch;color:var(--muted);font-style:italic;margin:0 0 12px}.ex span{font:500 11px var(--f-mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;margin-right:8px;color:var(--accent)}
+.rel{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 32px;margin:8px 0 16px}
+.rel h4{font:500 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+.rel ul{list-style:none;margin:0;padding:0}.rel li{margin:2px 0;font-family:var(--f-display)}.rel .via{color:var(--muted);font-size:13px}.rel .none{color:var(--muted)}
+.tw{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:14.5px;background:var(--panel)}
+th{font:500 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule)}
+td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr:target td{background:var(--accent-soft)}
+td.f{width:20%}td.f .hu{display:block;font:600 14.5px var(--f-display)}td.v{width:18%;font:13px var(--f-display);color:var(--muted)}td.v code{font-size:12px}
+.b{display:inline-block;font:500 11px var(--f-display);border-radius:4px;padding:0 6px;margin-left:2px;white-space:nowrap}
+.b-req{color:var(--accent);background:var(--accent-soft)}.b-mat{color:var(--warn);background:var(--warn-bg);white-space:normal}.b-new{color:var(--new);background:var(--new-bg)}
+.short{max-width:74ch;padding-left:22px;margin:12px 0 0}.short li{margin:10px 0}
+.tbd{border:1px dashed var(--new);background:var(--new-bg);border-radius:8px;padding:12px 16px;max-width:80ch;margin-top:20px}.tbd h4{font:600 15px var(--f-display);margin:0 0 6px;color:var(--new)}.tbd ul{margin:0;padding-left:18px}.tbd li{margin:4px 0}.tbd .gl{margin:12px 0}
+.goal{margin-top:24px}.goal h4{font:700 20px var(--f-display);margin:0 0 6px}
+td.s{width:18%;font:12px var(--f-display);color:var(--muted)}td.s code{font-size:11.5px;color:var(--ink)}.st{font-style:italic}
+footer{margin-top:64px;padding-top:16px;border-top:1px solid var(--rule);font-size:13px;color:var(--muted)}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);gap:0;padding-inline:16px}
+.side{position:static;flex-direction:row;flex-wrap:wrap;max-height:none;border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:16px}
+.side .nh{width:100%;margin:8px 8px 0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="side" aria-label="Tartalom"><a class="home" href="#top">Séma 0.7.5</a>
+<span class="nh">Áttekintés</span><a href="#roviden">Röviden</a><a href="#abra">Ábra</a><a href="#tengely">Fa és idő</a><a href="#fogalmak">Alapfogalmak</a><a href="#uj">Újdonságok</a>
+<span class="nh">Entitások</span><a href="#t-curriculum">tantárgy (kurrikulum)</a><a href="#t-strand">pillér, terület, téma</a><a href="#t-programme">tanulási ív</a><a href="#t-unit">modul</a><a href="#t-lesson">foglalkozás</a><a href="#t-activity">gyakorlat</a><a href="#t-concept">fogalom (tudástár)</a><a href="#t-tool">eszköz</a><a href="#t-thread">szál</a><a href="#kozos">közös mezők</a>
+<span class="nh">Részelemek</span><a href="#t-outcome">cél (tanulási eredmény)</a><a href="#t-goal">a modulcél hat fajtája</a><a href="#t-placeholder">üres hely</a><a href="#t-provenance">eredet</a><a href="#t-alignment">megfeleltetés</a><a href="#t-resource">forrás, csatolmány</a><a href="#t-rights">jogok</a><a href="#t-alias">másik név</a><a href="#t-vocabularies">szótárak</a></nav>
+<main id="top">
+<header class="hero"><p class="kicker">Budapest School · adatformátum · 0.7.5 · frissítve 2026. december 18.</p>
+<h1>Kurrikulum-séma</h1>
+<p class="lede">Ez az oldal azt írja le, milyen elemekből áll egy BPS-kurrikulum, mit jelent az egyes elem, milyen adatai vannak, hol tárolja őket az adatbázis, és hogyan kapcsolódnak egymáshoz. A mezőnevek angolul vannak (a tartalom magyar), mellettük mindenhol a magyar név és a meghatározás áll. A meghatározások a séma magyar fogalomtárából (<code>fogalmak.yaml</code>) és a 0013-as, 0014-es döntésből (ADR) valók. Ha csak a nagy képre kíváncsi, olvassa el a következő részt; a táblázatok a részletekhez kellenek.</p></header>
+
+<section id="roviden"><h2>Röviden: hogyan épül fel a kurikulum</h2>
+<ol class="short"><li><b>A tanterv egy fa.</b> A gyökere a tantárgy (pl. Jóllét), alatta pillér (Érzelmi intelligencia), fejlesztési terület (Az érzelmek számítanak) és téma állhat. Minden elemnek pontosan egy szülője van. Téma csak akkor kerül a fába, ha a tanterv megnevez egyet.</li><li><b>Az idő külön tengely.</b> A pedagógiai szakaszok kétévesek (01-02, 03-04 … 11-12). A <b>szakaszcél</b> azt mondja meg, mit tud a gyerek egy szakasz végére. A fa bármelyik szintjén lehet szakaszcél, a tantárgyén is, és szakaszonként több is.</li><li><b>A szakaszcél egyszerű mondat, típus nélkül.</b> Nem kell eldönteni, hogy tudás, készség vagy szokás (Viki döntése, 2026. december 17.).</li><li><b>A modul a megvalósítás.</b> Egy évfolyamra és trimeszterre szól, foglalkozásokkal és saját <b>modulcélokkal</b>. A modulcél megmondja, miről adunk visszajelzést. Hat fajtája van: megértés, készség, gyakorlás, szokás, attitűd, találkozás.</li><li><b>A modulcél a szakaszcélra mutat</b> az „ezt szolgálja” (<code>supports</code>) mezővel. Ebből látszik, melyik szakaszcélért melyik modul dolgozik, és mi maradt lefedetlenül. Több, más évfolyamra tervezett modul is szolgálhatja ugyanazt a szakaszcélt.</li><li><b>Az új elem piszkozat.</b> A szerkesztőben felvett elem belsőként születik, és csak a Közzététel gombbal lesz nyilvános.</li></ol>
+<div class="tbd"><h4>Tervezetben, még nem része a sémának</h4><ul><li><b>Program</b> (ADR 0015, MR !578): egy szerző tanmenete a közös tantervhez, az ívek fölött. Például „BPS alap EQ modulváz”. Egy átvett modul közös marad, mindkét programban ugyanaz a rekord.</li><li><b>Verziókezelés</b>: elemenként egy piszkozat a publikált változat mellett (a terv szerint ADR 0016 lesz).</li></ul></div>
+</section>
+
+
+<section id="abra"><h2>Az elemek és kapcsolataik</h2>
+<p class="intro">Egy doboz egy entitástípus; egy nyíl azt jelenti, hogy az egyik elem azonosítóval mutat a másikra (a nyíl felirata a mező neve). Vigye az egeret egy dobozra a kapcsolatai kiemeléséhez, kattintson a részletekért. Minden entitás kaphat pillért, fejlesztési területet vagy témát (<code>strands</code>) és korábbi változatot (<code>replaces</code>); az ábrán ezek közül csak a moduléi látszanak. A pillér, a fejlesztési terület és a téma egy közös dobozban van, mert ugyanaz a rekordforma, csak a szintjük más. Szakaszcélja a tantárgynak is lehet.</p>
+<div class="dia"><svg viewBox="0 0 1060 600" role="img" aria-label="Az entitástípusok és kapcsolataik">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker></defs>
+<text x="160" y="152" class="axis" text-anchor="middle">A TUDÁS TENGELYE · mit</text><text x="490" y="152" class="axis" text-anchor="middle">AZ IDŐ TENGELYE · mikor</text>
+<text x="820" y="152" class="axis" text-anchor="middle">TUDÁSTÁR ÉS ESZKÖZÖK</text>
+<g class="edge e-activity e-concept"><line x1="535.8" y1="525.0" x2="774.2" y2="395.0" marker-end="url(#ah)"/><text x="607.3" y="481.0" class="el" text-anchor="middle">fogalmak</text></g><g class="edge e-activity e-tool"><line x1="578.9" y1="542.6" x2="732.9" y2="519.3" marker-end="url(#ah)"/><text x="657.4" y="544.8" class="el" text-anchor="middle">eszközök</text></g><g class="edge e-concept e-concept"><path d="M908.0,360 C968.0,315 968.0,400 908.0,380" marker-end="url(#ah)"/><text x="958.0" y="392" class="el" text-anchor="start"><tspan x="958.0" dy="0">tágabb fogalom</tspan><tspan x="958.0" dy="13">rokon fogalmak</tspan></text></g><g class="edge e-curriculum e-programme"><line x1="490.0" y1="65.0" x2="490.0" y2="165.0" marker-end="url(#ah)"/><text x="490.0" y="110.0" class="el" text-anchor="middle">tanulási ívek</text></g><g class="edge e-curriculum e-strand"><line x1="435.0" y1="65.0" x2="215.0" y2="165.0" marker-end="url(#ah)"/><text x="369.0" y="90.0" class="el" text-anchor="middle">pillérek</text></g><g class="edge e-lesson e-activity"><line x1="490.0" y1="455.0" x2="490.0" y2="525.0" marker-end="url(#ah)"/><text x="490.0" y="485.0" class="el" text-anchor="middle">gyakorlatok</text></g><g class="edge e-lesson e-concept"><line x1="578.0" y1="414.0" x2="732.0" y2="386.0" marker-end="url(#ah)"/><text x="624.2" y="400.6" class="el" text-anchor="middle">fogalmak</text></g><g class="edge e-lesson e-lesson"><path d="M402.0,420 C342.0,375 342.0,460 402.0,440" marker-end="url(#ah)"/><text x="352.0" y="452" class="el" text-anchor="end"><tspan x="352.0" dy="0">helyette is tartható</tspan></text></g><g class="edge e-lesson e-tool"><line x1="578.0" y1="448.7" x2="732.0" y2="481.3" marker-end="url(#ah)"/><text x="624.2" y="453.5" class="el" text-anchor="middle">eszközök</text></g><g class="edge e-programme e-unit"><line x1="484.0" y1="215.0" x2="484.0" y2="285.0" marker-end="url(#ah)"/><text x="474.0" y="254.0" class="el" text-anchor="end">modulok</text></g><g class="edge e-strand e-stage dashed"><line x1="160.0" y1="215.0" x2="160.0" y2="405.0" marker-end="url(#ah)"/><text x="160.0" y="267.0" class="el" text-anchor="middle">szakaszcélok</text></g><g class="edge e-strand e-strand"><path d="M248.0,180 C308.0,135 308.0,220 248.0,200" marker-end="url(#ah)"/><text x="298.0" y="212" class="el" text-anchor="start"><tspan x="298.0" dy="0">alszintek</tspan></text></g><g class="edge e-tool e-activity"><line x1="731.1" y1="507.4" x2="577.1" y2="530.7" marker-end="url(#ah)"/><text x="652.6" y="513.2" class="el" text-anchor="middle">gyakorlatok</text></g><g class="edge e-tool e-concept"><line x1="820.0" y1="475.0" x2="820.0" y2="395.0" marker-end="url(#ah)"/><text x="820.0" y="430.0" class="el" text-anchor="middle">fogalmak</text></g><g class="edge e-unit e-concept"><line x1="578.0" y1="326.0" x2="732.0" y2="354.0" marker-end="url(#ah)"/><text x="624.2" y="329.4" class="el" text-anchor="middle">fogalmak</text></g><g class="edge e-unit e-lesson"><line x1="490.0" y1="335.0" x2="490.0" y2="405.0" marker-end="url(#ah)"/><text x="490.0" y="365.0" class="el" text-anchor="middle">foglalkozások</text></g><g class="edge e-unit e-programme"><line x1="496.0" y1="285.0" x2="496.0" y2="215.0" marker-end="url(#ah)"/><text x="506.0" y="254.0" class="el" text-anchor="start">tanulási ív</text></g><g class="edge e-unit e-strand"><line x1="421.2" y1="285.0" x2="228.8" y2="215.0" marker-end="url(#ah)"/><text x="363.5" y="259.0" class="el" text-anchor="middle">pillérek</text></g><g class="edge e-unit e-thread"><line x1="558.8" y1="285.0" x2="751.2" y2="215.0" marker-end="url(#ah)"/><text x="616.5" y="259.0" class="el" text-anchor="middle">szálak</text></g><g class="edge e-unit e-tool"><line x1="533.4" y1="335.0" x2="776.6" y2="475.0" marker-end="url(#ah)"/><text x="606.4" y="372.0" class="el" text-anchor="middle">eszközök</text></g><g class="edge e-unit e-unit"><path d="M402.0,300 C342.0,255 342.0,340 402.0,320" marker-end="url(#ah)"/><text x="352.0" y="332" class="el" text-anchor="end"><tspan x="352.0" dy="0">erre épül tovább</tspan><tspan x="352.0" dy="13">változata ennek</tspan></text></g><a href="#t-curriculum" class="node n-root" data-n="curriculum" tabindex="0" aria-label="tantárgy"><rect x="402.0" y="15.0" width="176" height="50" rx="6"/><text x="490" y="37" class="nl">tantárgy</text><text x="490" y="55" class="ns">curriculum</text></a><a href="#t-strand" class="node n-know" data-n="strand" tabindex="0" aria-label="pillér, terület, téma"><rect x="72.0" y="165.0" width="176" height="50" rx="6"/><text x="160" y="187" class="nl">pillér, terület, téma</text><text x="160" y="205" class="ns">strand</text></a><a href="#fogalmak" class="node n-time" data-n="stage" tabindex="0" aria-label="pedagógiai szakasz"><rect x="72.0" y="405.0" width="176" height="50" rx="6"/><text x="160" y="427" class="nl">pedagógiai szakasz</text><text x="160" y="445" class="ns">stage · szótár</text></a><a href="#t-programme" class="node n-time" data-n="programme" tabindex="0" aria-label="tanulási ív"><rect x="402.0" y="165.0" width="176" height="50" rx="6"/><text x="490" y="187" class="nl">tanulási ív</text><text x="490" y="205" class="ns">programme</text></a><a href="#t-unit" class="node n-time" data-n="unit" tabindex="0" aria-label="modul"><rect x="402.0" y="285.0" width="176" height="50" rx="6"/><text x="490" y="307" class="nl">modul</text><text x="490" y="325" class="ns">unit</text></a><a href="#t-lesson" class="node n-time" data-n="lesson" tabindex="0" aria-label="foglalkozás"><rect x="402.0" y="405.0" width="176" height="50" rx="6"/><text x="490" y="427" class="nl">foglalkozás</text><text x="490" y="445" class="ns">lesson</text></a><a href="#t-activity" class="node n-use" data-n="activity" tabindex="0" aria-label="gyakorlat"><rect x="402.0" y="525.0" width="176" height="50" rx="6"/><text x="490" y="547" class="nl">gyakorlat</text><text x="490" y="565" class="ns">activity</text></a><a href="#t-thread" class="node n-know" data-n="thread" tabindex="0" aria-label="szál"><rect x="732.0" y="165.0" width="176" height="50" rx="6"/><text x="820" y="187" class="nl">szál</text><text x="820" y="205" class="ns">thread</text></a><a href="#t-concept" class="node n-know" data-n="concept" tabindex="0" aria-label="fogalom (tudástár)"><rect x="732.0" y="345.0" width="176" height="50" rx="6"/><text x="820" y="367" class="nl">fogalom (tudástár)</text><text x="820" y="385" class="ns">concept</text></a><a href="#t-tool" class="node n-use" data-n="tool" tabindex="0" aria-label="eszköz"><rect x="732.0" y="475.0" width="176" height="50" rx="6"/><text x="820" y="497" class="nl">eszköz</text><text x="820" y="515" class="ns">tool</text></a></svg></div>
+<p class="legend"><span class="lg know"></span>tudás (mit) <span class="lg time"></span>idő (mikor) <span class="lg use"></span>használat (hogyan) <span class="lg dash"></span>szótárbeli érték, nem entitás</p></section>
+
+<section id="tengely"><h2>Fa és idő: a két tengely</h2>
+<p class="intro">A tudás tengelye a tantervi fa (MIT tanulnak): tantárgy, pillér, fejlesztési terület, téma. Az idő tengelye a pedagógiai szakasz (MIKOR). A kettő metszete a szakaszcél: mit tud a tanuló a fa egy elemében egy szakasz végére. A rácsban csak ott van cella, ahol mondunk valamit. A modul a két tengely találkozása a gyakorlatban: egy évfolyamon tanítják, és a céljai a szakaszcélokat szolgálják.</p><div class="axes"><div class="ax-grid"><div class="ax-corner">pillér ↓ · szakasz →</div><div class='ax-h'>01-02</div><div class='ax-h'>03-04</div><div class='ax-h'>05-06</div><div class='ax-h'>07-08</div><div class='ax-h'>09-10</div><div class='ax-h'>11-12</div><div class='ax-r'>Jóllét · tantárgy</div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c hit'><b>tantárgyi szakaszcél</b><span>a 10. év végére</span></div><div class='ax-c'></div><div class='ax-r'>Érzelmi intelligencia · pillér</div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-r'>Az érzelmek számítanak · fejlesztési terület</div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c hit'><b>szakaszcél</b><span>mit tud a 8. év végére</span></div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-r'>téma</div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c'></div><div class='ax-c'></div></div>
+<p class="ax-note"><span class="chip">modul · 7. év</span> <span class="arr">→</span> a modul céljai az „ezt szolgálja” (<code>supports</code>) mezővel egy szakaszcélra mutatnak, pl. <code>strand/az-erzelmek-szamitanak#s-2</code>, a tantárgyi célra pedig így: <code>curriculum#lo-1</code>. Így látszik, mely szakaszcélokért dolgozik valamelyik modul, és melyek maradtak lefedetlenül.</p></div></section>
+
+<section id="fogalmak"><h2>Alapfogalmak</h2><dl class="gl"><div class="g"><dt>Tantervi fa <span class="en">curriculum tree</span></dt><dd>Tantárgy › pillér › fejlesztési terület › téma. Minden gyermeknek egy szülője van. A pillér, a terület és a téma ugyanaz a rekordforma (strand), a szintjét az <code>x-bps-strandLevel</code> mező és a fában elfoglalt helye mondja meg. A mentés ellenőrzi, hogy a szint és a szülő összeillik.</dd></div><div class="g"><dt>Szakaszcél <span class="en">stage outcome</span></dt><dd>Mit tud a tanuló a fa egy elemében egy pedagógiai szakasz végére. Bármelyik szinten lehet, szakaszonként több is. Egyszerű mondat azonosítóval és célfajta-címkével; magasabb célra mutathat.</dd></div><div class="g"><dt>Modulcél és visszajelzés <span class="en">module outcome, feedback</span></dt><dd>A modul céljai. Mindegyik megmondhatja, miről adunk visszajelzést: megértés, készség, gyakorlás, szokás, attitűd vagy találkozás. A visszajelzés egy tanulóhoz, egy célhoz és egy konkrét alkalomhoz kötött, és nem része a kurikulum exportjának.</dd></div><div class="g"><dt>Piszkozat és közzététel <span class="en">draft, publish</span></dt><dd>A szerkesztőben felvett új elem belső és <code>x-bps-draft</code> jelölésű. A mentései nem nyilvánosak, a Közzététel gomb teszi nyilvánossá. A már nyilvános elem mentése azonnal látszik.</dd></div><div class="g"><dt>Pedagógiai szakasz <span class="en">stage</span></dt><dd>Két évfolyam együtt, ahogy a Nemzeti alaptanterv tagolja: 01-02, 03-04, 05-06, 07-08, 09-10, 11-12. Az Oak ugyanezt key stage-nek hívja. A szakaszok a szótárban vannak (vocabularies.yaml), mert más iskola máshogy tagolhat.</dd></div><div class="g"><dt>Entitás <span class="en">entity</span></dt><dd>A kurrikulum önálló, azonosítóval rendelkező eleme: pillér (vagy fejlesztési terület, téma), ív, modul, foglalkozás, gyakorlat, fogalom, eszköz vagy szál. Az adatbázisban saját rekordja van, az exportban egy elem. A cél, az üres hely, a megfeleltetés nem entitás, hanem egy entitás része.</dd></div><div class="g"><dt>Hivatkozás <span class="en">reference</span></dt><dd>Az entitások azonosítóval mutatnak egymásra (pl. a modul foglalkozáslistája foglalkozás-azonosítókat sorol). A sorrend mindig a szülő listájában van, soha nem a gyerekben. Szövegben wikilinkkel lehet hivatkozni: [[tool/hangulatmero]], egy célra: [[unit/x#lo-2]]. A tantárgyi cél hivatkozása curriculum#lo-1.</dd></div><div class="g"><dt>Kidolgozott elem szabályai <span class="en">maturity rules</span></dt><dd>Vázlatban szinte bármi hiányozhat. Kidolgozott vagy kipróbált állapotban viszont a modulnak kell évfolyam, legalább egy cél és foglalkozás; a foglalkozásnak rövid leírás, tanulási helyzet, óraszakaszok vagy szöveg; a fogalomnak és az eszköznek összefoglaló; a gyakorlatnak összefoglaló vagy lépések; a pillérnek célok.</dd></div><div class="g"><dt>Láthatóság és export <span class="en">visibility, export</span></dt><dd>A kurikulum az adatbázisban él, az éles szerkesztő ezt írja. Ebből készül az export (többek között JSON, JSON-LD és Oak-formátumban), a kereshető nézetek és a PDF-ek. A nyilvános exportból kimarad minden belső tartalom (a piszkozatok is, és ami csak belső szülő alatt van), valamint a területi felelősök. Az Oak-exportba a tantárgyi szakaszcélok nem kerülnek át.</dd></div><div class="g"><dt>Kiterjesztés <span class="en">extension</span></dt><dd>Minden elem kaphat x- kezdetű mezőt (pl. x-uncertain) olyan adatnak, amelyre a sémában még nincs hely. Ha egy x- mező többször is kell, beemeljük a sémába rendes mezőként.</dd></div></dl></section>
+
+<section id="uj"><h2>Újdonságok</h2><p class="intro">Az utolsó sémaváltozatokban megjelent mezők és döntések. A séma visszafelé kompatibilis: a korábbi 0.7.x adatok érvényesek maradnak.</p><div class='nv'><h4>2026. december · 0.7.5 · ADR 0013 és 0014</h4><ul><li><a href="#t-strand-x-bps-strandLevel"><b>tantervi szint</b></a> <code>x-bps-strandLevel</code> <span class="where">pillér, terület, téma</span> – Pillér, fejlesztési terület vagy téma. A régi adatokban a szülői útból olvasható ki.</li><li><a href="#t-curriculum-stageOutcomes"><b>tantárgyi szakaszcélok</b></a> <code>stageOutcomes</code> <span class="where">tantárgy</span> – A tantárgy szintjén is lehetnek szakaszcélok, szakaszonként csoportban.</li><li><a href="#t-strand-stageOutcomes"><b>szakaszcél bármely szinten, típus nélkül</b></a> <span class="where">pillér, terület, téma</span> – A szakaszcél azonosító, szöveg és opcionális „ezt szolgálja”. Típust nem kap (2026. december 17.).</li><li><a href="#t-goal"><b>visszajelzési cél</b></a> <code>x-bps-goal</code> <span class="where">modulcél</span> – A modulcél hat fajtája: megértés, készség, gyakorlás, szokás, attitűd, találkozás.</li><li><a href="#t-feedback"><b>visszajelzés</b></a> <code>Feedback</code> <span class="where">külön rekord</span> – Egy tanuló, egy cél, egy alkalom. A tárolása és felülete még fejlesztés alatt.</li><li><a href="#t-unit-duration"><b>alkalmak száma</b></a> <code>duration.totalSessions</code> <span class="where">modul</span> – Hány alkalomból áll a modul.</li><li><a href="#t-strand-x-bps-draft"><b>piszkozat</b></a> <code>x-bps-draft</code> <span class="where">minden entitáson</span> – Az új elem közzétételig belső marad (a szerkesztőben 2026. december 18. óta).</li></ul></div><div class='nv'><h4>0.7.4</h4><ul><li><a href="#t-strand-rubric"><b>értékelési szempontok</b></a> <code>rubric</code> <span class="where">pillér, fejlesztési terület, téma</span> – A pillér (vagy témakör) rubrikasorai: szempont, kód (pl. SCA83), szintenként leírás, és hogy melyik pillércélt méri. Egy témakör az alpillér alatti pillér, így a tanulási háló témakörei is ide kerülnek.</li><li><a href="#t-programme-learningOutcomes"><b>az ív céljai</b></a> <code>learningOutcomes</code> <span class="where">tanulási ív</span> – Mit tud és mire képes a tanuló az ív végére, ha ezek nincsenek pillérenként bontva (különben a pillér szakaszcéljai valók erre).</li><li><a href="#t-unit-bigQuestion"><b>hívókérdés</b></a> <code>bigQuestion</code> <span class="where">modul</span> – A modult átfogó kérdés, amelyre a modul keresi a választ.</li><li><a href="#t-unit-duration"><b>időtartam</b></a> <code>duration</code> <span class="where">modul</span> – Meddig tart a modul: hetek, heti alkalmak, alkalmanként perc, az alkalmak száma összesen (totalSessions, 0.7.5 óta), és/vagy szövegesen (pl. „10 hét, heti 2×90 perc”).</li><li><a href="#t-curriculum-body"><b>bevezető és útmutató</b></a> <code>body</code> <span class="where">minden entitáson</span> – A kurrikulum hosszabb szövege Markdownban: bevezető, használati útmutató.</li><li><a href="#t-curriculum-resources"><b>általános források</b></a> <code>resources</code> <span class="where">minden entitáson</span> – A kurrikulum egészére szóló linkek, csatolmányok, szakirodalom.</li></ul></div><div class='nv'><h4>0.7.3</h4><ul><li><a href="#t-strand-contributors"><b>kidolgozók</b></a> <code>contributors</code> <span class="where">minden entitáson</span> – Akik a tartalmat kidolgozták (pl. „A MODULT KIDOLGOZTA”).</li><li><a href="#t-strand-pedagogy"><b>hogyan tanulja meg</b></a> <code>pedagogy</code> <span class="where">pillér, fejlesztési terület, téma</span> – A pillér tanulásának módja: milyen helyzetekben, módszerekkel tanulják meg a gyerekek (a Craft-anyag „Hogyan tanulja meg?” része).</li><li><a href="#t-strand-evidenceOfLearning"><b>honnan tudjuk</b></a> <code>evidenceOfLearning</code> <span class="where">pillér, fejlesztési terület, téma</span> – Miből látszik, hogy a tanuló megtanulta (a Craft-anyag „Honnan tudjuk, hogy megtanulta?” része).</li><li><a href="#t-unit-alternativeTo"><b>változata ennek</b></a> <code>alternativeTo</code> <span class="where">modul</span> – Egy másik modul, amelynek ez a változata (pl. haladó és kezdő). Az ív mindkettőt felsorolja, a tanár választ közülük.</li><li><a href="#t-unit-variantLabel"><b>változat neve</b></a> <code>variantLabel</code> <span class="where">modul</span> – A változat rövid neve, pl. „haladó” vagy „kezdő”.</li><li><a href="#t-activity-ageRange"><b>életkor</b></a> <code>ageRange</code> <span class="where">gyakorlat</span> – Életkor években, ahogy a forrás adja (pl. 8–18 év, 7+), az évfolyamok mellett.</li></ul></div><div class='nv'><h4>0.7.2</h4><ul><li><a href="#t-curriculum-responsibilities"><b>területi felelősök</b></a> <code>responsibilities</code> <span class="where">tantárgy (kurrikulum)</span> – Ki fejleszti melyik területet (pillér × évfolyamok), BPS-szerkesztői azonosítóval; a régi forrásnevek megőrzésével. A szerkesztő ebből tudja, kinek melyek a teendői. Belső adat, a nyilvános exportból kimarad.</li></ul></div><div class='nv'><h4>0.7.1</h4><ul><li><a href="#t-provenance-unreviewedFields"><b>átnézendő mezők</b></a> <code>unreviewedFields</code> <span class="where">eredet</span> – Azok a mezők, amelyeket gép töltött ki (konverter vagy AI), és ember még nem ellenőrzött. Aki átnézte, kiveszi a mezőt a listából.</li></ul></div></section>
+
+<h2 class="part">Entitások</h2>
+<p class="intro">Az „Adatbázis” oszlop azt mutatja, hol tárolja a mezőt az éles szerkesztő adatbázisa (Django-modell és oszlop). A forrása a <code>storage-map.yaml</code>; a backend tesztje ellenőrzi, hogy a séma, a modellek és ez a térkép nem csúsztak el egymástól.</p>
+<section class="entry" id="t-curriculum">
+<header><h3>tantárgy (kurrikulum)</h3><span class="en">curriculum</span><span class="oak">Oak: Curriculum (Oak nem nevesíti külön; a Programme-ok és Subject-ek összessége)</span></header>
+<p class="def">Egy tantárgy teljes leírása: mit tanulnak a gyerekek, milyen sorrendben, és miért. Ez a tantervi fa gyökere: alatta a pillérek, azok alatt a fejlesztési területek és a témák. A tantárgynak saját szakaszcéljai is lehetnek. A kurrikulum az adatbázisban él, és innen készül az export.</p><p class="ex"><span>Példa</span>A Jóllét kurrikulum (BPS-JOLLET), benne a 7 pillérrel; ennek egyik pillére az Érzelmi intelligencia.</p><div class="rel"><div><h4>Mire mutat</h4><ul><li><span class="arr">→</span> <a href="#t-programme">tanulási ív</a> <span class="via">tanulási ívek · <code>programmes</code></span></li></ul></div>
+<div><h4>Mi mutat rá</h4><ul><li class='none'>semmi</li></ul></div></div>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-curriculum-id"><td class="f"><span class="hu">azonosító</span><code>id</code></td>
+<td class="d">A kurrikulum kódja nagybetűvel (pl. BPS-JOLLET). <span class="b b-req">kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumDefinition.<wbr>code</code></td></tr>
+<tr id="t-curriculum-name"><td class="f"><span class="hu">név</span><code>name</code></td>
+<td class="d">Az elem címe, ahogy a tanárok és a gyerekek ismerik. <span class="b b-req">kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumDefinition.<wbr>name</code></td></tr>
+<tr id="t-curriculum-subtitle"><td class="f"><span class="hu">alcím</span><code>subtitle</code></td>
+<td class="d">Egy mondat arról, mi ez a kurrikulum.</td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumDefinition.<wbr>subtitle</code></td></tr>
+<tr id="t-curriculum-version"><td class="f"><span class="hu">verzió</span><code>version</code></td>
+<td class="d">A tartalom verziószáma (pl. 0.2.0); nem azonos a séma verziójával. <span class="b b-req">kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumDefinition.<wbr>content_version</code></td></tr>
+<tr id="t-curriculum-language"><td class="f"><span class="hu">nyelv</span><code>language</code></td>
+<td class="d">A tartalom nyelve (pl. hu). <span class="b b-req">kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumDefinition.<wbr>language</code></td></tr>
+<tr id="t-curriculum-license"><td class="f"><span class="hu">licenc</span><code>license</code></td>
+<td class="d">Az alapértelmezett licenc (pl. CC-BY-SA-4.0); egy elem a saját jogok mezőjével eltérhet tőle. <span class="b b-req">kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumDefinition.<wbr>default_license</code></td></tr>
+<tr id="t-curriculum-translationOf"><td class="f"><span class="hu">fordítása ennek</span><code>translationOf</code></td>
+<td class="d">Ha fordítás, melyik kurrikulumé.</td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumDefinition.<wbr>translation_of_code</code></td></tr>
+<tr id="t-curriculum-authors"><td class="f"><span class="hu">szerzők</span><code>authors</code></td>
+<td class="d">A kurrikulum szerzői.</td><td class="v">szöveglista</td>
+<td class="s"><code>CurriculumDefinition.<wbr>authors</code></td></tr>
+<tr id="t-curriculum-source"><td class="f"><span class="hu">forrás</span><code>source</code></td>
+<td class="d">Honnan származik a szöveg (dokumentum és hely).</td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumDefinition.<wbr>source</code></td></tr>
+<tr id="t-curriculum-dateModified"><td class="f"><span class="hu">módosítás dátuma</span><code>dateModified</code></td>
+<td class="d">Az utolsó érdemi változás napja (ÉÉÉÉ-HH-NN).</td><td class="v">dátum (ÉÉÉÉ-HH-NN)</td>
+<td class="s"><code>CurriculumDefinition.<wbr>source_modified_on</code></td></tr>
+<tr id="t-curriculum-vision"><td class="f"><span class="hu">vízió</span><code>vision</code></td>
+<td class="d">A kurrikulum víziója, szöveg.</td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>CurriculumDefinition.<wbr>vision</code></td></tr>
+<tr id="t-curriculum-body"><td class="f"><span class="hu">bevezető és útmutató</span><code>body</code></td>
+<td class="d">A kurrikulum hosszabb szövege Markdownban: bevezető, használati útmutató. <span class="b b-new">új: 0.7.4</span></td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>CurriculumDefinition.<wbr>body</code></td></tr>
+<tr id="t-curriculum-resources"><td class="f"><span class="hu">általános források</span><code>resources</code></td>
+<td class="d">A kurrikulum egészére szóló linkek, csatolmányok, szakirodalom. <span class="b b-new">új: 0.7.4</span></td><td class="v">lista: <a href="#t-resource">forrás, csatolmány</a></td>
+<td class="s"><code>CurriculumResource</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-curriculum-stageGoals"><td class="f"><span class="hu">régi szakaszcélok</span><code>stageGoals</code></td>
+<td class="d">Régi, szöveges célok egy évfolyam végére. Olvasható, de helyette a tantárgyi szakaszcélokat (stageOutcomes) használjuk.</td><td class="v">összetett elemek listája</td>
+<td class="s"><code>CurriculumDefinition.<wbr>legacy_stage_goals</code></td></tr>
+<tr id="t-curriculum-stageOutcomes"><td class="f"><span class="hu">tantárgyi szakaszcélok</span><code>stageOutcomes</code></td>
+<td class="d">Tantárgyi célok pedagógiai szakaszonként: egy csoport szakaszonként (szakasz, opcionális összefoglaló, célok). A célok fajtája címke, hivatkozásuk pl. curriculum#lo-1. A szerkesztőben a Tanterv fa gyökerén (a tantárgyon) szerkeszthetők.</td><td class="v">összetett elemek listája</td>
+<td class="s"><code>StrandStageGoals</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-curriculum-competencyAreas"><td class="f"><span class="hu">kompetenciaterületek</span><code>competencyAreas</code></td>
+<td class="d">A korábbi tantárgyi célgyűjtemények. Régi forma; helyette a tantárgy, a pillérek és a fejlesztési területek szakaszcéljai használatosak.</td><td class="v">összetett elemek listája</td>
+<td class="s"><code>CompetencyArea</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-curriculum-strands"><td class="f"><span class="hu">pillérek</span><code>strands</code></td>
+<td class="d">A felső szintű pillérek, sorrendben.</td><td class="v">lista → <a href="#t-strand">pillér, fejlesztési terület, téma</a></td>
+<td class="s"><code>CurriculumStrand.<wbr>strand</code></td></tr>
+<tr id="t-curriculum-programmes"><td class="f"><span class="hu">tanulási ívek</span><code>programmes</code></td>
+<td class="d">Az ívek, sorrendben.</td><td class="v">lista → <a href="#t-programme">tanulási ív</a></td>
+<td class="s"><code>CurriculumProgramme.<wbr>programme</code></td></tr>
+<tr id="t-curriculum-responsibilities"><td class="f"><span class="hu">területi felelősök</span><code>responsibilities</code></td>
+<td class="d">Ki fejleszti melyik területet (pillér × évfolyamok), BPS-szerkesztői azonosítóval; a régi forrásnevek megőrzésével. A szerkesztő ebből tudja, kinek melyek a teendői. Belső adat, a nyilvános exportból kimarad. <span class="b b-new">új: 0.7.2</span></td><td class="v">összetett elemek listája</td>
+<td class="s"><code>AreaResponsibility</code> <span class='st'>külön sorok</span></td></tr></tbody></table></div></section>
+<section class="entry" id="t-strand">
+<header><h3>pillér, fejlesztési terület, téma</h3><span class="en">strand</span><span class="oak">Oak: Strand, SubStrand</span></header>
+<p class="def">A tantárgy alatti három szint közös rekordformája. A pillér a tantárgy nagy részterülete, alatta fejlesztési területek, azok alatt témák állhatnak. Mindegyik a tudás tengelyén van: azt mondja meg, MIT tanulnak, évfolyamtól függetlenül. A szintet az x-bps-strandLevel mező jelöli, és egyeznie kell a fában elfoglalt hellyel. Minden szinten lehetnek szakaszcélok. A régi „alpillér” szó helyett ma fejlesztési területet mondunk.</p><p class="ex"><span>Példa</span>Érzelmi intelligencia (pillér), alatta Az érzelmek számítanak, Kapcsolatom önmagammal, Kapcsolatom másokkal (fejlesztési területek). A szakaszcélok itt közvetlenül a fejlesztési területen vannak, téma nélkül.</p><div class="rel"><div><h4>Mire mutat</h4><ul><li><span class="arr">→</span> <a href="#t-strand">pillér, fejlesztési terület, téma</a> <span class="via">alszintek · <code>subStrands</code></span></li></ul></div>
+<div><h4>Mi mutat rá</h4><ul><li><span class="arr">←</span> <a href="#t-curriculum">tantárgy (kurrikulum)</a> <span class="via">pillérek · <code>strands</code></span></li><li><span class="arr">←</span> <a href="#t-strand">pillér, fejlesztési terület, téma</a> <span class="via">alszintek · <code>subStrands</code></span></li></ul></div></div>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-strand-code"><td class="f"><span class="hu">kód</span><code>code</code></td>
+<td class="d">Rövid kód, amelyet más BPS-dokumentumok használnak (pl. EQ, MOZ, GM).</td><td class="v">szöveg</td>
+<td class="s"><code>Strand.<wbr>code</code></td></tr>
+<tr id="t-strand-x-bps-strandLevel"><td class="f"><span class="hu">tantervi szint</span><code>x-bps-strandLevel</code></td>
+<td class="d">Pillér, fejlesztési terület vagy téma. A besorolásnak egyeznie kell a fa szerinti szinttel: pillér a tantárgy alatt, terület a pillér alatt, téma a terület alatt. Ha hiányzik, a régi adatban a szülői út adja meg.</td><td class="v">StrandLevel</td>
+<td class="s"><code>CurriculumEntity.<wbr>extensions</code> <span class='st'>JSON, ugyanezzel a kulccsal</span></td></tr>
+<tr id="t-strand-subStrands"><td class="f"><span class="hu">alszintek</span><code>subStrands</code></td>
+<td class="d">A közvetlen gyermekek sorrendben: a pillér alatt fejlesztési területek, a terület alatt témák. Minden gyermeknek csak egy szülője lehet.</td><td class="v">lista → <a href="#t-strand">pillér, fejlesztési terület, téma</a></td>
+<td class="s"><code>StrandChild.<wbr>child</code></td></tr>
+<tr id="t-strand-summary"><td class="f"><span class="hu">összefoglaló</span><code>summary</code></td>
+<td class="d">Egy-két mondatos leírás; ez jelenik meg listákban és kártyákon.</td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>Strand.<wbr>summary</code></td></tr>
+<tr id="t-strand-outcomes"><td class="f"><span class="hu">pillércélok</span><code>outcomes</code></td>
+<td class="d">Amit a pillér (terület, téma) egészében elérni szeretnénk, évfolyamtól függetlenül. A célfajta csak címke. <span class="b b-mat">kidolgozottnál ez vagy: stageOutcomes</span></td><td class="v">lista: <a href="#t-outcome">cél (tanulási eredmény)</a></td>
+<td class="s"><code>CurriculumOutcome</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-strand-pedagogy"><td class="f"><span class="hu">hogyan tanulja meg</span><code>pedagogy</code></td>
+<td class="d">A pillér tanulásának módja: milyen helyzetekben, módszerekkel tanulják meg a gyerekek (a Craft-anyag „Hogyan tanulja meg?” része). <span class="b b-new">új: 0.7.3</span></td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>Strand.<wbr>pedagogy</code></td></tr>
+<tr id="t-strand-evidenceOfLearning"><td class="f"><span class="hu">honnan tudjuk</span><code>evidenceOfLearning</code></td>
+<td class="d">Miből látszik, hogy a tanuló megtanulta (a Craft-anyag „Honnan tudjuk, hogy megtanulta?” része). <span class="b b-new">új: 0.7.3</span></td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>Strand.<wbr>evidence_of_learning</code></td></tr>
+<tr id="t-strand-rubric"><td class="f"><span class="hu">értékelési szempontok</span><code>rubric</code></td>
+<td class="d">A pillér (vagy témakör) rubrikasorai: szempont, kód (pl. SCA83), szintenként leírás, és hogy melyik pillércélt méri. Egy témakör az alpillér alatti pillér, így a tanulási háló témakörei is ide kerülnek. <span class="b b-new">új: 0.7.4</span></td><td class="v">rubrikasorok listája (szempont, kód, szintek)</td>
+<td class="s"><code>CurriculumCriterion</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-strand-stageOutcomes"><td class="f"><span class="hu">szakaszcélok</span><code>stageOutcomes</code></td>
+<td class="d">Szakaszvégi eredmények: mit tud a tanuló egy pedagógiai szakasz végére ebben a pillérben, fejlesztési területben vagy témában. Ez a fa × szakasz rács egy cellája; szakaszonként egy csoport, benne több cél és egy opcionális összefoglaló (pl. a korcsoportváltás irányelvei). A célok fajtája címke, a hivatkozásuk pl. strand/az-erzelmek-szamitanak#s-2. A négyéves (alsós, felsős) célok a korcsoport utolsó szakaszához kerülnek: az alsós a 03-04, a felsős a 07-08 szakaszhoz. <span class="b b-mat">kidolgozottnál ez vagy: outcomes</span></td><td class="v">összetett elemek listája</td>
+<td class="s"><code>StrandStageGoals</code> <span class='st'>külön sorok</span></td></tr></tbody></table></div></section><section class="entry" id="t-programme">
+<header><h3>tanulási ív</h3><span class="en">programme</span><span class="oak">Oak: Programme</span></header>
+<p class="def">Egy vagy több évfolyam modulsorozata, sorrendben. A tanulási ív az idő tengelye: azt mondja meg, MIKOR mi következik. Egy ív általában egy tanév egy pillérből.</p><p class="ex"><span>Példa</span>EQ ötödik év „Én meg a többiek” – három modul, trimeszterenként egy.</p><div class="rel"><div><h4>Mire mutat</h4><ul><li><span class="arr">→</span> <a href="#t-unit">modul</a> <span class="via">modulok · <code>units</code></span></li></ul></div>
+<div><h4>Mi mutat rá</h4><ul><li><span class="arr">←</span> <a href="#t-curriculum">tantárgy (kurrikulum)</a> <span class="via">tanulási ívek · <code>programmes</code></span></li><li><span class="arr">←</span> <a href="#t-unit">modul</a> <span class="via">tanulási ív · <code>programme</code></span></li></ul></div></div>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-programme-yearGroups"><td class="f"><span class="hu">évfolyamok</span><code>yearGroups</code></td>
+<td class="d">Mely évfolyamokra vonatkozik (0 = előkészítő év). <span class="b b-req">kötelező</span></td><td class="v">lista: évfolyam (0–13)</td>
+<td class="s"><code>Programme.<wbr>year_groups</code></td></tr>
+<tr id="t-programme-subtitle"><td class="f"><span class="hu">alcím</span><code>subtitle</code></td>
+<td class="d">Az év mottója vagy címe (pl. „Én meg a többiek”).</td><td class="v">szöveg</td>
+<td class="s"><code>Programme.<wbr>subtitle</code></td></tr>
+<tr id="t-programme-summary"><td class="f"><span class="hu">bevezető</span><code>summary</code></td>
+<td class="d">Mi jellemzi ezt a korosztályt, és mire épül az év.</td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>Programme.<wbr>summary</code></td></tr>
+<tr id="t-programme-bigQuestion"><td class="f"><span class="hu">nagy kérdés</span><code>bigQuestion</code></td>
+<td class="d">Az évet átfogó kérdés (főleg a gimnáziumi íveknél).</td><td class="v">szöveg</td>
+<td class="s"><code>Programme.<wbr>big_question</code></td></tr>
+<tr id="t-programme-learningOutcomes"><td class="f"><span class="hu">az ív céljai</span><code>learningOutcomes</code></td>
+<td class="d">Mit tud és mire képes a tanuló az ív végére, ha ezek nincsenek pillérenként bontva (különben a pillér szakaszcéljai valók erre). <span class="b b-new">új: 0.7.4</span></td><td class="v">lista: <a href="#t-outcome">cél (tanulási eredmény)</a></td>
+<td class="s"><code>CurriculumOutcome</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-programme-units"><td class="f"><span class="hu">modulok</span><code>units</code></td>
+<td class="d">Az ív moduljai, a tanítás sorrendjében. <span class="b b-req">kötelező</span></td><td class="v">lista → <a href="#t-unit">modul</a></td>
+<td class="s"><code>ProgrammeUnit.<wbr>unit</code></td></tr></tbody></table></div></section><section class="entry" id="t-unit">
+<header><h3>modul</h3><span class="en">unit</span><span class="oak">Oak: Unit</span></header>
+<p class="def">Összefüggő foglalkozássorozat egy témáról, jellemzően egy trimeszternyi. A modulnak vannak céljai (mit tudnak a végére), foglalkozásai sorrendben, és értékelése. A modul a kurrikulum legfontosabb egysége: ezt tervezik, tanítják és értékelik egyben.</p><p class="ex"><span>Példa</span>„A láthatatlan hajtóerők – Miért érzem ezt és mit csináljak vele?” (5. év, 2. trimeszter, 12 foglalkozás).</p><div class="rel"><div><h4>Mire mutat</h4><ul><li><span class="arr">→</span> <a href="#t-programme">tanulási ív</a> <span class="via">tanulási ív · <code>programme</code></span></li><li><span class="arr">→</span> <a href="#t-lesson">foglalkozás</a> <span class="via">foglalkozások · <code>lessons</code></span></li><li><span class="arr">→</span> <a href="#t-concept">fogalom (tudástár)</a> <span class="via">fogalmak · <code>concepts</code></span></li><li><span class="arr">→</span> <a href="#t-tool">eszköz</a> <span class="via">eszközök · <code>tools</code></span></li><li><span class="arr">→</span> <a href="#t-thread">szál</a> <span class="via">szálak · <code>threads</code></span></li><li><span class="arr">→</span> <a href="#t-unit">modul</a> <span class="via">erre épül tovább · <code>buildsTowards</code></span></li><li><span class="arr">→</span> <a href="#t-unit">modul</a> <span class="via">változata ennek · <code>alternativeTo</code></span></li></ul></div>
+<div><h4>Mi mutat rá</h4><ul><li><span class="arr">←</span> <a href="#t-programme">tanulási ív</a> <span class="via">modulok · <code>units</code></span></li><li><span class="arr">←</span> <a href="#t-unit">modul</a> <span class="via">erre épül tovább · <code>buildsTowards</code></span></li><li><span class="arr">←</span> <a href="#t-unit">modul</a> <span class="via">változata ennek · <code>alternativeTo</code></span></li></ul></div></div>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-unit-programme"><td class="f"><span class="hu">tanulási ív</span><code>programme</code></td>
+<td class="d">Melyik ívhez tartozik (az ív units listájának meg kell egyeznie vele).</td><td class="v">→ <a href="#t-programme">tanulási ív</a></td>
+<td class="s"><code>Unit.<wbr>programme</code></td></tr>
+<tr id="t-unit-yearGroup"><td class="f"><span class="hu">évfolyam</span><code>yearGroup</code></td>
+<td class="d">Melyik évfolyamon tanítják. <span class="b b-mat">kidolgozottnál kötelező</span></td><td class="v">évfolyam (0–13)</td>
+<td class="s"><code>Unit.<wbr>year_group</code></td></tr>
+<tr id="t-unit-term"><td class="f"><span class="hu">trimeszter</span><code>term</code></td>
+<td class="d">Hányadik trimeszterben (1–3). A trimeszter, a félév és a sorszám közül legfeljebb egy adható meg.</td><td class="v"><code>1</code> · <code>2</code> · <code>3</code></td>
+<td class="s"><code>Unit.<wbr>term</code></td></tr>
+<tr id="t-unit-semester"><td class="f"><span class="hu">félév</span><code>semester</code></td>
+<td class="d">Hányadik félévben (1–2).</td><td class="v"><code>1</code> · <code>2</code></td>
+<td class="s"><code>Unit.<wbr>semester</code></td></tr>
+<tr id="t-unit-unitNumber"><td class="f"><span class="hu">sorszám</span><code>unitNumber</code></td>
+<td class="d">A modul sorszáma, ha nem trimeszterhez vagy félévhez kötött.</td><td class="v">egész szám</td>
+<td class="s"><code>Unit.<wbr>unit_number</code></td></tr>
+<tr id="t-unit-rulerSkills"><td class="f"><span class="hu">RULER-készségek</span><code>rulerSkills</code></td>
+<td class="d">A RULER öt lépése közül melyeket fejleszti: recognize (felismerés), understand (megértés), label (megnevezés), express (kifejezés), regulate (szabályozás).</td><td class="v">RULER-készségek listája</td>
+<td class="s"><code>Unit.<wbr>ruler_skills</code></td></tr>
+<tr id="t-unit-summary"><td class="f"><span class="hu">összefoglaló</span><code>summary</code></td>
+<td class="d">Egy-két mondatos leírás; ez jelenik meg listákban és kártyákon.</td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>Unit.<wbr>summary</code></td></tr>
+<tr id="t-unit-whyThisWhyNow"><td class="f"><span class="hu">miért ez, miért most</span><code>whyThisWhyNow</code></td>
+<td class="d">Miért éppen ebben a korban és ebben a sorrendben tanítjuk.</td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>Unit.<wbr>why_this_why_now</code></td></tr>
+<tr id="t-unit-bigQuestion"><td class="f"><span class="hu">hívókérdés</span><code>bigQuestion</code></td>
+<td class="d">A modult átfogó kérdés, amelyre a modul keresi a választ. <span class="b b-new">új: 0.7.4</span></td><td class="v">szöveg</td>
+<td class="s"><code>Unit.<wbr>big_question</code></td></tr>
+<tr id="t-unit-duration"><td class="f"><span class="hu">időtartam</span><code>duration</code></td>
+<td class="d">Meddig tart a modul: hetek, heti alkalmak, alkalmanként perc, az alkalmak száma összesen (totalSessions, 0.7.5 óta), és/vagy szövegesen (pl. „10 hét, heti 2×90 perc”). <span class="b b-new">új: 0.7.4</span></td><td class="v">összetett</td>
+<td class="s"><code>Unit.<wbr>duration</code></td></tr>
+<tr id="t-unit-priorKnowledge"><td class="f"><span class="hu">előzetes tudás</span><code>priorKnowledge</code></td>
+<td class="d">Mire épít; szöveg vagy hivatkozás egy korábbi célra.</td><td class="v">összetett elemek listája</td>
+<td class="s"><code>PriorKnowledge</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-unit-learningOutcomes"><td class="f"><span class="hu">modulcélok</span><code>learningOutcomes</code></td>
+<td class="d">Mit tudnak a tanulók a modul végére (azonosítójuk lo-1, lo-2 …). Mindegyik kaphat visszajelzési célt (x-bps-goal, hat fajta), és az „ezt szolgálja” mezővel szakaszcélra mutathat. Kidolgozott modulnál kötelező. <span class="b b-mat">kidolgozottnál kötelező</span></td><td class="v">lista: <a href="#t-outcome">cél (tanulási eredmény)</a></td>
+<td class="s"><code>CurriculumOutcome</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-unit-lessons"><td class="f"><span class="hu">foglalkozások</span><code>lessons</code></td>
+<td class="d">A foglalkozások sorrendben; egy kitöltetlen alkalom helyén üres hely ({placeholder: true}) áll. Kidolgozott modulnál kötelező. <span class="b b-mat">kidolgozottnál kötelező</span></td><td class="v">lista → <a href="#t-lesson">foglalkozás</a></td>
+<td class="s"><code>UnitLessonSlot.<wbr>lesson</code></td></tr>
+<tr id="t-unit-sections"><td class="f"><span class="hu">szakaszok</span><code>sections</code></td>
+<td class="d">A modul belső tagolása, ha van (pl. „Hajrá-hét”); a foglalkozásai a modul foglalkozásai közül valók.</td><td class="v">összetett elemek listája</td>
+<td class="s"><code>UnitSection</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-unit-assessmentTasks"><td class="f"><span class="hu">feladathelyzetek</span><code>assessmentTasks</code></td>
+<td class="d">Helyzetek, amelyekben a tanulók megmutatják a tudásukat (a Craft-anyag „Tudást megmutató” része).</td><td class="v">szöveglista</td>
+<td class="s"><code>Unit.<wbr>assessment_tasks</code></td></tr>
+<tr id="t-unit-rubric"><td class="f"><span class="hu">értékelési szempontok</span><code>rubric</code></td>
+<td class="d">Rubrika: szempontok, mindegyikhez leírás, megfigyelhető jelek, szintek, és hogy melyik modulcélt méri.</td><td class="v">rubrikasorok listája (szempont, kód, szintek)</td>
+<td class="s"><code>CurriculumCriterion</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-unit-vocabulary"><td class="f"><span class="hu">szókészlet</span><code>vocabulary</code></td>
+<td class="d">A modulban megtanult kifejezések.</td><td class="v">szöveglista</td>
+<td class="s"><code>Unit.<wbr>vocabulary</code></td></tr>
+<tr id="t-unit-crossCurricular"><td class="f"><span class="hu">tantárgyi kapcsolódások</span><code>crossCurricular</code></td>
+<td class="d">Más tantárgyak, amelyekhez a modul kapcsolódik.</td><td class="v">összetett elemek listája</td>
+<td class="s"><code>Unit.<wbr>cross_curricular</code></td></tr>
+<tr id="t-unit-concepts"><td class="f"><span class="hu">fogalmak</span><code>concepts</code></td>
+<td class="d">A tudástár fogalmai, amelyek itt előkerülnek.</td><td class="v">lista → <a href="#t-concept">fogalom (tudástár)</a></td>
+<td class="s"><code>EntityRelation.<wbr>target</code></td></tr>
+<tr id="t-unit-tools"><td class="f"><span class="hu">eszközök</span><code>tools</code></td>
+<td class="d">Az eszközök, amelyeket itt használnak.</td><td class="v">lista → <a href="#t-tool">eszköz</a></td>
+<td class="s"><code>EntityRelation.<wbr>target</code></td></tr>
+<tr id="t-unit-threads"><td class="f"><span class="hu">szálak</span><code>threads</code></td>
+<td class="d">A szálak, amelyeket a modul visz tovább.</td><td class="v">lista → <a href="#t-thread">szál</a></td>
+<td class="s"><code>EntityRelation.<wbr>target</code></td></tr>
+<tr id="t-unit-buildsTowards"><td class="f"><span class="hu">erre épül tovább</span><code>buildsTowards</code></td>
+<td class="d">Későbbi modulok, amelyek erre a modulra építenek.</td><td class="v">lista → <a href="#t-unit">modul</a></td>
+<td class="s"><code>EntityRelation.<wbr>target</code></td></tr>
+<tr id="t-unit-alternativeTo"><td class="f"><span class="hu">változata ennek</span><code>alternativeTo</code></td>
+<td class="d">Egy másik modul, amelynek ez a változata (pl. haladó és kezdő). Az ív mindkettőt felsorolja, a tanár választ közülük. <span class="b b-new">új: 0.7.3</span></td><td class="v">→ <a href="#t-unit">modul</a></td>
+<td class="s"><code>Unit.<wbr>alternative_to</code></td></tr>
+<tr id="t-unit-variantLabel"><td class="f"><span class="hu">változat neve</span><code>variantLabel</code></td>
+<td class="d">A változat rövid neve, pl. „haladó” vagy „kezdő”. <span class="b b-new">új: 0.7.3</span></td><td class="v">szöveg</td>
+<td class="s"><code>Unit.<wbr>variant_label</code></td></tr></tbody></table></div></section><section class="entry" id="t-lesson">
+<header><h3>foglalkozás</h3><span class="en">lesson</span><span class="oak">Oak: Lesson</span></header>
+<p class="def">Egy tanóra vagy alkalom. Hogy melyik modulhoz tartozik és hányadik, azt nem a foglalkozás tudja, hanem a modul foglalkozáslistája; így ugyanaz a foglalkozás több modulban is szerepelhet.</p><p class="ex"><span>Példa</span>„A Hangulatmérő” – a négy kvadráns logikája, érzelemkártyákkal.</p><div class="rel"><div><h4>Mire mutat</h4><ul><li><span class="arr">→</span> <a href="#t-lesson">foglalkozás</a> <span class="via">helyette is tartható · <code>alternativeTo</code></span></li><li><span class="arr">→</span> <a href="#t-activity">gyakorlat</a> <span class="via">gyakorlatok · <code>activities</code></span></li><li><span class="arr">→</span> <a href="#t-tool">eszköz</a> <span class="via">eszközök · <code>tools</code></span></li><li><span class="arr">→</span> <a href="#t-concept">fogalom (tudástár)</a> <span class="via">fogalmak · <code>concepts</code></span></li></ul></div>
+<div><h4>Mi mutat rá</h4><ul><li><span class="arr">←</span> <a href="#t-unit">modul</a> <span class="via">foglalkozások · <code>lessons</code></span></li><li><span class="arr">←</span> <a href="#t-lesson">foglalkozás</a> <span class="via">helyette is tartható · <code>alternativeTo</code></span></li></ul></div></div>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-lesson-sessionLabel"><td class="f"><span class="hu">alkalom</span><code>sessionLabel</code></td>
+<td class="d">Hányadik alkalom a forrás szerint (pl. „4”, „1-2.”, „EXTRA”).</td><td class="v">szöveg</td>
+<td class="s"><code>Lesson.<wbr>session_label</code></td></tr>
+<tr id="t-lesson-brief"><td class="f"><span class="hu">röviden</span><code>brief</code></td>
+<td class="d">Mi történik a foglalkozáson, egy-két mondatban. <span class="b b-mat">kidolgozottnál ez vagy: learningSituation, phases, body</span></td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>Lesson.<wbr>brief</code></td></tr>
+<tr id="t-lesson-focus"><td class="f"><span class="hu">fókusz</span><code>focus</code></td>
+<td class="d">A foglalkozás EQ-fogalma vagy fő témája (a drótváz „EQ fogalom” oszlopa).</td><td class="v">szöveg</td>
+<td class="s"><code>Lesson.<wbr>focus</code></td></tr>
+<tr id="t-lesson-learningSituation"><td class="f"><span class="hu">tanulási helyzet</span><code>learningSituation</code></td>
+<td class="d">Milyen helyzetben, milyen eszközökkel tanulnak (játék, beszélgetés, mese …). <span class="b b-mat">kidolgozottnál ez vagy: brief, phases, body</span></td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>Lesson.<wbr>learning_situation</code></td></tr>
+<tr id="t-lesson-rulerSkills"><td class="f"><span class="hu">RULER-készségek</span><code>rulerSkills</code></td>
+<td class="d">A RULER öt lépése közül melyeket fejleszti: recognize (felismerés), understand (megértés), label (megnevezés), express (kifejezés), regulate (szabályozás).</td><td class="v">RULER-készségek listája</td>
+<td class="s"><code>Lesson.<wbr>ruler_skills</code></td></tr>
+<tr id="t-lesson-durationMinutes"><td class="f"><span class="hu">időtartam</span><code>durationMinutes</code></td>
+<td class="d">Percben, egy számmal vagy {min, max} tartománnyal.</td><td class="v">perc, vagy {min, max}</td>
+<td class="s"><code>Lesson.<wbr>duration_minutes</code></td></tr>
+<tr id="t-lesson-optional"><td class="f"><span class="hu">választható</span><code>optional</code></td>
+<td class="d">Extra vagy elágazó foglalkozás (EXTRA, ELÁGAZÁS, +1).</td><td class="v">igen / nem</td>
+<td class="s"><code>Lesson.<wbr>optional</code></td></tr>
+<tr id="t-lesson-alternativeTo"><td class="f"><span class="hu">helyette is tartható</span><code>alternativeTo</code></td>
+<td class="d">Egy másik foglalkozás, amelynek ez az alternatívája.</td><td class="v">→ <a href="#t-lesson">foglalkozás</a></td>
+<td class="s"><code>Lesson.<wbr>alternative_to</code></td></tr>
+<tr id="t-lesson-phases"><td class="f"><span class="hu">óraszakaszok</span><code>phases</code></td>
+<td class="d">Az óra menete szakaszokra bontva: név, idő, leírás, gyakorlatok, kulcskérdések. <span class="b b-mat">kidolgozottnál ez vagy: brief, learningSituation, body</span></td><td class="v">összetett elemek listája</td>
+<td class="s"><code>LessonPhase</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-lesson-materials"><td class="f"><span class="hu">eszközigény</span><code>materials</code></td>
+<td class="d">Mi kell hozzá (papír, kártyák, tábla …).</td><td class="v">szöveglista</td>
+<td class="s"><code>Lesson.<wbr>materials</code></td></tr>
+<tr id="t-lesson-keyQuestions"><td class="f"><span class="hu">kulcskérdések</span><code>keyQuestions</code></td>
+<td class="d">A kérdések, amelyeket a tanár feltesz.</td><td class="v">szöveglista</td>
+<td class="s"><code>Lesson.<wbr>key_questions</code></td></tr>
+<tr id="t-lesson-homework"><td class="f"><span class="hu">otthoni feladat</span><code>homework</code></td>
+<td class="d">Feladat a következő alkalomig.</td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>Lesson.<wbr>homework</code></td></tr>
+<tr id="t-lesson-pupilOutcome"><td class="f"><span class="hu">a foglalkozás célja</span><code>pupilOutcome</code></td>
+<td class="d">Egy mondat arról, mit tud a tanuló az óra végére.</td><td class="v">szöveg</td>
+<td class="s"><code>Lesson.<wbr>pupil_outcome</code></td></tr>
+<tr id="t-lesson-keyLearningPoints"><td class="f"><span class="hu">fő tanulságok</span><code>keyLearningPoints</code></td>
+<td class="d">A legfontosabb dolgok, amiket az órán megtanulnak.</td><td class="v">szöveglista</td>
+<td class="s"><code>Lesson.<wbr>key_learning_points</code></td></tr>
+<tr id="t-lesson-keywords"><td class="f"><span class="hu">kulcsszavak</span><code>keywords</code></td>
+<td class="d">Az óra kulcsszavai.</td><td class="v">szöveglista</td>
+<td class="s"><code>Lesson.<wbr>keywords</code></td></tr>
+<tr id="t-lesson-misconceptions"><td class="f"><span class="hu">tévhitek</span><code>misconceptions</code></td>
+<td class="d">Gyakori téves elképzelések és a helyreigazításuk.</td><td class="v">összetett elemek listája</td>
+<td class="s"><code>Lesson.<wbr>misconceptions</code></td></tr>
+<tr id="t-lesson-activities"><td class="f"><span class="hu">gyakorlatok</span><code>activities</code></td>
+<td class="d">A gyakorlatok, amelyeket itt használnak.</td><td class="v">lista → <a href="#t-activity">gyakorlat</a></td>
+<td class="s"><code>EntityRelation.<wbr>target</code></td></tr>
+<tr id="t-lesson-tools"><td class="f"><span class="hu">eszközök</span><code>tools</code></td>
+<td class="d">Az eszközök, amelyeket itt használnak.</td><td class="v">lista → <a href="#t-tool">eszköz</a></td>
+<td class="s"><code>EntityRelation.<wbr>target</code></td></tr>
+<tr id="t-lesson-concepts"><td class="f"><span class="hu">fogalmak</span><code>concepts</code></td>
+<td class="d">A tudástár fogalmai, amelyek itt előkerülnek.</td><td class="v">lista → <a href="#t-concept">fogalom (tudástár)</a></td>
+<td class="s"><code>EntityRelation.<wbr>target</code></td></tr></tbody></table></div></section><section class="entry" id="t-activity">
+<header><h3>gyakorlat</h3><span class="en">activity</span><span class="oak">Oak: nincs megfelelője (Oak-ban a tevékenység a lecke része)</span></header>
+<p class="def">Újrahasznosítható játék, feladat vagy rutin lépésekkel, amelyet több foglalkozás is használhat. A foglalkozás egyszeri alkalom; a gyakorlat recept, amelyet bármikor elő lehet venni.</p><p class="ex"><span>Példa</span>„Hangulatmérő check-in, check-out” – 10 perc, lépésekkel és facilitálási tippekkel.</p><div class="rel"><div><h4>Mire mutat</h4><ul><li><span class="arr">→</span> <a href="#t-tool">eszköz</a> <span class="via">eszközök · <code>tools</code></span></li><li><span class="arr">→</span> <a href="#t-concept">fogalom (tudástár)</a> <span class="via">fogalmak · <code>concepts</code></span></li></ul></div>
+<div><h4>Mi mutat rá</h4><ul><li><span class="arr">←</span> <a href="#t-lesson">foglalkozás</a> <span class="via">gyakorlatok · <code>activities</code></span></li><li><span class="arr">←</span> <a href="#t-tool">eszköz</a> <span class="via">gyakorlatok · <code>activities</code></span></li></ul></div></div>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-activity-summary"><td class="f"><span class="hu">összefoglaló</span><code>summary</code></td>
+<td class="d">Egy-két mondatos leírás; ez jelenik meg listákban és kártyákon. <span class="b b-mat">kidolgozottnál ez vagy: steps</span></td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>Activity.<wbr>summary</code></td></tr>
+<tr id="t-activity-yearGroups"><td class="f"><span class="hu">évfolyamok</span><code>yearGroups</code></td>
+<td class="d">Mely évfolyamokra vonatkozik (0 = előkészítő év).</td><td class="v">lista: évfolyam (0–13)</td>
+<td class="s"><code>Activity.<wbr>year_groups</code></td></tr>
+<tr id="t-activity-ageRange"><td class="f"><span class="hu">életkor</span><code>ageRange</code></td>
+<td class="d">Életkor években, ahogy a forrás adja (pl. 8–18 év, 7+), az évfolyamok mellett. <span class="b b-new">új: 0.7.3</span></td><td class="v">összetett</td>
+<td class="s"><code>Activity.<wbr>age_range</code></td></tr>
+<tr id="t-activity-rulerSkills"><td class="f"><span class="hu">RULER-készségek</span><code>rulerSkills</code></td>
+<td class="d">A RULER öt lépése közül melyeket fejleszti: recognize (felismerés), understand (megértés), label (megnevezés), express (kifejezés), regulate (szabályozás).</td><td class="v">RULER-készségek listája</td>
+<td class="s"><code>Activity.<wbr>ruler_skills</code></td></tr>
+<tr id="t-activity-durationMinutes"><td class="f"><span class="hu">időtartam</span><code>durationMinutes</code></td>
+<td class="d">Percben, egy számmal vagy {min, max} tartománnyal.</td><td class="v">perc, vagy {min, max}</td>
+<td class="s"><code>Activity.<wbr>duration_minutes</code></td></tr>
+<tr id="t-activity-groupSize"><td class="f"><span class="hu">csoportméret</span><code>groupSize</code></td>
+<td class="d">Hány fővel működik (pl. „párban”, „4–6 fős csoport”).</td><td class="v">szöveg</td>
+<td class="s"><code>Activity.<wbr>group_size</code></td></tr>
+<tr id="t-activity-materials"><td class="f"><span class="hu">eszközigény</span><code>materials</code></td>
+<td class="d">Mi kell hozzá (papír, kártyák, tábla …).</td><td class="v">szöveglista</td>
+<td class="s"><code>Activity.<wbr>materials</code></td></tr>
+<tr id="t-activity-steps"><td class="f"><span class="hu">lépések</span><code>steps</code></td>
+<td class="d">A gyakorlat lépései sorrendben. <span class="b b-mat">kidolgozottnál ez vagy: summary</span></td><td class="v">szöveglista</td>
+<td class="s"><code>Activity.<wbr>steps</code></td></tr>
+<tr id="t-activity-facilitationTips"><td class="f"><span class="hu">facilitálási tippek</span><code>facilitationTips</code></td>
+<td class="d">Tanácsok a gyakorlat vezetéséhez.</td><td class="v">szöveglista</td>
+<td class="s"><code>Activity.<wbr>facilitation_tips</code></td></tr>
+<tr id="t-activity-debriefQuestions"><td class="f"><span class="hu">feldolgozó kérdések</span><code>debriefQuestions</code></td>
+<td class="d">Kérdések a gyakorlat utáni beszélgetéshez.</td><td class="v">szöveglista</td>
+<td class="s"><code>Activity.<wbr>debrief_questions</code></td></tr>
+<tr id="t-activity-tools"><td class="f"><span class="hu">eszközök</span><code>tools</code></td>
+<td class="d">Az eszközök, amelyeket itt használnak.</td><td class="v">lista → <a href="#t-tool">eszköz</a></td>
+<td class="s"><code>EntityRelation.<wbr>target</code></td></tr>
+<tr id="t-activity-concepts"><td class="f"><span class="hu">fogalmak</span><code>concepts</code></td>
+<td class="d">A tudástár fogalmai, amelyek itt előkerülnek.</td><td class="v">lista → <a href="#t-concept">fogalom (tudástár)</a></td>
+<td class="s"><code>EntityRelation.<wbr>target</code></td></tr></tbody></table></div></section><section class="entry" id="t-concept">
+<header><h3>fogalom (tudástár)</h3><span class="en">concept</span><span class="oak">Oak: nincs külön osztálya (Oak-ban a kulcsfogalmak a lecke szövegében vannak)</span></header>
+<p class="def">A tudástár egy szócikke: egy fogalom, amelyet a gyerekek vagy a tanárok megtanulnak és használnak. A fogalmak egymásra mutathatnak (tágabb fogalom, rokon fogalmak), így fogalmi hálót alkotnak.</p><p class="ex"><span>Példa</span>Trigger; Érzet, érzelem, érzés, hangulat; RULER.</p><div class="rel"><div><h4>Mire mutat</h4><ul><li><span class="arr">→</span> <a href="#t-concept">fogalom (tudástár)</a> <span class="via">tágabb fogalom · <code>broader</code></span></li><li><span class="arr">→</span> <a href="#t-concept">fogalom (tudástár)</a> <span class="via">rokon fogalmak · <code>related</code></span></li></ul></div>
+<div><h4>Mi mutat rá</h4><ul><li><span class="arr">←</span> <a href="#t-unit">modul</a> <span class="via">fogalmak · <code>concepts</code></span></li><li><span class="arr">←</span> <a href="#t-lesson">foglalkozás</a> <span class="via">fogalmak · <code>concepts</code></span></li><li><span class="arr">←</span> <a href="#t-activity">gyakorlat</a> <span class="via">fogalmak · <code>concepts</code></span></li><li><span class="arr">←</span> <a href="#t-concept">fogalom (tudástár)</a> <span class="via">tágabb fogalom · <code>broader</code></span></li><li><span class="arr">←</span> <a href="#t-concept">fogalom (tudástár)</a> <span class="via">rokon fogalmak · <code>related</code></span></li><li><span class="arr">←</span> <a href="#t-tool">eszköz</a> <span class="via">fogalmak · <code>concepts</code></span></li></ul></div></div>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-concept-summary"><td class="f"><span class="hu">meghatározás</span><code>summary</code></td>
+<td class="d">A fogalom rövid meghatározása. Kidolgozott fogalomnál kötelező. <span class="b b-mat">kidolgozottnál kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>Concept.<wbr>summary</code></td></tr>
+<tr id="t-concept-introducedInYear"><td class="f"><span class="hu">bevezetés éve</span><code>introducedInYear</code></td>
+<td class="d">Melyik évfolyamon találkoznak vele először.</td><td class="v">évfolyam (0–13)</td>
+<td class="s"><code>Concept.<wbr>introduced_in_year</code></td></tr>
+<tr id="t-concept-aliases"><td class="f"><span class="hu">más nevek</span><code>aliases</code></td>
+<td class="d">Más nevek, amelyeken egy-egy évfolyamon tanítják.</td><td class="v">lista: <a href="#t-alias">másik név</a></td>
+<td class="s"><code>Concept.<wbr>aliases</code></td></tr>
+<tr id="t-concept-broader"><td class="f"><span class="hu">tágabb fogalom</span><code>broader</code></td>
+<td class="d">Az a fogalom, amelynek ez egy fajtája vagy része.</td><td class="v">→ <a href="#t-concept">fogalom (tudástár)</a></td>
+<td class="s"><code>Concept.<wbr>broader</code></td></tr>
+<tr id="t-concept-related"><td class="f"><span class="hu">rokon fogalmak</span><code>related</code></td>
+<td class="d">Más fogalmak, amelyekkel összefügg.</td><td class="v">lista → <a href="#t-concept">fogalom (tudástár)</a></td>
+<td class="s"><code>EntityRelation.<wbr>target</code></td></tr></tbody></table></div></section><section class="entry" id="t-tool">
+<header><h3>eszköz</h3><span class="en">tool</span><span class="oak">Oak: nincs megfelelője</span></header>
+<p class="def">Visszatérő módszer vagy segédeszköz, amelyet évről évre újra használnak: a RULER négy alapeszköze, vagy egy iskolai önértékelő kérdőív. Az eszköz több gyakorlatot is összefoghat.</p><p class="ex"><span>Példa</span>Hangulatmérő; EQ kódex; Meta-idő; Iskolai érzelmi kultúra checklist.</p><div class="rel"><div><h4>Mire mutat</h4><ul><li><span class="arr">→</span> <a href="#t-concept">fogalom (tudástár)</a> <span class="via">fogalmak · <code>concepts</code></span></li><li><span class="arr">→</span> <a href="#t-activity">gyakorlat</a> <span class="via">gyakorlatok · <code>activities</code></span></li></ul></div>
+<div><h4>Mi mutat rá</h4><ul><li><span class="arr">←</span> <a href="#t-unit">modul</a> <span class="via">eszközök · <code>tools</code></span></li><li><span class="arr">←</span> <a href="#t-lesson">foglalkozás</a> <span class="via">eszközök · <code>tools</code></span></li><li><span class="arr">←</span> <a href="#t-activity">gyakorlat</a> <span class="via">eszközök · <code>tools</code></span></li></ul></div></div>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-tool-summary"><td class="f"><span class="hu">összefoglaló</span><code>summary</code></td>
+<td class="d">Egy-két mondatos leírás; ez jelenik meg listákban és kártyákon. <span class="b b-mat">kidolgozottnál kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>Tool.<wbr>summary</code></td></tr>
+<tr id="t-tool-rulerSkills"><td class="f"><span class="hu">RULER-készségek</span><code>rulerSkills</code></td>
+<td class="d">A RULER öt lépése közül melyeket fejleszti: recognize (felismerés), understand (megértés), label (megnevezés), express (kifejezés), regulate (szabályozás).</td><td class="v">RULER-készségek listája</td>
+<td class="s"><code>Tool.<wbr>ruler_skills</code></td></tr>
+<tr id="t-tool-introducedInYear"><td class="f"><span class="hu">bevezetés éve</span><code>introducedInYear</code></td>
+<td class="d">Melyik évfolyamon találkoznak vele először.</td><td class="v">évfolyam (0–13)</td>
+<td class="s"><code>Tool.<wbr>introduced_in_year</code></td></tr>
+<tr id="t-tool-aliases"><td class="f"><span class="hu">más nevek</span><code>aliases</code></td>
+<td class="d">Más nevek, amelyeken egy-egy évfolyamon tanítják.</td><td class="v">lista: <a href="#t-alias">másik név</a></td>
+<td class="s"><code>Tool.<wbr>aliases</code></td></tr>
+<tr id="t-tool-usageContexts"><td class="f"><span class="hu">használati helyzetek</span><code>usageContexts</code></td>
+<td class="d">Mikor és mire használják (helyzet és cél).</td><td class="v">lista: text or {context, purpose}</td>
+<td class="s"><code>Tool.<wbr>usage_contexts</code></td></tr>
+<tr id="t-tool-tips"><td class="f"><span class="hu">tippek</span><code>tips</code></td>
+<td class="d">Amit fontos tudni a használatáról.</td><td class="v">szöveglista</td>
+<td class="s"><code>Tool.<wbr>tips</code></td></tr>
+<tr id="t-tool-concepts"><td class="f"><span class="hu">fogalmak</span><code>concepts</code></td>
+<td class="d">A tudástár fogalmai, amelyek itt előkerülnek.</td><td class="v">lista → <a href="#t-concept">fogalom (tudástár)</a></td>
+<td class="s"><code>EntityRelation.<wbr>target</code></td></tr>
+<tr id="t-tool-activities"><td class="f"><span class="hu">gyakorlatok</span><code>activities</code></td>
+<td class="d">A gyakorlatok, amelyeket itt használnak.</td><td class="v">lista → <a href="#t-activity">gyakorlat</a></td>
+<td class="s"><code>EntityRelation.<wbr>target</code></td></tr>
+<tr id="t-tool-questionGroups"><td class="f"><span class="hu">kérdéscsoportok</span><code>questionGroups</code></td>
+<td class="d">Kérdőív-eszköznél a kérdések csoportokban.</td><td class="v">összetett elemek listája</td>
+<td class="s"><code>Tool.<wbr>question_groups</code></td></tr></tbody></table></div></section><section class="entry" id="t-thread">
+<header><h3>szál</h3><span class="en">thread</span><span class="oak">Oak: Thread</span></header>
+<p class="def">Egy gondolat vagy készség fejlődése évfolyamokon és modulokon át. A pillér terület, a szál egy végigkövethető vonal a területen belül: például hogyan gazdagodik az érzelmi szókincs az 1. évtől a 8.-ig.</p><p class="ex"><span>Példa</span>Érzelmi szókincs (1. évben 5 alapérzelem, 5. évben a hangulatmérő 100 szava).</p><div class="rel"><div><h4>Mire mutat</h4><ul><li class='none'>csak a közös mezőkkel</li></ul></div>
+<div><h4>Mi mutat rá</h4><ul><li><span class="arr">←</span> <a href="#t-unit">modul</a> <span class="via">szálak · <code>threads</code></span></li></ul></div></div>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-thread-description"><td class="f"><span class="hu">leírás</span><code>description</code></td>
+<td class="d">Mit követ a szál, és miért fontos. <span class="b b-req">kötelező</span></td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>Thread.<wbr>description</code></td></tr>
+<tr id="t-thread-yearGroups"><td class="f"><span class="hu">évfolyamok</span><code>yearGroups</code></td>
+<td class="d">Mely évfolyamokra vonatkozik (0 = előkészítő év).</td><td class="v">lista: évfolyam (0–13)</td>
+<td class="s"><code>Thread.<wbr>year_groups</code></td></tr>
+<tr id="t-thread-rulerSkills"><td class="f"><span class="hu">RULER-készségek</span><code>rulerSkills</code></td>
+<td class="d">A RULER öt lépése közül melyeket fejleszti: recognize (felismerés), understand (megértés), label (megnevezés), express (kifejezés), regulate (szabályozás).</td><td class="v">RULER-készségek listája</td>
+<td class="s"><code>Thread.<wbr>ruler_skills</code></td></tr>
+<tr id="t-thread-progression"><td class="f"><span class="hu">fejlődés</span><code>progression</code></td>
+<td class="d">Évfolyamonként mi történik a szálon.</td><td class="v">összetett elemek listája</td>
+<td class="s"><code>Thread.<wbr>progression</code></td></tr></tbody></table></div></section>
+<section class="entry" id="kozos"><header><h3>közös mezők</h3><span class="en">common fields</span></header>
+<p class="def">Ezek a mezők minden entitáson megvannak (pillér, ív, modul, foglalkozás, gyakorlat, fogalom, eszköz, szál). Kötelező mindig az azonosító, a típus és a név.</p>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-strand-id"><td class="f"><span class="hu">azonosító</span><code>id</code></td>
+<td class="d">Állandó, ékezet nélküli kisbetűs azonosító (pl. a-hangulatmero). Közzététel után soha nem változik, és nem kódol évfolyamot vagy sorrendet. <span class="b b-req">kötelező</span></td><td class="v">azonosító</td>
+<td class="s"><code>CurriculumEntity.<wbr>slug</code></td></tr>
+<tr id="t-strand-type"><td class="f"><span class="hu">típus</span><code>type</code></td>
+<td class="d">Az entitás típusa (strand, programme, unit, lesson, activity, concept, tool, thread).</td><td class="v"><code>&quot;strand&quot;</code></td>
+<td class="s"><code>CurriculumEntity.<wbr>kind</code></td></tr>
+<tr id="t-strand-name"><td class="f"><span class="hu">név</span><code>name</code></td>
+<td class="d">Az elem címe, ahogy a tanárok és a gyerekek ismerik. <span class="b b-req">kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumEntity.<wbr>name</code></td></tr>
+<tr id="t-strand-status"><td class="f"><span class="hu">állapot (kidolgozottság)</span><code>status</code></td>
+<td class="d">Hol tart a kidolgozás: tervezett, vázlat, kidolgozott, kipróbált vagy archív (már nem tanítják). Kidolgozott és kipróbált elemre szigorúbb szabályok vonatkoznak. A „vázlat” a tartalomról szól, nem azonos a piszkozattal (lásd lent).</td><td class="v"><code>planned</code> · <code>draft</code> · <code>developed</code> · <code>tested</code> · <code>archived</code></td>
+<td class="s"><code>CurriculumEntity.<wbr>status</code></td></tr>
+<tr id="t-strand-participants"><td class="f"><span class="hu">résztvevők</span><code>participants</code></td>
+<td class="d">Kinek szól a gyakorlatban: tanulóknak, tanároknak, vegyesen vagy az iskola egészének.</td><td class="v"><code>learners</code> · <code>educators</code> · <code>mixed</code> · <code>school</code></td>
+<td class="s"><code>CurriculumEntity.<wbr>participants</code></td></tr>
+<tr id="t-strand-visibility"><td class="f"><span class="hu">láthatóság</span><code>visibility</code></td>
+<td class="d">Nyilvános vagy belső. A belső tartalom nem kerül a nyilvános weboldalra és exportba, és a láthatóság öröklődik: egy belső ív elrejti a moduljait, egy belső modul a foglalkozásait.</td><td class="v">public · internal</td>
+<td class="s"><code>CurriculumEntity.<wbr>visibility</code></td></tr>
+<tr id="t-strand-x-bps-draft"><td class="f"><span class="hu">piszkozat</span><code>x-bps-draft</code></td>
+<td class="d">A szerkesztőben felvett új elem piszkozatként, belső láthatósággal jön létre. A Közzététel gomb nyilvánossá teszi, és törli a jelölést. <span class="b b-new">szerkesztő: 2026-12-18</span></td><td class="v"><code>true</code> vagy hiányzik</td>
+<td class="s"><code>CurriculumEntity.<wbr>extensions</code> <span class='st'>JSON, ugyanezzel a kulccsal</span></td></tr>
+<tr id="t-strand-altLabels"><td class="f"><span class="hu">idegen nyelvű nevek</span><code>altLabels</code></td>
+<td class="d">A név más nyelveken, nyelvkóddal (pl. en: Mood Meter).</td><td class="v">nyelvkód → név</td>
+<td class="s"><code>CurriculumEntity.<wbr>alt_labels</code></td></tr>
+<tr id="t-strand-tags"><td class="f"><span class="hu">címkék</span><code>tags</code></td>
+<td class="d">Szabad kulcsszavak kereséshez és szűréshez.</td><td class="v">szöveglista</td>
+<td class="s"><code>CurriculumEntity.<wbr>tags</code></td></tr>
+<tr id="t-strand-strands"><td class="f"><span class="hu">pillérek</span><code>strands</code></td>
+<td class="d">Mely pillérhez vagy alpillérhez tartozik az elem.</td><td class="v">lista → <a href="#t-strand">pillér, fejlesztési terület, téma</a></td>
+<td class="s"><code>EntityStrand.<wbr>strand</code></td></tr>
+<tr id="t-strand-alignments"><td class="f"><span class="hu">megfeleltetések</span><code>alignments</code></td>
+<td class="d">Kapcsolatok külső keretrendszerekhez (NAT, Jóllét-témakörök, Yale RULER).</td><td class="v">lista: <a href="#t-alignment">megfeleltetés</a></td>
+<td class="s"><code>ExternalAlignment</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-strand-resources"><td class="f"><span class="hu">források</span><code>resources</code></td>
+<td class="d">Csatolmányok, linkek, szakirodalom.</td><td class="v">lista: <a href="#t-resource">forrás, csatolmány</a></td>
+<td class="s"><code>CurriculumResource</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-strand-rights"><td class="f"><span class="hu">jogok</span><code>rights</code></td>
+<td class="d">Licenc, ha eltér a kurrikulumétól.</td><td class="v"><a href="#t-rights">jogok</a></td>
+<td class="s"><code>CurriculumEntity.<wbr>rights</code></td></tr>
+<tr id="t-strand-provenance"><td class="f"><span class="hu">eredet</span><code>provenance</code></td>
+<td class="d">Ki írta (ember vagy AI), ki nézte át, és mely mezőit töltötte ki gép.</td><td class="v"><a href="#t-provenance">eredet</a></td>
+<td class="s"><code>EntityProvenance</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-strand-contributors"><td class="f"><span class="hu">kidolgozók</span><code>contributors</code></td>
+<td class="d">Akik a tartalmat kidolgozták (pl. „A MODULT KIDOLGOZTA”). <span class="b b-new">új: 0.7.3</span></td><td class="v">szöveglista</td>
+<td class="s"><code>CurriculumEntity.<wbr>contributors</code></td></tr>
+<tr id="t-strand-replaces"><td class="f"><span class="hu">helyettesíti</span><code>replaces</code></td>
+<td class="d">Egy korábbi, archivált változat azonosítója, amelyet ez az elem vált.</td><td class="v">→ <a href="#t-strand">pillér, fejlesztési terület, téma</a></td>
+<td class="s"><code>CurriculumEntity.<wbr>replaces</code></td></tr>
+<tr id="t-strand-versionNote"><td class="f"><span class="hu">változási megjegyzés</span><code>versionNote</code></td>
+<td class="d">Mi változott a korábbi változathoz képest.</td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumEntity.<wbr>version_note</code></td></tr>
+<tr id="t-strand-dateModified"><td class="f"><span class="hu">módosítás dátuma</span><code>dateModified</code></td>
+<td class="d">Az utolsó érdemi változás napja (ÉÉÉÉ-HH-NN).</td><td class="v">dátum (ÉÉÉÉ-HH-NN)</td>
+<td class="s"><code>CurriculumEntity.<wbr>source_modified_on</code></td></tr>
+<tr id="t-strand-source"><td class="f"><span class="hu">forrás</span><code>source</code></td>
+<td class="d">Honnan származik a szöveg (dokumentum és hely).</td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumEntity.<wbr>source</code></td></tr>
+<tr id="t-strand-body"><td class="f"><span class="hu">szöveg</span><code>body</code></td>
+<td class="d">Hosszabb szöveg Markdownban (a fájlban a fejléc alatt). Wikilinkkel hivatkozhat más elemre: [[tool/hangulatmero]].</td><td class="v">szöveg (Markdown)</td>
+<td class="s"><code>CurriculumEntity.<wbr>body</code></td></tr></tbody></table></div></section>
+
+<h2 class="part">Részelemek</h2>
+<p class="intro">Ezek nem önálló entitások, nincs saját fájljuk: egy entitás mezőjében élnek.</p>
+<section class="entry" id="t-outcome">
+<header><h3>cél (tanulási eredmény)</h3><span class="en">outcome</span><span class="oak">Oak: ContentDescriptor (pillércél), Progression (szakaszcél)</span></header>
+<p class="def">Egy állítás arról, mit tud, ért vagy mire képes a tanuló. Célja lehet a tantárgynak, a pillérnek, a fejlesztési területnek és a témának (szakaszonként), az ívnek és a modulnak. Kétféle van. A tantervi cél (szakaszcél, pillércél) egyszerű: azonosító, szöveg és opcionálisan „ezt szolgálja” és a célfajta címkéje (x-bps-goalType). A modulcél ezen felül visszajelzési célt kaphat, hat fajta közül (lásd alább). Egy cél a supports mezővel egy magasabb szintű célra mutathat: így látszik, melyik modul melyik szakaszcélért dolgozik.</p><p class="ex"><span>Példa</span>„Megértik, hogy minden érzelem információ, és mögötte egy fontos szükséglet állhat.” (modulcél, lo-1)</p>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-outcome-id"><td class="f"><span class="hu">azonosító</span><code>id</code></td>
+<td class="d">A cél azonosítója az elemen belül (pl. lo-3 modulcél, k-1 ismeret, s-2 képesség). <span class="b b-req">kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumOutcome.<wbr>local_id</code></td></tr>
+<tr id="t-outcome-text"><td class="f"><span class="hu">szöveg</span><code>text</code></td>
+<td class="d">Maga az állítás. <span class="b b-req">kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumOutcome.<wbr>text</code></td></tr>
+<tr id="t-outcome-kind"><td class="f"><span class="hu">fajta</span><code>kind</code></td>
+<td class="d">A cél durva besorolása: mit ismer, mit ért, mire képes, rutinszerű tudás, attitűd. Nem kötelező. A szakaszcél és a pillércél a célfajtát az x-bps-goalType címkében kapja, a modulcélnál a visszajelzési cél (x-bps-goal) dönt.</td><td class="v"><code>knowledge</code> · <code>understanding</code> · <code>skill</code> · <code>habit</code> · <code>attitude</code></td>
+<td class="s"><code>CurriculumOutcome.<wbr>kind</code></td></tr>
+<tr id="t-outcome-x-bps-goal"><td class="f"><span class="hu">visszajelzési cél</span><code>x-bps-goal</code></td>
+<td class="d">Csak modulcélon. A célfajta és a hozzá tartozó állítás, tevékenység vagy helyzet.</td><td class="v"><a href="#t-goal">Visszajelzési cél</a></td>
+<td class="s"><code>CurriculumOutcome.<wbr>extensions</code> <span class='st'>JSON, ugyanezzel a kulccsal</span></td></tr>
+<tr id="t-outcome-supports"><td class="f"><span class="hu">ezt szolgálja</span><code>supports</code></td>
+<td class="d">Magasabb szintű cél, amelyért ez a cél dolgozik (pl. strand/kapcsolatom-onmagammal#k-1 vagy curriculum#lo-1). Ebből látszik a tantervi lefedettség.</td><td class="v">lista: hivatkozás (típus/azonosító#cél)</td>
+<td class="s"><code>OutcomeSupport.<wbr>target</code></td></tr></tbody></table></div><div class="goal" id="t-goal"><h4>A modulcél hat fajtája</h4>
+<p class="def">A modulcél megmondja, miről adunk visszajelzést. A megértést, a készséget és a szokást fokozatokban figyeljük meg: a cél megadja az elvárt fokozatot és mindegyik fokozat felismerhető jeleit. A gyakorlásnál a tevékenységet, a találkozásnál a biztosítandó helyzetet nevezzük meg.</p>
+<div class="tw"><table><thead><tr><th>Fajta</th><th>Mit adunk meg</th><th>Mit rögzítünk</th><th>EQ-példa</th></tr></thead><tbody>
+<tr><td class='f'><span class='hu'>Megértés</span><code>Understand</code></td><td>állítás, elvárt fokozat, jelek fokozatonként</td><td>felidézi → elmagyarázza → önállóan használja</td><td>Érti, hogyan függhet össze egy helyzet és egy érzés.</td></tr><tr><td class='f'><span class='hu'>Készség</span><code>CanDo</code></td><td>állítás, elvárt fokozat, jelek</td><td>segítséggel → önállóan</td><td>Egy szereplő nézőpontjából én-üzenetet fogalmaz meg.</td></tr><tr><td class='f'><span class='hu'>Gyakorlás</span><code>Practice</code></td><td>a tevékenység</td><td>gyakorolta / nem gyakorolta</td><td>Párban én-üzenetet próbál megfogalmazni.</td></tr><tr><td class='f'><span class='hu'>Szokás</span><code>Habit</code></td><td>állítás, elvárt fokozat, jelek</td><td>néha magától → következetesen magától</td><td>Nézeteltéréskor magától elmondja, hogyan érzi magát.</td></tr><tr><td class='f'><span class='hu'>Attitűd</span><code>Attitude</code></td><td>állítás, opcionális önreflexiós kérdés</td><td>szöveges önreflexió</td><td>Fontos neki, hogy a másik érzéseire is figyeljen.</td></tr><tr><td class='f'><span class='hu'>Találkozás</span><code>Encounter</code></td><td>a biztosítandó helyzet</td><td>részt vett / nem vett részt</td><td>A csoport egy történet szereplőinek lehetséges érzéseiről beszélget.</td></tr></tbody></table></div>
+<p class="def" id="t-feedback"><b>Visszajelzés</b> (<code>Feedback</code>): külön rekord, egy célhoz, egy konkrét alkalomhoz és egy tanulóhoz kötve. Ha a pedagógus nem tudta megállapítani, az „nem megfigyelt”; amíg senki nem rögzít semmit, nincs rekord. A tanulói visszajelzések nem részei a kurikulum exportjának, a tárolásuk és felületük külön fejlesztés.</p>
+<p class="intro">Adatbázis: a célfajta a modulcél sorában, <code>CurriculumOutcome.extensions</code> JSON-ban, <code>x-bps-goal</code> kulccsal.</p></div></section><section class="entry" id="t-placeholder">
+<header><h3>üres hely</h3><span class="en">placeholder</span></header>
+<p class="def">Kitöltetlen alkalom egy modul foglalkozáslistájában. Nem entitás, nincs azonosítója; amikor tartalmat kap, egy valódi foglalkozás lép a helyére.</p><p class="ex"><span>Példa</span>{placeholder: true, sessionLabel: &#x27;9&#x27;}</p>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-placeholder-placeholder"><td class="f"><span class="hu">üres hely</span><code>placeholder</code></td>
+<td class="d">Mindig true; ez jelzi, hogy itt még nincs foglalkozás. <span class="b b-req">kötelező</span></td><td class="v"><code>true</code></td>
+<td class="s"><code>UnitLessonSlot.<wbr>is_placeholder</code></td></tr>
+<tr id="t-placeholder-sessionLabel"><td class="f"><span class="hu">alkalom</span><code>sessionLabel</code></td>
+<td class="d">Hányadik alkalom helyén áll.</td><td class="v">szöveg</td>
+<td class="s"><code>UnitLessonSlot.<wbr>session_label</code></td></tr>
+<tr id="t-placeholder-note"><td class="f"><span class="hu">megjegyzés</span><code>note</code></td>
+<td class="d">Szabad megjegyzés szerkesztőknek.</td><td class="v">szöveg</td>
+<td class="s"><code>UnitLessonSlot.<wbr>note</code></td></tr></tbody></table></div></section><section class="entry" id="t-provenance">
+<header><h3>eredet</h3><span class="en">provenance</span></header>
+<p class="def">Kitől származik a tartalom (ember, AI-val segítve, AI által írva), és ki nézte át.</p><p class="ex"><span>Példa</span>{origin: human, unreviewedFields: [rulerSkills, tools]} – emberi tartalom, de két mezőjét gép töltötte ki.</p>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-provenance-origin"><td class="f"><span class="hu">eredet</span><code>origin</code></td>
+<td class="d">human (ember írta), ai-assisted (AI segítségével), ai-generated (AI írta). <span class="b b-req">kötelező</span></td><td class="v"><code>human</code> · <code>ai-assisted</code> · <code>ai-generated</code></td>
+<td class="s"><code>EntityProvenance.<wbr>origin</code></td></tr>
+<tr id="t-provenance-reviewedBy"><td class="f"><span class="hu">átnézte</span><code>reviewedBy</code></td>
+<td class="d">Ki nézte át.</td><td class="v">szöveg</td>
+<td class="s"><code>EntityProvenance.<wbr>reviewed_by_text</code></td></tr>
+<tr id="t-provenance-reviewedOn"><td class="f"><span class="hu">átnézés napja</span><code>reviewedOn</code></td>
+<td class="d">Mikor nézte át.</td><td class="v">dátum (ÉÉÉÉ-HH-NN)</td>
+<td class="s"><code>EntityProvenance.<wbr>reviewed_on</code></td></tr>
+<tr id="t-provenance-note"><td class="f"><span class="hu">megjegyzés</span><code>note</code></td>
+<td class="d">Szabad megjegyzés szerkesztőknek.</td><td class="v">szöveg</td>
+<td class="s"><code>EntityProvenance.<wbr>note</code></td></tr>
+<tr id="t-provenance-unreviewedFields"><td class="f"><span class="hu">átnézendő mezők</span><code>unreviewedFields</code></td>
+<td class="d">Azok a mezők, amelyeket gép töltött ki (konverter vagy AI), és ember még nem ellenőrzött. Aki átnézte, kiveszi a mezőt a listából. <span class="b b-new">új: 0.7.1</span></td><td class="v">szöveglista</td>
+<td class="s"><code>FieldReview.<wbr>field_name</code></td></tr></tbody></table></div></section><section class="entry" id="t-alignment">
+<header><h3>megfeleltetés</h3><span class="en">alignment</span></header>
+<p class="def">Kapcsolat egy külső keretrendszer elemével, például a NAT egy céljával vagy a Jóllét-repó egy témakörével.</p><p class="ex"><span>Példa</span>{framework: BPS-JOLLET-TEMAKOR, targetCode: 05-06__eq__5-2__…, relation: exactMatchOf}</p>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-alignment-framework"><td class="f"><span class="hu">keretrendszer</span><code>framework</code></td>
+<td class="d">A keretrendszer kódja a szótárból (pl. BPS-JOLLET-TEMAKOR, NAT2020). <span class="b b-req">kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>ExternalAlignment.<wbr>framework</code></td></tr>
+<tr id="t-alignment-targetCode"><td class="f"><span class="hu">célkód</span><code>targetCode</code></td>
+<td class="d">A külső elem kódja. <span class="b b-req">kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>ExternalAlignment.<wbr>target_code</code></td></tr>
+<tr id="t-alignment-targetName"><td class="f"><span class="hu">célnév</span><code>targetName</code></td>
+<td class="d">A külső elem neve.</td><td class="v">szöveg</td>
+<td class="s"><code>ExternalAlignment.<wbr>target_name</code></td></tr>
+<tr id="t-alignment-targetUrl"><td class="f"><span class="hu">link</span><code>targetUrl</code></td>
+<td class="d">A külső elem címe.</td><td class="v">szöveg</td>
+<td class="s"><code>ExternalAlignment.<wbr>target_url</code></td></tr>
+<tr id="t-alignment-relation"><td class="f"><span class="hu">viszony</span><code>relation</code></td>
+<td class="d">Milyen viszonyban áll vele: exactMatchOf (megegyezik), isPartOf (része), isRelatedTo (kapcsolódik), teaches (tanítja), assesses (méri) stb. <span class="b b-req">kötelező</span></td><td class="v"><code>exactMatchOf</code> · <code>isPartOf</code> · <code>isRelatedTo</code> · <code>precedes</code> · <code>replacedBy</code> · <code>isTranslationOf</code> · <code>teaches</code> · <code>assesses</code> · <code>requires</code></td>
+<td class="s"><code>ExternalAlignment.<wbr>relation</code></td></tr>
+<tr id="t-alignment-note"><td class="f"><span class="hu">megjegyzés</span><code>note</code></td>
+<td class="d">Szabad megjegyzés szerkesztőknek.</td><td class="v">szöveg</td>
+<td class="s"><code>ExternalAlignment.<wbr>note</code></td></tr></tbody></table></div></section><section class="entry" id="t-resource">
+<header><h3>forrás, csatolmány</h3><span class="en">resource</span></header>
+<p class="def">Külső anyag, amelyre a tartalom épül vagy amelyet használ: link, munkalap, szakirodalom, média.</p>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-resource-title"><td class="f"><span class="hu">cím</span><code>title</code></td>
+<td class="d">A forrás címe. <span class="b b-req">kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumResource.<wbr>title</code></td></tr>
+<tr id="t-resource-kind"><td class="f"><span class="hu">fajta</span><code>kind</code></td>
+<td class="d">attachment (csatolmány), link, literature (szakirodalom), media, worksheet (munkalap). <span class="b b-req">kötelező</span></td><td class="v"><code>attachment</code> · <code>link</code> · <code>literature</code> · <code>media</code> · <code>worksheet</code></td>
+<td class="s"><code>CurriculumResource.<wbr>kind</code></td></tr>
+<tr id="t-resource-url"><td class="f"><span class="hu">link</span><code>url</code></td>
+<td class="d">A forrás címe.</td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumResource.<wbr>url</code></td></tr>
+<tr id="t-resource-citation"><td class="f"><span class="hu">hivatkozás</span><code>citation</code></td>
+<td class="d">Bibliográfiai hivatkozás.</td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumResource.<wbr>citation</code></td></tr>
+<tr id="t-resource-rights"><td class="f"><span class="hu">jogok</span><code>rights</code></td>
+<td class="d">A forrás licence.</td><td class="v"><a href="#t-rights">jogok</a></td>
+<td class="s"><code>CurriculumResource.<wbr>rights</code></td></tr>
+<tr id="t-resource-visibility"><td class="f"><span class="hu">láthatóság</span><code>visibility</code></td>
+<td class="d">A belső forrás nem kerül a nyilvános exportba.</td><td class="v">public · internal</td>
+<td class="s"><code>CurriculumResource.<wbr>visibility</code></td></tr>
+<tr id="t-resource-note"><td class="f"><span class="hu">megjegyzés</span><code>note</code></td>
+<td class="d">Szabad megjegyzés szerkesztőknek.</td><td class="v">szöveg</td>
+<td class="s"><code>CurriculumResource.<wbr>note</code></td></tr></tbody></table></div></section><section class="entry" id="t-rights">
+<header><h3>jogok</h3><span class="en">rights</span></header>
+<p class="def">Licenc és jogtulajdonos, ha eltér a kurrikulum alapértelmezett licencétől.</p>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-rights-license"><td class="f"><span class="hu">licenc</span><code>license</code></td>
+<td class="d">Licenckód (pl. CC-BY-4.0) vagy proprietary.</td><td class="v">szöveg</td>
+<td class="s"><span class='st'>a szülő JSON-oszlopában: </span><code>CurriculumEntity.<wbr>rights</code>, <code>CurriculumResource.<wbr>rights</code></td></tr>
+<tr id="t-rights-rightsHolder"><td class="f"><span class="hu">jogtulajdonos</span><code>rightsHolder</code></td>
+<td class="d">Kié a mű.</td><td class="v">szöveg</td>
+<td class="s"><span class='st'>a szülő JSON-oszlopában: </span><code>CurriculumEntity.<wbr>rights</code>, <code>CurriculumResource.<wbr>rights</code></td></tr>
+<tr id="t-rights-attribution"><td class="f"><span class="hu">forrásmegjelölés</span><code>attribution</code></td>
+<td class="d">Hogyan kell feltüntetni a szerzőt.</td><td class="v">szöveg</td>
+<td class="s"><span class='st'>a szülő JSON-oszlopában: </span><code>CurriculumEntity.<wbr>rights</code>, <code>CurriculumResource.<wbr>rights</code></td></tr>
+<tr id="t-rights-note"><td class="f"><span class="hu">megjegyzés</span><code>note</code></td>
+<td class="d">Szabad megjegyzés szerkesztőknek.</td><td class="v">szöveg</td>
+<td class="s"><span class='st'>a szülő JSON-oszlopában: </span><code>CurriculumEntity.<wbr>rights</code>, <code>CurriculumResource.<wbr>rights</code></td></tr></tbody></table></div></section><section class="entry" id="t-alias">
+<header><h3>másik név</h3><span class="en">alias</span></header>
+<p class="def">Egy fogalom vagy eszköz másik neve, amelyen egy adott évfolyamon tanítják.</p><p class="ex"><span>Példa</span>A Hangulatmérőt az 1. évben Hangulatháznak hívják.</p>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-alias-label"><td class="f"><span class="hu">név</span><code>label</code></td>
+<td class="d">A másik név. <span class="b b-req">kötelező</span></td><td class="v">szöveg</td>
+<td class="s"><span class='st'>a szülő JSON-oszlopában: </span><code>Concept.<wbr>aliases</code>, <code>Tool.<wbr>aliases</code></td></tr>
+<tr id="t-alias-yearGroups"><td class="f"><span class="hu">évfolyamok</span><code>yearGroups</code></td>
+<td class="d">Mely évfolyamokon használják ezt a nevet.</td><td class="v">lista: évfolyam (0–13)</td>
+<td class="s"><span class='st'>a szülő JSON-oszlopában: </span><code>Concept.<wbr>aliases</code>, <code>Tool.<wbr>aliases</code></td></tr>
+<tr id="t-alias-note"><td class="f"><span class="hu">megjegyzés</span><code>note</code></td>
+<td class="d">Szabad megjegyzés szerkesztőknek.</td><td class="v">szöveg</td>
+<td class="s"><span class='st'>a szülő JSON-oszlopában: </span><code>Concept.<wbr>aliases</code>, <code>Tool.<wbr>aliases</code></td></tr></tbody></table></div></section>
+<section class="entry" id="t-vocabularies">
+<header><h3>szótárak</h3><span class="en">vocabularies</span></header>
+<p class="def">A kurrikulum közös listái (vocabularies.yaml), amelyekre az entitások kóddal hivatkoznak.</p>
+<div class="tw"><table><thead><tr><th>Mező</th><th>Jelentés</th><th>Érték</th><th>Adatbázis</th></tr></thead>
+<tbody><tr id="t-vocabularies-rulerSkills"><td class="f"><span class="hu">RULER-készségek</span><code>rulerSkills</code></td>
+<td class="d">A RULER öt készségének nevei nyelvenként.</td><td class="v">összetett</td>
+<td class="s"><code>CurriculumDefinition.<wbr>vocabulary_labels</code></td></tr>
+<tr id="t-vocabularies-frameworks"><td class="f"><span class="hu">keretrendszerek</span><code>frameworks</code></td>
+<td class="d">A külső keretrendszerek jegyzéke, amelyekre megfeleltetés mutathat.</td><td class="v">összetett</td>
+<td class="s"><code>ExternalFramework</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-vocabularies-stages"><td class="f"><span class="hu">pedagógiai szakaszok</span><code>stages</code></td>
+<td class="d">A NAT kétéves szakaszai sorrendben (01-02 … 11-12), mindegyikhez a hozzá tartozó évfolyamok.</td><td class="v">összetett</td>
+<td class="s"><code>PedagogicalStage</code> <span class='st'>külön sorok</span></td></tr>
+<tr id="t-vocabularies-tags"><td class="f"><span class="hu">címkejegyzék</span><code>tags</code></td>
+<td class="d">Ha megvan, az elemek címkéi csak ebből a listából valók lehetnek.</td><td class="v">összetett</td>
+<td class="s"><code>CurriculumDefinition.<wbr>tag_registry</code></td></tr></tbody></table></div></section>
+<footer>Generálva a <code>contracts/curriculum/bps-curriculum.schema.json</code>, a <code>fogalmak.yaml</code>, a <code>schema-page.yaml</code> és a <code>storage-map.yaml</code> fájlból a <code>contracts/curriculum/build_docs.py</code> programmal. Háttér: <code>docs/curriculum/schema.md</code>, ADR 0013 (visszajelzési célok) és ADR 0014 (tantervi szintek, tantárgyi szakaszcélok). A Program az ADR 0015 tervezetéből (MR !578) való, még nem része a sémának.</footer>
+</main></div>
+<script>
+(function(){var svg=document.querySelector('.dia svg');if(!svg)return;
+function on(n){svg.classList.add('focus');svg.querySelectorAll('.edge').forEach(function(g){
+var hit=g.classList.contains('e-'+n);g.classList.toggle('on',hit);});
+svg.querySelectorAll('.node').forEach(function(a){var m=a.dataset.n;var hit=m===n||svg.querySelector('.edge.on.e-'+m);a.classList.toggle('on',!!hit);});}
+function off(){svg.classList.remove('focus');}
+svg.querySelectorAll('.node').forEach(function(a){a.addEventListener('mouseenter',function(){on(a.dataset.n)});a.addEventListener('focus',function(){on(a.dataset.n)});
+a.addEventListener('mouseleave',off);a.addEventListener('blur',off);});})();
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "0.7",
+  "curriculum": {
+    "id": "DEMO-LEARNING",
+    "name": "Tanuljunk tanulni!",
+    "subtitle": "Szintetikus példakurikulum",
+    "version": "1.0.0",
+    "language": "hu",
+    "license": "CC0-1.0",
+    "body": "Egy képzeletbeli tanulási program, amely a célok kitűzését, a tervezést és a reflexiót gyakoroltatja.",
+    "strands": ["learning"],
+    "programmes": ["year-five"]
+  },
+  "vocabularies": {
+    "stages": {"05-06": {"name": "5–6. évfolyam", "yearGroups": [5, 6]}}
+  },
+  "entities": [
+    {
+      "type": "strand", "id": "learning", "name": "Önálló tanulás",
+      "x-bps-strandLevel": "pillar",
+      "body": "A tanuló felismeri és tudatosan alakítja saját tanulási szokásait.",
+      "outcomes": [{"id": "lo-1", "text": "Megfogalmazza a saját tanulási célját."}],
+      "subStrands": ["reflection"]
+    },
+    {
+      "type": "strand", "id": "reflection", "name": "Tervezés és reflexió",
+      "x-bps-strandLevel": "developmentArea",
+      "stageOutcomes": [{"stage": "05-06", "outcomes": [
+        {"id": "lo-1", "text": "Egy tevékenység után értékeli a választott módszerét."}
+      ]}]
+    },
+    {
+      "type": "concept", "id": "feedback", "name": "Visszajelzés",
+      "summary": "Információ arról, hogyan haladunk a célunk felé.", "strands": ["reflection"]
+    },
+    {
+      "type": "programme", "id": "year-five", "name": "Önálló tanulás – 5. évfolyam",
+      "yearGroups": [5], "strands": ["learning"], "units": ["learning-journal"]
+    },
+    {
+      "type": "unit", "id": "learning-journal", "name": "Tanulási napló",
+      "strands": ["reflection"], "yearGroup": 5,
+      "summary": "Kísérlet a saját tanulási stratégiák megfigyelésére.",
+      "learningOutcomes": [{"id": "lo-1", "text": "Megfogalmazza, mi segítette a tanulását.",
+        "supports": ["strand/reflection#lo-1"]}],
+      "lessons": ["set-goal", "look-back"]
+    },
+    {
+      "type": "lesson", "id": "set-goal", "name": "Tűzzünk ki célt!",
+      "body": "Válassz egy kis lépésekben megvalósítható célt, és írd le a naplódba."
+    },
+    {
+      "type": "lesson", "id": "look-back", "name": "Tekintsünk vissza!",
+      "body": "Használd a [[concept/feedback|visszajelzést]] a következő tanulási lépésed megtervezéséhez."
+    }
+  ]
+}
