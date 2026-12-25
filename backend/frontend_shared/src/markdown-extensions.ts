@@ -35,7 +35,7 @@ const RawMarkdown = Node.create({
   ],
   renderHTML: () => [
     "pre",
-    { "data-raw-markdown": "", title: "Nyers Markdown" },
+    { "data-raw-markdown": "", title: "Markdown" },
     0,
   ],
 });

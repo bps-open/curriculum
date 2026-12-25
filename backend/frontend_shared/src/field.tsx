@@ -1,12 +1,16 @@
 import {
   cloneElement,
+  createContext,
   isValidElement,
   useId,
   type ComponentProps,
   type ReactElement,
   type ReactNode,
 } from "react";
+import { useLabels } from "./labels";
 import { cn } from "./utils";
+
+export const FieldLabelContext = createContext<string | undefined>(undefined);
 
 type ControlProps = {
   id?: string;
@@ -63,8 +67,10 @@ function StructuredField({
   id,
   className,
 }: StructuredFieldProps) {
+  const labels = useLabels();
   const generated = useId();
   const controlId = id ?? children.props.id ?? generated;
+  const labelId = `${controlId}-label`;
   const messageId = `${controlId}-message`;
   const message = error || help;
   const describedBy = [children.props["aria-describedby"], message && messageId]
@@ -79,13 +85,17 @@ function StructuredField({
     : children;
   return (
     <div className={cn("flex min-w-0 flex-col gap-2", className)}>
-      <label htmlFor={controlId} className="text-sm font-semibold">
+      <label
+        id={labelId}
+        htmlFor={controlId}
+        className="text-sm font-semibold"
+      >
         {label}
         {optional && (
           <>
             {" "}
             <span className="font-normal text-muted-foreground">
-              (nem kötelező)
+              {labels.optional}
             </span>
           </>
         )}
@@ -98,7 +108,9 @@ function StructuredField({
           </>
         )}
       </label>
-      {control}
+      <FieldLabelContext.Provider value={labelId}>
+        {control}
+      </FieldLabelContext.Provider>
       {message && (
         <FieldMessage id={messageId} error={Boolean(error)} className="-mt-1">
           {message}

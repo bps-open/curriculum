@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import { lazy, Suspense } from "react";
 
 export type RichTextEditorProps = {
@@ -13,9 +14,10 @@ export type RichTextEditorProps = {
 const Content = lazy(() => import("./rich-text-editor-content"));
 
 export function RichTextEditor(props: RichTextEditorProps) {
+  const labels = useLabels();
   return (
     <Suspense
-      fallback={<p role="status">{props.label}: szerkesztő betöltése…</p>}
+      fallback={<p role="status">{props.label}: {labels.editorLoading}</p>}
     >
       <Content {...props} />
     </Suspense>

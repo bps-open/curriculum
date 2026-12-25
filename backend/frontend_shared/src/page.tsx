@@ -1,4 +1,6 @@
-import { Children, isValidElement, useEffect, type ReactNode } from "react";
+import { InsideMain } from "./main-landmark";
+import { useLabels } from "./labels";
+import { Children, isValidElement, useContext, useEffect, type ReactNode } from "react";
 import { MoreHorizontal, Search } from "lucide-react";
 import { Button } from "./button";
 import {
@@ -56,6 +58,7 @@ export function Page({
   children: ReactNode;
   "data-testid"?: string;
 }) {
+  const Container = useContext(InsideMain) ? "div" : "main";
   const parts = Children.toArray(children);
   const kinds = parts.map(partOf);
   if (kinds.some((kind) => kind === undefined))
@@ -65,7 +68,7 @@ export function Page({
   if (positions.some((at, i) => i > 0 && at <= positions[i - 1]))
     throw new Error("Page: the parts go in the order Header, Toolbar, Body, each once.");
   return (
-    <main
+    <Container
       data-page-type={type}
       className={cn(
         "flex w-full min-w-0 flex-col gap-3",
@@ -78,7 +81,7 @@ export function Page({
       {...props}
     >
       {parts}
-    </main>
+    </Container>
   );
 }
 
@@ -112,6 +115,7 @@ function PageHeader({
   /** The browser tab's title; defaults to the title when it is plain text. */
   tabTitle?: string;
 }) {
+  const labels = useLabels();
   const tab = tabTitle ?? (typeof title === "string" ? title : undefined);
   useEffect(() => {
     if (!tab) return;
@@ -169,7 +173,7 @@ function PageHeader({
           {more.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label="További műveletek">
+                <Button variant="outline" size="icon" aria-label={labels.moreActions}>
                   <MoreHorizontal aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
@@ -204,7 +208,7 @@ function PageToolbar({
   list,
   onListChange,
   search,
-  searchLabel = "Keresés",
+  searchLabel,
   onSearchChange,
   status,
 }: {
@@ -217,11 +221,12 @@ function PageToolbar({
   /** Short text before the search, e.g. "3 találat". */
   status?: ReactNode;
 }) {
+  const labels = useLabels();
   return (
     <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-b">
       {lists && lists.length > 0 && (
         <Tabs className="min-w-0 max-w-full" value={list} onValueChange={onListChange}>
-          <TabsList aria-label="Munkalisták" className="self-start border-b-0">
+          <TabsList aria-label={labels.worklists} className="self-start border-b-0">
             {lists.map((l) => (
               <TabsTrigger key={l.id} value={l.id} className="gap-1.5">
                 {l.short ? (
@@ -253,8 +258,8 @@ function PageToolbar({
             />
             <Input
               type="search"
-              aria-label={searchLabel}
-              placeholder={searchLabel}
+              aria-label={searchLabel ?? labels.search}
+              placeholder={searchLabel ?? labels.search}
               className="pl-9"
               value={search ?? ""}
               onChange={(event) => onSearchChange(event.target.value)}

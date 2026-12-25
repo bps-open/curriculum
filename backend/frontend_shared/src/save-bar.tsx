@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import type { ReactNode } from "react";
 import { Button } from "./button";
 import { cn } from "./utils";
@@ -13,8 +14,8 @@ export function SaveBar({
   saving = false,
   saved = false,
   onCancel,
-  saveLabel = "Mentés",
-  cancelLabel = "Mégse",
+  saveLabel,
+  cancelLabel,
   formId,
   onSave,
   className,
@@ -31,12 +32,14 @@ export function SaveBar({
   onSave?: () => void;
   className?: string;
 }) {
+  const labels = useLabels();
+  const saveText = saveLabel === undefined ? labels.save : saveLabel;
   const state = saving
-    ? "Mentés…"
+    ? labels.saving
     : dirty
-      ? "Van mentetlen változás."
+      ? labels.unsaved
       : saved
-        ? "Minden változás mentve."
+        ? labels.saved
         : "";
   return (
     <div
@@ -58,7 +61,7 @@ export function SaveBar({
           disabled={saving}
           onClick={onCancel}
         >
-          {cancelLabel}
+          {cancelLabel === undefined ? labels.cancel : cancelLabel}
         </Button>
         <Button
           type={formId ? "submit" : "button"}
@@ -66,7 +69,7 @@ export function SaveBar({
           disabled={!dirty || saving}
           onClick={formId ? undefined : onSave}
         >
-          {saving ? "Mentés…" : saveLabel}
+          {saving ? labels.saving : saveText}
         </Button>
       </div>
     </div>

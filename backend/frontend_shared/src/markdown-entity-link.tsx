@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
   NodeViewWrapper,
@@ -16,6 +17,7 @@ export const EntityContext = createContext<
 >({});
 
 function EntityChip({ node, selected }: NodeViewProps) {
+  const labels = useLabels();
   const { resolveEntity, onOpen, entityTypes } = useContext(EntityContext);
   const { ref, label } = node.attrs as { ref: string; label: string | null };
   const entity = resolveEntity?.(ref);
@@ -68,7 +70,7 @@ function EntityChip({ node, selected }: NodeViewProps) {
         >
           {broken ? (
             <p className="text-destructive">
-              Nem található ilyen elem: <code>{ref}</code>
+              {labels.missingEntity}: <code>{ref}</code>
             </p>
           ) : (
             <>
@@ -90,7 +92,7 @@ function EntityChip({ node, selected }: NodeViewProps) {
                   onClick={() => onOpen(ref)}
                 >
                   <ExternalLink aria-hidden />
-                  Megnyitás
+                  {labels.open}
                 </Button>
               )}
             </>

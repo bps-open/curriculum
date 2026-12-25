@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import { ChevronDown, ChevronRight, FileText, Folder } from "lucide-react";
 import {
   useEffect,
@@ -6,6 +7,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { cn } from "./utils";
 import { Button } from "./button";
 import { NavigationItem } from "./navigation";
 
@@ -22,7 +24,7 @@ const step = 28; // icon slot + gap: a child's icon starts under its parent's te
 
 /**
  * Sidebar tree in the style of Craft: every row has an icon in a fixed slot
- * (folder or page), the arrow takes its place on hover or focus, and a thin
+ * (folder or page), the arrow is always visible on touch screens, and a thin
  * line runs down each open level. The ancestors of `current` always open.
  */
 export function NavigationTree({
@@ -31,7 +33,7 @@ export function NavigationTree({
   onSelect,
   inset = 8,
   scrollToCurrent = true,
-  emptyLabel = "Névtelen elem",
+  emptyLabel,
 }: {
   nodes: TreeNode[];
   current?: string;
@@ -43,6 +45,8 @@ export function NavigationTree({
   /** Shown for a node without a label, so its link is never empty. */
   emptyLabel?: string;
 }) {
+  const labels = useLabels();
+  const fallback = emptyLabel ?? labels.unnamed;
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const rows: { node: TreeNode; ancestors: string[] }[] = [];
   const walk = (list: TreeNode[], ancestors: string[]) => {
@@ -80,7 +84,7 @@ export function NavigationTree({
           const active = node.id === current;
           const Icon = branch ? Folder : FileText;
           return (
-            <li key={node.id} className="group/row relative">
+            <li key={node.id} className="relative">
               {ancestors.map((id, level) => (
                 <span
                   key={id}
@@ -94,9 +98,9 @@ export function NavigationTree({
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  className="absolute top-[7px] z-1 size-5 min-h-0 p-0 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
-                  style={{ insetInlineStart: at(depth) }}
-                  aria-label={`${expanded ? "Becsukás" : "Kinyitás"}: ${node.label}`}
+                  className="absolute top-1/2 z-1 size-6 min-h-0 -translate-y-1/2 p-0 bps-tree-toggle"
+                  style={{ insetInlineStart: at(depth) - 2 }}
+                  aria-label={`${expanded ? labels.collapse : labels.expand}: ${node.label || fallback}`}
                   aria-expanded={expanded}
                   onClick={() =>
                     setCollapsed((old) => {
@@ -125,15 +129,10 @@ export function NavigationTree({
                   <Icon
                     size={16}
                     aria-hidden
-                    className={
-                      "w-5 shrink-0 text-muted-foreground" +
-                      (branch
-                        ? " group-hover/row:invisible group-has-[>button:focus-visible]/row:invisible"
-                        : "")
-                    }
+                    className={cn("w-5 shrink-0 text-muted-foreground", branch && "bps-branch-icon")}
                   />
                   <span className="min-w-0 flex-1">
-                    {node.label || emptyLabel}
+                    {node.label || fallback}
                   </span>
                   {node.count != null && (
                     <span className="text-xs tabular-nums">{node.count}</span>

@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   EditorContent,
@@ -61,15 +62,15 @@ const block = (
   detail: keys(shortcut),
   run: (editor, trigger) => apply(replaceTrigger(editor, trigger)).run(),
 });
-const blocks = [
-  block("Bekezdés", Pilcrow, "⌘⌥0", (chain) => chain.setParagraph()),
-  block("Címsor", Heading2, "⌘⌥2", (chain) => chain.setHeading({ level: 2 })),
-  block("Alcím", Heading3, "⌘⌥3", (chain) => chain.setHeading({ level: 3 })),
-  block("Felsorolás", List, "⌘⇧8", (chain) => chain.toggleBulletList()),
-  block("Számozott lista", ListOrdered, "⌘⇧7", (chain) =>
+const blockOptions = (labels: ReturnType<typeof useLabels>) => [
+  block(labels.paragraph, Pilcrow, "⌘⌥0", (chain) => chain.setParagraph()),
+  block(labels.heading, Heading2, "⌘⌥2", (chain) => chain.setHeading({ level: 2 })),
+  block(labels.subheading, Heading3, "⌘⌥3", (chain) => chain.setHeading({ level: 3 })),
+  block(labels.bulletList, List, "⌘⇧8", (chain) => chain.toggleBulletList()),
+  block(labels.numberList, ListOrdered, "⌘⇧7", (chain) =>
     chain.toggleOrderedList(),
   ),
-  block("Idézet", TextQuote, "⌘⇧B", (chain) => chain.toggleBlockquote()),
+  block(labels.quote, TextQuote, "⌘⇧B", (chain) => chain.toggleBlockquote()),
 ];
 
 const plain = (text: string) =>
@@ -120,6 +121,7 @@ export default function MarkdownEditorContent({
   onOpen,
   entityTypes,
 }: MarkdownEditorProps) {
+  const labels = useLabels();
   const id = useId();
   const [linkOpen, setLinkOpen] = useState(false);
   const [active, setActive] = useState({ menu: "", index: 0 });
@@ -219,13 +221,13 @@ export default function MarkdownEditorContent({
     }));
   else if (trigger?.kind === "block")
     items = [
-      ...blocks,
+      ...blockOptions(labels),
       ...(searchEntities
         ? [
             {
               key: "entity",
-              label: "Elem linkelése",
-              detail: "[[ vagy @",
+              label: labels.entityLink,
+              detail: labels.entityShortcut,
               icon: Link2,
               run: (current: Editor, range: Trigger) =>
                 void replaceTrigger(current, range).insertContent("[[").run(),
@@ -234,7 +236,7 @@ export default function MarkdownEditorContent({
         : []),
       {
         key: "link",
-        label: "Webes hivatkozás",
+        label: labels.webLink,
         detail: keys("⌘K"),
         icon: Globe,
         run: (current: Editor, range: Trigger) => {
@@ -356,8 +358,8 @@ export default function MarkdownEditorContent({
         </EntityContext.Provider>
       </div>
       <p className="text-xs text-muted-foreground">
-        {searchEntities && "[[ vagy @: elem linkelése · "}/ : blokktípusok ·{" "}
-        {keys("⌘K")}: webes hivatkozás · {keys("⌥⇧")}↑↓: blokk mozgatása
+        {searchEntities && <>{labels.entityHint} · </>}/ : {labels.blocks} ·{" "}
+        {keys("⌘K")}: {labels.linkHint} · {keys("⌥⇧")}↑↓: {labels.moveBlock}
       </p>
       <Popover open={open} onOpenChange={(next) => !next && dismiss()}>
         <PopoverAnchor virtualRef={anchor} />
@@ -365,7 +367,7 @@ export default function MarkdownEditorContent({
           ref={list}
           id={`${id}-menu`}
           role="listbox"
-          aria-label={entityMenu ? "Elem linkelése" : "Blokk beszúrása"}
+          aria-label={entityMenu ? labels.entityLink : labels.insertBlock}
           className="max-h-72 w-96 overflow-y-auto p-1"
           onOpenAutoFocus={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => event.preventDefault()}
@@ -406,10 +408,10 @@ export default function MarkdownEditorContent({
               className="px-2 py-1.5 text-sm text-muted-foreground"
             >
               {search.pending
-                ? "Keresés…"
+                ? labels.searching
                 : search.failed
-                  ? "A keresés nem sikerült. Írj tovább az újrapróbáláshoz."
-                  : "Nincs találat."}
+                  ? labels.searchError
+                  : labels.noResults}
             </p>
           )}
         </PopoverContent>

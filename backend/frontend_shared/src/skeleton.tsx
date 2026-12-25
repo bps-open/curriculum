@@ -5,7 +5,7 @@ import { cn } from "./utils";
 export function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("animate-pulse rounded-sm bg-muted", className)}
+      className={cn("animate-pulse motion-reduce:animate-none rounded-sm bg-muted", className)}
       {...props}
     />
   );

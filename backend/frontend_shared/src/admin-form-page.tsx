@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "./utils";
 
@@ -12,7 +13,7 @@ export function AdminFormPage({
   header,
   navigation,
   aside,
-  asideLabel = "Oldalpanel",
+  asideLabel,
   saveBar,
   alert,
   className,
@@ -31,6 +32,7 @@ export function AdminFormPage({
   /** The form: FormSection blocks inside a <form>. */
   children: ReactNode;
 }) {
+  const labels = useLabels();
   return (
     <div className={cn("@container flex min-w-0 flex-col", className)}>
       <div className="flex min-w-0 flex-col gap-4 pb-6">
@@ -44,7 +46,7 @@ export function AdminFormPage({
           </div>
           {aside && (
             <aside
-              aria-label={asideLabel}
+              aria-label={asideLabel ?? labels.aside}
               className="flex w-full min-w-0 max-w-3xl flex-col gap-8 @min-[1144px]:w-80 @min-[1144px]:shrink-0"
             >
               {aside}

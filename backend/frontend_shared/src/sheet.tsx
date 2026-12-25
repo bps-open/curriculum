@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
@@ -16,6 +17,7 @@ export function SheetContent({
   children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  const labels = useLabels();
   const density = useDensity();
   return (
     <DialogPrimitive.Portal>
@@ -38,7 +40,7 @@ export function SheetContent({
         {children}
         <DialogPrimitive.Close
           className="absolute top-4 right-4 inline-flex size-10 items-center justify-center rounded-control text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          aria-label="Bezárás"
+          aria-label={labels.close}
         >
           <X className="size-5" />
         </DialogPrimitive.Close>

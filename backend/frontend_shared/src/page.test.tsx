@@ -1,9 +1,30 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Button, Page } from "./index";
+import { AppFrame, Button, Page } from "./index";
 
 describe("Page", () => {
+  it("keeps the workspace as the only main even across a route wrapper", () => {
+    const page = (
+      <Page type="detail">
+        <Page.Header title="Example" />
+        <Page.Body>Content</Page.Body>
+      </Page>
+    );
+    const { rerender } = render(page);
+    expect(screen.getByRole("main")).toContainElement(screen.getByText("Content"));
+    rerender(
+      <AppFrame layout="workspace" primaryNavigation={null} mainId="workspace">
+        <div>{page}</div>
+      </AppFrame>,
+    );
+    expect(document.querySelectorAll("main")).toHaveLength(1);
+    const main = screen.getByRole("main");
+    expect(main).toHaveAttribute("id", "workspace");
+    expect(main).toHaveAttribute("tabindex", "0");
+    expect(main).toContainElement(screen.getByText("Content"));
+  });
+
   it("draws the header with count, meta and at most two shown actions", async () => {
     const third = vi.fn();
     render(

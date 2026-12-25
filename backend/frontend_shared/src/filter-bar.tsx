@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import {
   useEffect,
   useRef,
@@ -45,7 +46,7 @@ export function SearchInput({
   onSearchRef.current = onSearch;
 
   useEffect(() => {
-    // A new value from the URL (back button, "Összes törlése") replaces the draft.
+    // A new value from the URL (back button, clear filters) replaces the draft.
     if (value !== last.current) {
       last.current = value;
       setDraft(value);
@@ -94,7 +95,7 @@ export type FilterChip = {
 };
 
 /**
- * The list toolbar: search, the "Szűrők" button with a count, extra controls
+ * The list toolbar: search, the filters button with a count, extra controls
  * (the "Tömör" toggle, export) and below it the applied filters as chips.
  */
 export function FilterBar({
@@ -114,6 +115,7 @@ export function FilterBar({
   onClearAll?: () => void;
   className?: string;
 }) {
+  const labels = useLabels();
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <div className="flex flex-wrap items-center gap-2">
@@ -126,11 +128,11 @@ export function FilterBar({
             onClick={onOpenFilters}
           >
             <Filter aria-hidden />
-            Szűrők
+            {labels.filters}
             {filterCount > 0 && (
               <span
                 className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-xs text-background"
-                aria-label={`${filterCount} szűrő`}
+                aria-label={`${filterCount} ${filterCount === 1 ? labels.filter : labels.filterPlural}`}
               >
                 {filterCount}
               </span>
@@ -152,7 +154,7 @@ export function FilterBar({
               <button
                 type="button"
                 className="inline-flex size-6 items-center justify-center rounded-control hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                aria-label={`Szűrő törlése: ${typeof chip.label === "string" ? chip.label : chip.key}`}
+                aria-label={`${labels.removeFilter}: ${typeof chip.label === "string" ? chip.label : chip.key}`}
                 onClick={chip.onRemove}
               >
                 <X aria-hidden className="size-4" />
@@ -165,7 +167,7 @@ export function FilterBar({
               className="shrink-0 text-sm font-semibold text-link hover:underline"
               onClick={onClearAll}
             >
-              Összes törlése
+              {labels.clearAll}
             </button>
           )}
         </div>
@@ -188,6 +190,7 @@ export function FilterSheet({
   onReset?: () => void;
   children: ReactNode;
 }) {
+  const labels = useLabels();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="sm:max-w-md">
@@ -199,7 +202,7 @@ export function FilterSheet({
           }}
         >
           <SheetHeader>
-            <SheetTitle className="text-xl">Szűrők</SheetTitle>
+            <SheetTitle className="text-xl">{labels.filters}</SheetTitle>
           </SheetHeader>
           <SheetBody className="flex flex-col gap-4">{children}</SheetBody>
           <SheetFooter>
@@ -210,11 +213,11 @@ export function FilterSheet({
                 size="xs"
                 onClick={onReset}
               >
-                Alaphelyzet
+                {labels.reset}
               </Button>
             )}
             <Button type="submit" size="xs">
-              Alkalmazás
+              {labels.apply}
             </Button>
           </SheetFooter>
         </form>
@@ -258,12 +261,13 @@ export function ActionDialog({
   onConfirm: () => void;
   children: ReactNode;
 }) {
+  const labels = useLabels();
   const close = (next: boolean) => {
     if (next || pending) {
       if (!pending) onOpenChange(next);
       return;
     }
-    if (dirty && !window.confirm("Elveted a beírt szöveget?")) return;
+    if (dirty && !window.confirm(labels.discard)) return;
     onOpenChange(false);
   };
   return (
@@ -299,7 +303,7 @@ export function ActionDialog({
               disabled={pending}
               onClick={() => close(false)}
             >
-              Mégse
+              {labels.cancel}
             </Button>
             <Button
               type="submit"
@@ -307,7 +311,7 @@ export function ActionDialog({
               size="xs"
               disabled={pending || confirmDisabled}
             >
-              {pending ? "Mentés…" : confirmLabel}
+              {pending ? labels.saving : confirmLabel}
             </Button>
           </SheetFooter>
         </form>
@@ -328,9 +332,10 @@ export function ReasonField({
   error?: string;
   placeholder?: string;
 }) {
+  const labels = useLabels();
   return (
     <Field>
-      Indoklás
+      {labels.reason}
       <Textarea
         rows={3}
         className="min-h-20"
@@ -342,7 +347,7 @@ export function ReasonField({
         onChange={(event) => onChange(event.target.value)}
       />
       <FieldMessage id="action-reason-help" error={Boolean(error)}>
-        {error ?? "Bekerül az előzményekbe."}
+        {error ?? labels.historyHint}
       </FieldMessage>
     </Field>
   );

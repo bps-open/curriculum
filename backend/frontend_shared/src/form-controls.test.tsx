@@ -15,8 +15,11 @@ import {
   FormSection,
   ImageUpload,
   Input,
+  LabelsProvider,
   ReadOnlyField,
   SaveBar,
+  SearchSelect,
+  Slider,
   StatusBadge,
   Switch,
   formatWallTime,
@@ -53,7 +56,80 @@ describe("Field", () => {
   });
 });
 
+describe("Composite fields", () => {
+  it("labels the combobox once and updates its help and error", () => {
+    const picker = (
+      <SearchSelect label="Iskola" options={[{ value: "1", label: "Test" }]}
+        value={null} onValueChange={() => {}} />
+    );
+    const { rerender } = render(<Field label="Iskola" help="Gépelj">{picker}</Field>);
+    const input = screen.getByRole("combobox", { name: "Iskola" });
+    expect(screen.getAllByText("Iskola")).toHaveLength(1);
+    expect(input).toHaveAccessibleDescription("Gépelj");
+    rerender(<Field label="Iskola" error="Hiányzik">{picker}</Field>);
+    expect(input).toHaveAccessibleDescription("Hiányzik");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    rerender(picker);
+    expect(screen.getByRole("combobox", { name: "Iskola" })).toBeValid();
+  });
+
+  it("names the focusable thumb and exposes each keyboard step", async () => {
+    render(<Field label="Fókusz" help="Százalék"><Slider defaultValue={[20]} /></Field>);
+    const thumb = screen.getByRole("slider", { name: "Fókusz" });
+    expect(thumb).toHaveAccessibleDescription("Százalék");
+    thumb.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(thumb).toHaveAttribute("aria-valuenow", "21");
+  });
+});
+
 describe("DateTimeField", () => {
+  it("keeps an invalid date on Enter and switches language without losing the draft", async () => {
+    const change = vi.fn();
+    const field = (language: "hu" | "en") => (
+      <LabelsProvider language={language}>
+        <Field label="Date" help="Help">
+          <DateTimeField value="2026-11-19" withTime={false} onChange={change} />
+        </Field>
+      </LabelsProvider>
+    );
+    const { rerender } = render(field("hu"));
+    const input = screen.getByRole("textbox", { name: "Date" });
+    await userEvent.clear(input);
+    await userEvent.type(input, "2026. 13. 40.{Enter}");
+    expect(input).toBeInvalid();
+    rerender(field("en"));
+    expect(input).toHaveValue("2026. 13. 40.");
+    expect(input).toHaveAccessibleDescription("Help Enter a valid date.");
+    expect(change).not.toHaveBeenCalled();
+    await userEvent.clear(input);
+    await userEvent.type(input, "2026-11-30{Enter}");
+    expect(input).toBeValid();
+    expect(change).toHaveBeenCalledWith("2026-11-30");
+  });
+
+  it("clears optional dates and allows calendar repair even if the last valid date is picked", async () => {
+    const change = vi.fn();
+    render(
+      <Field label="Date">
+        <DateTimeField value="2026-11-19" withTime={false} onChange={change} />
+      </Field>,
+    );
+    const field = screen.getByRole("textbox", { name: "Date" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "2026. 13. 40.");
+    await userEvent.tab();
+    expect(field).toHaveValue("2026. 13. 40.");
+    expect(change).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Naptár megnyitása" }));
+    await userEvent.click(screen.getByRole("button", { name: "2026. november 19." }));
+    expect(field).toBeValid();
+    expect(field).toHaveValue("2026. 11. 19.");
+    await userEvent.clear(field);
+    await userEvent.tab();
+    expect(change).toHaveBeenLastCalledWith("");
+  });
+
   it("formats and parses Hungarian wall times", () => {
     expect(formatWallTime("2026-11-19T18:00")).toBe("2026. 11. 19. 18:00");
     expect(formatWallTime("2026-11-19")).toBe("2026. 11. 19.");
@@ -64,7 +140,7 @@ describe("DateTimeField", () => {
     expect(parseWallTime("2026. 11. 19.", false)).toBe("2026-11-19");
   });
 
-  it("commits typed text on blur, reverts invalid text and picks days in the calendar", async () => {
+  it("commits typed text on blur, preserves invalid text and picks days in the calendar", async () => {
     const user = userEvent.setup();
     function Example() {
       const [value, setValue] = useState("2026-11-19T18:00");
@@ -87,7 +163,10 @@ describe("DateTimeField", () => {
     await user.clear(input);
     await user.type(input, "holnap");
     await user.tab();
-    expect(input).toHaveValue("2026. 11. 26. 17:30");
+    expect(input).toHaveValue("holnap");
+    expect(input).toBeInvalid();
+    expect(input).toHaveAccessibleDescription("Adj meg érvényes dátumot és időpontot.");
+    expect(screen.getByText("2026-11-26T17:30")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Naptár megnyitása" }));
     await user.click(screen.getByRole("button", { name: "2026. november 27." }));

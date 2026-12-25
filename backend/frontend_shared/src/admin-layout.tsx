@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import type { ComponentProps, ReactNode } from "react";
 import { Paperclip } from "lucide-react";
 import { cn, formatCount } from "./utils";
@@ -152,13 +153,15 @@ export type HistoryAttachment = {
 /** ActivityLog entries, newest first, with hairlines between them. */
 export function HistoryList({
   entries,
-  empty = "Még nincs előzmény.",
+  empty: emptyOverride,
   className,
 }: {
   entries: HistoryEntry[];
   empty?: ReactNode;
   className?: string;
 }) {
+  const labels = useLabels();
+  const empty = emptyOverride === undefined ? labels.noHistory : emptyOverride;
   if (entries.length === 0) {
     return (
       <p className={cn("text-sm text-muted-foreground", className)}>{empty}</p>

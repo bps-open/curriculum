@@ -18,6 +18,7 @@ export const catalog: { group: string; entries: CatalogEntry[] }[] = [
   {
     group: "Alapok",
     entries: [
+      { id: "labels", title: "LabelsProvider", description: "A beépített feliratok és dátumok alapértelmezésben magyarul jelennek meg. Az angol változathoz állítsd a language értékét en-re. A tartalom fordítását az alkalmazás adja." },
       { id: "tokens", title: "Színek és tipográfia", sources: [], description: "Szerep szerint elnevezett színek és a betűskála. Nyers színkód helyett mindig a szerep osztályát használd, például `bg-primary` vagy `text-muted-foreground`." },
       { id: "density", title: "Sűrűség", description: "Levegős, sűrű és admin mód. A módot az alkalmazás egy helyen dönti el, az AppFrame `density` propjával; a komponensek CSS-változókból veszik a méretüket." },
     ],
@@ -76,6 +77,12 @@ export const catalog: { group: string; entries: CatalogEntry[] }[] = [
       { id: "action-dialog", title: "ActionDialog", sources: ["filter-bar"], description: "Megerősítést vagy indoklást kérő művelet. Elveszne a beírt adat? A `dirty` rákérdez bezárás előtt." },
       { id: "progress", title: "Progress", description: "Előrehaladás ismert végponttal. Mindig adj neki `aria-label`-t." },
       { id: "skeleton", title: "Skeleton", description: "Helykitöltő, amíg az adat betöltődik." },
+    ],
+  },
+  {
+    group: "Tanulás",
+    entries: [
+      { id: "today", title: "Mai teendők", framed: true, sources: ["card", "badge", "button", "progress", "list", "sheet", "select", "skeleton", "admin-layout"], description: "Mobilos diáknézet. A nyilakkal ugyanazt a feladatot öt állapotban nézheted meg. A listából a szélső esetek is kiválaszthatók. A példa kitalált adatokkal működik." },
     ],
   },
   {

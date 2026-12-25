@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import {
   useId,
   useRef,
@@ -23,7 +24,7 @@ const percent = (value: number) => Math.round(Math.min(100, Math.max(0, value)))
  * caller keeps the draft. Focus values are CSS object-position percentages.
  */
 export function ImageUpload({
-  label = "Borítókép",
+  label: labelOverride,
   src,
   fileName,
   focus,
@@ -33,7 +34,7 @@ export function ImageUpload({
   onSelectFile,
   onRemove,
   accept = "image/jpeg,image/png,image/webp",
-  help = "JPEG, PNG vagy WebP, legfeljebb 5 MB.",
+  help: helpOverride,
   uploading = false,
   progress,
   error,
@@ -62,6 +63,9 @@ export function ImageUpload({
   disabled?: boolean;
   className?: string;
 }) {
+  const labels = useLabels();
+  const label = labelOverride === undefined ? labels.cover : labelOverride;
+  const help = helpOverride === undefined ? labels.uploadHelp : helpOverride;
   const id = useId();
   const file = useRef<HTMLInputElement>(null);
   const pointer = useRef<number | null>(null);
@@ -140,12 +144,12 @@ export function ImageUpload({
                 ref={marker}
                 role="slider"
                 tabIndex={locked ? -1 : 0}
-                aria-label="Fókuszpont"
+                aria-label={labels.focusPoint}
                 aria-describedby={`${id}-focus-help`}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={x}
-                aria-valuetext={`${x}% vízszintesen, ${y}% függőlegesen`}
+                aria-valuetext={`${x}% ${labels.horizontal}, ${y}% ${labels.vertical}`}
                 aria-disabled={locked || undefined}
                 onKeyDown={keyDown}
                 className="pointer-events-none absolute flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring md:size-7"
@@ -162,13 +166,13 @@ export function ImageUpload({
           ) : (
             <div className="flex aspect-video w-full shrink-0 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-input bg-muted text-sm text-muted-foreground md:w-60">
               <ImageIcon aria-hidden className="size-6" />
-              Még nincs borítókép.
+              {labels.noCover}
             </div>
           )}
           <div className="flex min-w-0 flex-col gap-2">
             {src && (
               <FieldMessage id={`${id}-focus-help`} className="order-last">
-                A fókuszpontot a képen állítod: kattints vagy húzd a jelet.
+                {labels.focusHint}
               </FieldMessage>
             )}
             <div className="flex gap-2 [&>*]:flex-1 md:[&>*]:flex-none">
@@ -179,11 +183,11 @@ export function ImageUpload({
                 onClick={() => file.current?.click()}
               >
                 <Upload aria-hidden />
-                {src ? "Kép cseréje" : "Kép választása"}
+                {src ? labels.replaceImage : labels.chooseImage}
               </Button>
               {src && (
                 <Button type="button" variant="outline" disabled={locked} onClick={onRemove}>
-                  Eltávolítás
+                  {labels.remove}
                 </Button>
               )}
             </div>
@@ -193,7 +197,7 @@ export function ImageUpload({
               accept={accept}
               className="sr-only"
               tabIndex={-1}
-              aria-label={src ? "Kép cseréje" : "Kép választása"}
+              aria-label={src ? labels.replaceImage : labels.chooseImage}
               disabled={locked}
               onChange={(event) => {
                 const chosen = event.target.files?.[0];
@@ -201,7 +205,7 @@ export function ImageUpload({
                 event.target.value = "";
               }}
             />
-            {uploading && <Progress value={progress} aria-label="Feltöltés" />}
+            {uploading && <Progress value={progress} aria-label={labels.upload} />}
             {error ? (
               <FieldMessage error>{error}</FieldMessage>
             ) : (
@@ -212,7 +216,7 @@ export function ImageUpload({
       </div>
       {src && (
         <>
-          <Field label="Képleírás (alternatív szöveg)">
+          <Field label={labels.alt}>
             <Input
               value={alt}
               maxLength={300}

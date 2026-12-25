@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import {
   createContext,
   useCallback,
@@ -31,6 +32,7 @@ function ToastView({
   toast: ToastItem;
   onClose: () => void;
 }) {
+  const labels = useLabels();
   const [paused, setPaused] = useState(false);
   const Icon = ICONS[toast.kind];
   useEffect(() => {
@@ -53,7 +55,7 @@ function ToastView({
       <div className="min-w-0 flex-1">{toast.message}</div>
       <button
         type="button"
-        aria-label="Bezárás"
+        aria-label={labels.close}
         onClick={onClose}
         className="inline-flex size-6 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >

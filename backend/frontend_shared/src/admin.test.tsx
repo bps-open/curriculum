@@ -10,6 +10,8 @@ import {
   DescriptionList,
   FileListField,
   FilterBar,
+  FilterSheet,
+  LabelsProvider,
   HistoryList,
   Pagination,
   ReasonField,
@@ -83,6 +85,27 @@ function Table({ onSort }: { onSort: (sort: DataTableSort) => void }) {
     </>
   );
 }
+
+it("translates the open filter dialog and preserves consumer text and focus", async () => {
+  const filters = (language: "hu" | "en") => (
+    <LabelsProvider language={language}>
+      <FilterSheet open onOpenChange={() => {}} onApply={() => {}} onReset={() => {}}>
+        <Input aria-label="Subject" />
+      </FilterSheet>
+    </LabelsProvider>
+  );
+  const { rerender } = render(filters("hu"));
+  const input = screen.getByRole("textbox", { name: "Subject" });
+  await userEvent.type(input, "Test");
+  expect(screen.getByRole("button", { name: "Alkalmazás" })).toBeVisible();
+  rerender(filters("en"));
+  const dialog = screen.getByRole("dialog", { name: "Filters" });
+  for (const name of ["Apply", "Reset", "Close"]) {
+    expect(within(dialog).getByRole("button", { name })).toBeVisible();
+  }
+  expect(input).toHaveFocus();
+  expect(input).toHaveValue("Test");
+});
 
 describe("admin components", () => {
   it("sorts by server-sortable columns and remembers the compact density", async () => {

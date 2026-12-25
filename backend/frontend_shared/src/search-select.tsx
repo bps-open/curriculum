@@ -1,11 +1,14 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useLabels } from "./labels";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronsUpDown, X } from "lucide-react";
+import { FieldLabelContext } from "./field";
 import { Input } from "./input";
 import { cn } from "./utils";
 
 export type SearchSelectOption = { value: string; label: string };
 
 type SearchSelectProps = {
+  /** Used for selection actions and as the visible label outside Field. */
   label: string;
   /** Keep the label for screen readers only, e.g. under a table column header. */
   hideLabel?: boolean;
@@ -16,6 +19,7 @@ type SearchSelectProps = {
   id?: string;
   className?: string;
   "aria-describedby"?: string;
+  "aria-invalid"?: React.AriaAttributes["aria-invalid"];
 } & (
   | {
       multiple?: false;
@@ -34,7 +38,9 @@ const searchText = (value: string) =>
 
 /** A keyboard-accessible, accent-insensitive picker, with optional multiple selection. */
 export function SearchSelect(props: SearchSelectProps) {
+  const labels = useLabels();
   const generatedId = useId();
+  const fieldLabel = useContext(FieldLabelContext);
   const id = props.id ?? generatedId;
   const listId = `${id}-options`;
   const input = useRef<HTMLInputElement>(null);
@@ -65,10 +71,10 @@ export function SearchSelect(props: SearchSelectProps) {
   useEffect(() => {
     input.current?.setCustomValidity(
       props.required && selected.length === 0
-        ? "Válassz egy elemet a listából."
+        ? labels.selectOption
         : "",
     );
-  }, [props.required, selected.length]);
+  }, [props.required, selected.length, labels.selectOption]);
 
   function choose(value: string) {
     if (props.disabled) return;
@@ -94,16 +100,18 @@ export function SearchSelect(props: SearchSelectProps) {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
     >
-      <label
-        htmlFor={id}
-        className={cn("text-sm font-semibold", props.hideLabel && "sr-only")}
-      >
-        {props.label}
-      </label>
+      {!fieldLabel && (
+        <label
+          htmlFor={id}
+          className={cn("text-sm font-semibold", props.hideLabel && "sr-only")}
+        >
+          {props.label}
+        </label>
+      )}
       {props.multiple && selected.length > 0 && (
         <ul
           className="flex flex-wrap gap-1.5"
-          aria-label={`${props.label}: kiválasztva`}
+          aria-label={`${props.label}: ${labels.selected}`}
         >
           {selected.map((value) => (
             <li
@@ -114,7 +122,7 @@ export function SearchSelect(props: SearchSelectProps) {
               <button
                 type="button"
                 disabled={props.disabled}
-                aria-label={`Távolítsd el: ${labelOf(value)}`}
+                aria-label={`${labels.removeItem}: ${labelOf(value)}`}
                 className="inline-flex size-8 shrink-0 items-center justify-center rounded-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                 onClick={() => {
                   if (props.multiple)
@@ -144,10 +152,11 @@ export function SearchSelect(props: SearchSelectProps) {
               : undefined
           }
           aria-describedby={props["aria-describedby"]}
+          aria-invalid={props["aria-invalid"]}
           autoComplete="off"
           disabled={props.disabled}
           required={props.required && selected.length === 0}
-          placeholder={props.placeholder ?? "Kezdj gépelni a kereséshez…"}
+          placeholder={props.placeholder ?? labels.typeToSearch}
           value={
             !props.multiple && !expanded && props.value !== null
               ? labelOf(props.value)
@@ -201,7 +210,7 @@ export function SearchSelect(props: SearchSelectProps) {
           <button
             type="button"
             disabled={props.disabled}
-            aria-label={`Töröld a választást: ${props.label}`}
+            aria-label={`${labels.clearSelection}: ${props.label}`}
             className="absolute top-1.5 right-1.5 inline-flex size-9 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => {
               if (!props.multiple) props.onValueChange(null);
@@ -223,7 +232,7 @@ export function SearchSelect(props: SearchSelectProps) {
           className="absolute inset-x-0 top-full z-40 mt-1 max-h-60 overflow-y-auto rounded-sm border bg-background p-1 shadow-card"
           role="listbox"
           id={listId}
-          aria-label={`${props.label}: találatok`}
+          aria-label={`${props.label}: ${labels.results}`}
           aria-multiselectable={props.multiple || undefined}
         >
           {matches.length ? (
@@ -255,7 +264,7 @@ export function SearchSelect(props: SearchSelectProps) {
             ))
           ) : (
             <p className="px-3 py-2.5 text-sm text-muted-foreground">
-              Nincs találat.
+              {labels.noResults}
             </p>
           )}
         </div>

@@ -187,7 +187,7 @@
   --link: var(--color-bps-red-700);
 
   --border: var(--color-bps-gray-50);
-  --input: var(--color-bps-gray-100);
+  --input: #808080;
   --ring: var(--color-bps-black);
 }
 
@@ -199,13 +199,7 @@
  */
 :root,
 [data-density='comfortable'] {
-  --card-radius: 14px;
-  --card-padding: 24px;
-  --stack-gap: 16px;
-  --page-title-size: 32px;
-  --page-title-weight: 800;
   --section-title-size: 18px;
-  --body-size: 16px;
   --button-h: 44px;
   --button-px: 20px;
   --button-font: 16px;
@@ -228,13 +222,7 @@
 }
 
 [data-density='compact'] {
-  --card-radius: 16px;
-  --card-padding: 16px;
-  --stack-gap: 12px;
-  --page-title-size: 24px;
-  --page-title-weight: 600;
   --section-title-size: 18px;
-  --body-size: 15px;
   --row-h: 44px;
   --screen-padding: 20px;
   --field-h: 44px;
@@ -271,13 +259,7 @@
  * egy komponens maga teszi ki a data-density='admin'-t keskeny képernyőn.
  */
 [data-density='admin'] {
-  --card-radius: 0px;
-  --card-padding: 0px;
-  --stack-gap: 16px;
-  --page-title-size: 20px;
-  --page-title-weight: 600;
   --section-title-size: 18px;
-  --body-size: 16px;
   --button-h: 44px;
   --row-h: 44px;
   --screen-padding: 16px;
@@ -289,7 +271,6 @@
 @media (min-width: 768px) {
   [data-density='admin'] {
     --section-title-size: 14px;
-    --body-size: 14px;
     --row-h: 36px;
     --field-h: 36px;
     --field-font: 14px;
@@ -297,7 +278,6 @@
     --button-h: 36px;
     --button-px: 14px;
     --button-font: 14px;
-    --page-title-size: 18px;
     /* Asztali munkamódban egy fokkal kisebb betűskála: több sor fér a képernyőre. */
     --text-xs: 11px;
     --text-xs--line-height: 14px;
@@ -339,5 +319,18 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23121212' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right calc(var(--spacing) * 3) center;
     background-repeat: no-repeat;
+  }
+}
+
+/* Keep the arrow visible on touch devices, including hybrid laptops. */
+.bps-branch-icon {
+  visibility: hidden;
+}
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  li:not(:hover) > .bps-tree-toggle:not(:focus-visible) {
+    opacity: 0;
+  }
+  li:not(:hover) > .bps-tree-toggle:not(:focus-visible) + a > .bps-branch-icon {
+    visibility: visible;
   }
 }

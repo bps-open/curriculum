@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import { useEffect, useId, useRef, useState } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import type { StarterKitOptions } from "@tiptap/starter-kit";
@@ -51,6 +52,7 @@ function LinkPanel({
   disabled: boolean;
   close: () => void;
 }) {
+  const labels = useLabels();
   const id = useId();
   const [href, setHref] = useState<string>(
     editor.getAttributes("link").href ?? "",
@@ -88,7 +90,7 @@ function LinkPanel({
       }}
     >
       <label htmlFor={`${id}-href`} className="text-sm font-semibold">
-        Hivatkozás címe
+        {labels.linkUrl}
       </label>
       <Input
         ref={input}
@@ -110,7 +112,7 @@ function LinkPanel({
       />
       {error && (
         <p id={`${id}-link-error`} className="text-sm text-destructive">
-          Érvényes webcímet vagy e-mail-hivatkozást adj meg.
+          {labels.invalidLink}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -121,7 +123,7 @@ function LinkPanel({
           disabled={disabled}
           onClick={apply}
         >
-          Állítsd be a hivatkozást
+          {labels.setLink}
         </Button>
         {active && (
           <Button
@@ -134,11 +136,11 @@ function LinkPanel({
               close();
             }}
           >
-            Távolítsd el a hivatkozást
+            {labels.removeLink}
           </Button>
         )}
         <Button type="button" variant="ghost" size="sm" onClick={close}>
-          Mégse
+          {labels.cancel}
         </Button>
       </div>
     </div>
@@ -159,6 +161,7 @@ export function RichTextToolbar({
   linkOpen: boolean;
   setLinkOpen: (open: boolean) => void;
 }) {
+  const labels = useLabels();
   const state = useEditorState({
     editor,
     selector: ({ editor: current }) =>
@@ -184,54 +187,54 @@ export function RichTextToolbar({
 
   const tools = [
     {
-      label: "Félkövér",
+      label: labels.bold,
       icon: Bold,
       active: state?.bold,
       run: () => editor?.chain().focus().toggleBold().run(),
     },
     {
-      label: "Dőlt",
+      label: labels.italic,
       icon: Italic,
       active: state?.italic,
       run: () => editor?.chain().focus().toggleItalic().run(),
     },
     {
-      label: "Aláhúzott",
+      label: labels.underline,
       icon: Underline,
       active: state?.underline,
       run: () => editor?.chain().focus().toggleUnderline().run(),
     },
     {
-      label: "Felsorolás",
+      label: labels.bulletList,
       icon: List,
       active: state?.bulletList,
       run: () => editor?.chain().focus().toggleBulletList().run(),
     },
     {
-      label: "Számozott lista",
+      label: labels.numberList,
       icon: ListOrdered,
       active: state?.orderedList,
       run: () => editor?.chain().focus().toggleOrderedList().run(),
     },
     {
-      label: "Idézet",
+      label: labels.quote,
       icon: Quote,
       active: state?.blockquote,
       run: () => editor?.chain().focus().toggleBlockquote().run(),
     },
   ].filter(
-    (tool) => tool.label !== "Aláhúzott" || editor?.schema.marks.underline,
+    (tool) => tool.icon !== Underline || editor?.schema.marks.underline,
   );
 
   return (
     <>
       <div
         role="toolbar"
-        aria-label={`${label}: formázás`}
+        aria-label={`${label}: ${labels.formatting}`}
         className="flex flex-wrap items-center gap-1 border-b p-1.5"
       >
         <Select
-          aria-label={`${label}: bekezdés formátuma`}
+          aria-label={`${label}: ${labels.paragraphFormat}`}
           disabled={disabled || !editor}
           className="h-9 w-auto max-w-full border-transparent bg-transparent pr-9 pl-2 text-sm hover:bg-muted focus-visible:bg-muted focus-visible:ring-0"
           value={state?.heading ?? "p"}
@@ -246,9 +249,9 @@ export function RichTextToolbar({
                 .run();
           }}
         >
-          <option value="p">Bekezdés</option>
-          <option value="2">Címsor</option>
-          <option value="3">Alcím</option>
+          <option value="p">{labels.paragraph}</option>
+          <option value="2">{labels.heading}</option>
+          <option value="3">{labels.subheading}</option>
         </Select>
         {tools.map((tool) => (
           <Button
@@ -272,8 +275,8 @@ export function RichTextToolbar({
           variant="ghost"
           size="icon"
           className="size-9 rounded-sm"
-          aria-label="Hivatkozás"
-          title="Hivatkozás"
+          aria-label={labels.link}
+          title={labels.link}
           aria-pressed={Boolean(state?.link)}
           disabled={disabled || !editor}
           onMouseDown={(event) => event.preventDefault()}
@@ -286,8 +289,8 @@ export function RichTextToolbar({
           variant="ghost"
           size="icon"
           className="size-9 rounded-sm"
-          aria-label="Vond vissza"
-          title="Vond vissza"
+          aria-label={labels.undo}
+          title={labels.undo}
           disabled={disabled || !state?.undo}
           onClick={() => editor?.chain().focus().undo().run()}
         >
@@ -298,8 +301,8 @@ export function RichTextToolbar({
           variant="ghost"
           size="icon"
           className="size-9 rounded-sm"
-          aria-label="Állítsd vissza"
-          title="Állítsd vissza"
+          aria-label={labels.redo}
+          title={labels.redo}
           disabled={disabled || !state?.redo}
           onClick={() => editor?.chain().focus().redo().run()}
         >

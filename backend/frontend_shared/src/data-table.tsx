@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import { useCallback, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "./button";
@@ -258,10 +259,11 @@ export function DensityToggle({
   onDensityChange: (density: TableDensity) => void;
   className?: string;
 }) {
+  const labels = useLabels();
   return (
     <span className={cn("hidden md:inline-flex", className)}>
       <Switch
-        label="Tömör"
+        label={labels.compact}
         checked={density === "compact"}
         onCheckedChange={(checked) =>
           onDensityChange(checked ? "compact" : "default")
@@ -292,11 +294,12 @@ export function Pagination({
   pageSizes?: number[];
   className?: string;
 }) {
+  const labels = useLabels();
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
   return (
     <nav
-      aria-label="Lapozás"
+      aria-label={labels.pagination}
       className={cn(
         "flex flex-wrap items-center justify-end gap-3 text-sm",
         className,
@@ -304,7 +307,7 @@ export function Pagination({
     >
       {onPageSizeChange && (
         <label className="hidden items-center gap-2 text-muted-foreground sm:flex">
-          Soronként
+          {labels.perPage}
           <select
             className="bps-select h-9 rounded-sm border border-input bg-background pr-9 pl-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             value={pageSize}
@@ -326,7 +329,7 @@ export function Pagination({
           type="button"
           variant="outline"
           size="icon-xs"
-          aria-label="Előző oldal"
+          aria-label={labels.previousPage}
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
@@ -336,7 +339,7 @@ export function Pagination({
           type="button"
           variant="outline"
           size="icon-xs"
-          aria-label="Következő oldal"
+          aria-label={labels.nextPage}
           disabled={last >= total}
           onClick={() => onPageChange(page + 1)}
         >

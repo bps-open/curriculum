@@ -1,3 +1,5 @@
+import { InsideMain } from "./main-landmark";
+import { useLabels } from "./labels";
 import type { ComponentProps, ReactNode } from "react";
 import { DensityContext, useScreenDensity } from "./density";
 import { X } from "lucide-react";
@@ -116,7 +118,7 @@ export function AppFrame({
               tabIndex={0}
               className={cn("bps-workspace-content", contentClassName)}
             >
-              {content}
+              <InsideMain.Provider value={true}>{content}</InsideMain.Provider>
             </main>
             {inspector}
           </div>
@@ -160,7 +162,7 @@ export function AppFrame({
 export function InspectorPanel({
   title,
   onClose,
-  closeLabel = "Panel összecsukása",
+  closeLabel,
   className,
   children,
   ...props
@@ -169,6 +171,7 @@ export function InspectorPanel({
   onClose: () => void;
   closeLabel?: string;
 }) {
+  const labels = useLabels();
   return (
     <aside className={cn("bps-inspector", className)} {...props}>
       <div className="bps-inspector-title">
@@ -176,7 +179,7 @@ export function InspectorPanel({
         <Button
           variant="ghost"
           size="icon"
-          aria-label={closeLabel}
+          aria-label={closeLabel ?? labels.collapsePanel}
           onClick={onClose}
         >
           <X aria-hidden size={18} />

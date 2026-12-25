@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Popover,
@@ -10,10 +10,10 @@ import {
   CollapsibleContent,
   CommandSearch,
   Button,
+  Page,
   PageHeader,
   Card,
   CardHeader,
-  CardTitle,
   CardContent,
   CardDescription,
   Badge,
@@ -21,6 +21,12 @@ import {
   AlertTitle,
   AlertDescription,
   Field,
+  LabelsProvider,
+  Slider,
+  DateTimeField,
+  Skeleton,
+  useLabels,
+  type UILanguage,
   FieldMessage,
   Input,
   Textarea,
@@ -101,6 +107,9 @@ function Gallery() {
       <Button variant="outline" asChild>
         <a href="?layout=form">Admin űrlapoldal kipróbálása</a>
       </Button>
+      <Button variant="outline" asChild>
+        <a href="?layout=labels">Kétnyelvű űrlap kipróbálása</a>
+      </Button>
       <section className="flex flex-wrap gap-4" aria-label="Lenyíló felületek">
         <Popover>
           <PopoverTrigger asChild>
@@ -139,9 +148,24 @@ function Gallery() {
           </form>
         )}
       </CommandSearch>
+      <section aria-labelledby="contrast-heading" className="grid gap-4">
+        <h2 id="contrast-heading" className="text-lg font-semibold">Mezők és fókuszjelzés</h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          {(["bg-background", "bg-muted"] as const).map((surface, index) => (
+            <div key={surface} className={`grid gap-4 rounded-lg p-4 ${surface}`} data-contrast={surface}>
+              <Field label={index ? "Szürke háttér" : "Fehér háttér"} help="A Tab billentyűvel lépj a mezőre.">
+                <Input defaultValue="Test" />
+              </Field>
+              <Field label={index ? "Cím szürke háttéren" : "Cím fehér háttéren"} error="Adj meg egy címet.">
+                <Input />
+              </Field>
+            </div>
+          ))}
+        </div>
+      </section>
       <Card>
         <CardHeader>
-          <CardTitle>Gombok és visszajelzések</CardTitle>
+          <h2 className="text-lg font-semibold">Gombok és visszajelzések</h2>
           <CardDescription>
             Azonos méretek, fókusz, állapotok és szemantikus színek.
           </CardDescription>
@@ -173,18 +197,20 @@ function Gallery() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Kereshető választók és formázott szöveg</CardTitle>
+          <h2 className="text-lg font-semibold">Kereshető választók és formázott szöveg</h2>
         </CardHeader>
         <CardContent>
-          <SearchSelect
-            label="Kereshető mikroiskola"
-            options={[
-              { value: "1", label: "Test Kassák alsó" },
-              { value: "2", label: "Test Őrmező" },
-            ]}
-            value={school}
-            onValueChange={setSchool}
-          />
+          <Field label="Kereshető mikroiskola" help="A nyilakkal választhatsz.">
+            <SearchSelect
+              label="Kereshető mikroiskola"
+              options={[
+                { value: "1", label: "Test Kassák alsó" },
+                { value: "2", label: "Test Őrmező" },
+              ]}
+              value={school}
+              onValueChange={setSchool}
+            />
+          </Field>
           <SearchSelect
             label="Kijelölt kezelők"
             multiple
@@ -211,7 +237,7 @@ function Gallery() {
       <MarkdownGallery />
       <Card>
         <CardHeader>
-          <CardTitle>Képfókusz és kivágások</CardTitle>
+          <h2 className="text-lg font-semibold">Képfókusz és kivágások</h2>
         </CardHeader>
         <CardContent>
           <ImageFocusPicker
@@ -230,7 +256,7 @@ function Gallery() {
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Űrlapvezérlők</CardTitle>
+            <h2 className="text-lg font-semibold">Űrlapvezérlők</h2>
           </CardHeader>
           <CardContent>
             <Field>
@@ -267,7 +293,7 @@ function Gallery() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Nézetek és párbeszédablak</CardTitle>
+            <h2 className="text-lg font-semibold">Nézetek és párbeszédablak</h2>
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="goals">
@@ -321,7 +347,7 @@ function Gallery() {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Adattáblázat</CardTitle>
+          <h2 className="text-lg font-semibold">Adattáblázat</h2>
           <CardDescription>
             A rendezés, szűrés és számítás az alkalmazás feladata; a megjelenés
             és a táblázat szemantikája közös.
@@ -426,12 +452,16 @@ function WorkspaceGallery() {
       <div className="sticky top-0 border bg-background p-4">
         <Button>Próbamentés</Button>
       </div>
-      <h1>Önállóan görgethető munkaterület</h1>
-      {Array.from({ length: 60 }, (_, i) => (
-        <p className="py-8" key={i}>
-          Tartalmi sor {i + 1}
-        </p>
-      ))}
+      <Page type="detail">
+        <Page.Header title="Önállóan görgethető munkaterület" />
+        <Page.Body>
+          {Array.from({ length: 60 }, (_, i) => (
+            <p className="py-8" key={i}>
+              Tartalmi sor {i + 1}
+            </p>
+          ))}
+        </Page.Body>
+      </Page>
     </AppFrame>
   );
 }
@@ -633,17 +663,106 @@ function AdminGallery() {
   );
 }
 
+function LanguageForm({ toggle }: { toggle: () => void }) {
+  const labels = useLabels();
+  const en = labels.language === "en";
+  const [school, setSchool] = useState<string | null>(null);
+  const [date, setDate] = useState("2026-11-19");
+  const [start, setStart] = useState("2026-11-19T18:00");
+  const [saved, setSaved] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const name = en ? "School" : "Iskola";
+  return (
+    <Page type="editor" className="mx-auto max-w-xl p-5">
+      <Page.Header title={en ? "Event settings" : "Esemény beállításai"} />
+      <Page.Body>
+        <Button type="button" variant="outline" lang={en ? "hu" : "en"} onClick={toggle}>
+          {en ? "Magyar" : "English"}
+        </Button>
+        <NavigationTree
+          nodes={[
+            {
+              id: "events",
+              label: en ? "Events" : "Események",
+              href: "#events",
+              children: [{ id: "forum", label: en ? "Forum" : "Fórum", href: "#forum" }],
+            },
+          ]}
+        />
+        <form
+          className="grid gap-5"
+          onChange={() => setSaved(false)}
+          onInvalid={() => setSubmitted(true)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSaved(true);
+          }}
+        >
+          <Field
+            label={name}
+            help={en ? "Select a school." : "Válassz iskolát."}
+            error={
+              school || !submitted ? undefined : en ? "School is required." : "Az iskola kötelező."
+            }
+          >
+            <SearchSelect
+              label={name}
+              required
+              options={[{ value: "1", label: "Test Campus" }]}
+              value={school}
+              onValueChange={(value) => {
+                setSchool(value);
+                setSaved(false);
+              }}
+            />
+          </Field>
+          <Field label={en ? "Date" : "Dátum"} optional>
+            <DateTimeField name="date" value={date} onChange={setDate} withTime={false} />
+          </Field>
+          <Field label={en ? "Start" : "Kezdés"}>
+            <DateTimeField name="start" value={start} onChange={setStart} required />
+          </Field>
+          <Field
+            label={en ? "Capacity" : "Létszám"}
+            help={en ? "Use the arrow keys." : "Használd a nyilakat."}
+          >
+            <Slider defaultValue={[10]} />
+          </Field>
+          <Button type="submit">{labels.save}</Button>
+          {saved && <p role="status">{labels.saved}</p>}
+        </form>
+        <Skeleton className="h-4 w-1/2" />
+        <Progress aria-label={en ? "Progress" : "Haladás"} value={40} />
+      </Page.Body>
+    </Page>
+  );
+}
+
 const layout = new URLSearchParams(location.search).get("layout");
-createRoot(document.getElementById("root")!).render(
-  layout === "workspace" ? (
-    <WorkspaceGallery />
-  ) : layout === "form" ? (
-    <FormGallery />
-  ) : layout === "admin" ? (
-    <ToastProvider>
-      <AdminGallery />
-    </ToastProvider>
-  ) : (
-    <Gallery />
-  ),
-);
+function Examples() {
+  const [language, setLanguage] = useState<UILanguage>(
+    new URLSearchParams(location.search).get("lang") === "en" ? "en" : "hu",
+  );
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+  return (
+    <LabelsProvider language={language}>
+      {layout === "labels" ? (
+        <LanguageForm toggle={() => setLanguage(language === "en" ? "hu" : "en")} />
+      ) : layout === "workspace" ? (
+        <WorkspaceGallery />
+      ) : layout === "form" ? (
+        <FormGallery />
+      ) : layout === "admin" ? (
+        <ToastProvider>
+          <AdminGallery />
+        </ToastProvider>
+      ) : (
+        <Gallery />
+      )}
+    </LabelsProvider>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(<Examples />);

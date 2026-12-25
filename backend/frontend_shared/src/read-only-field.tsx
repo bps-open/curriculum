@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import { useId, type ReactNode } from "react";
 import { Copy } from "lucide-react";
 import { Button } from "./button";
@@ -24,6 +25,7 @@ export function ReadOnlyField({
   onCopy?: () => void;
   className?: string;
 }) {
+  const labels = useLabels();
   const id = useId();
   return (
     <div
@@ -41,7 +43,7 @@ export function ReadOnlyField({
             type="button"
             variant="ghost"
             className="-my-1 size-7 p-0"
-            aria-label="Másolás"
+            aria-label={labels.copy}
             onClick={onCopy}
           >
             <Copy aria-hidden />

@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import { useId, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { Field, FieldMessage } from "./field";
 import { Input } from "./input";
@@ -28,6 +29,7 @@ export function ImageFocusPicker({
   previews = [],
   disabled = false,
 }: Props) {
+  const labels = useLabels();
   const helpId = useId();
   const pointer = useRef<number | null>(null);
   const x = percent(value.x);
@@ -67,11 +69,9 @@ export function ImageFocusPicker({
 
   return (
     <fieldset disabled={disabled} className="grid min-w-0 gap-3 border-0 p-0">
-      <legend className="mb-2 text-sm font-semibold">{label} fókusza</legend>
+      <legend className="mb-2 text-sm font-semibold">{label} {labels.focus}</legend>
       <FieldMessage id={helpId}>
-        Kattints a kép fontos részére, vagy húzd oda a jelölőt. Billentyűzettel
-        a nyilakkal állíthatod, Shift mellett nagyobb lépéssel. A Home középre
-        állít.
+        {labels.focusHelp}
       </FieldMessage>
       <div className="p-3">
         <div className="relative mx-auto w-fit max-w-full">
@@ -83,7 +83,7 @@ export function ImageFocusPicker({
           />
           <button
             type="button"
-            aria-label={`${label}: fókuszpont beállítása`}
+            aria-label={`${label}: ${labels.setFocus}`}
             aria-describedby={helpId}
             disabled={disabled}
             className="absolute inset-0 touch-none cursor-crosshair rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:cursor-default"
@@ -120,7 +120,7 @@ export function ImageFocusPicker({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field>
-          Vízszintes fókusz (%)
+          {labels.horizontalFocus}
           <Input
             type="number"
             min={0}
@@ -134,7 +134,7 @@ export function ImageFocusPicker({
           />
         </Field>
         <Field>
-          Függőleges fókusz (%)
+          {labels.verticalFocus}
           <Input
             type="number"
             min={0}

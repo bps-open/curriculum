@@ -1,6 +1,6 @@
 // Real browser behavior and layout against the built gallery; no HTTP server.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
-const { readFile, mkdir } = require("node:fs/promises");
+const { readFile, mkdir, writeFile } = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 (async () => {
@@ -18,9 +18,7 @@ const assert = require("node:assert/strict");
     await page.route("http://ui.test/**", async (route) => {
       const url = new URL(route.request().url());
       const relative =
-        url.pathname === "/"
-          ? "index.html"
-          : decodeURIComponent(url.pathname.slice(1));
+        url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname.slice(1));
       const file = path.resolve(root, relative);
       assert.ok(file.startsWith(root + path.sep));
       const contentType = file.endsWith(".js")
@@ -36,6 +34,96 @@ const assert = require("node:assert/strict");
         body: await readFile(file),
       });
     });
+    async function audit() {
+      await page.locator("main").first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      if (!(await page.evaluate(() => Boolean(window.axe)))) {
+        await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+      }
+      const violations = await page.evaluate(async () => {
+        const result = await window.axe.run();
+        return result.violations.flatMap(({ id, nodes }) =>
+          nodes.map(({ impact, target, failureSummary }) => ({
+            id,
+            impact,
+            target,
+            failureSummary,
+          })),
+        );
+      });
+      return violations.map((item) => ({ page: page.url(), ...item }));
+    }
+    const serious = ({ impact }) => impact === "serious" || impact === "critical";
+    const findings = [];
+    await page.goto("http://ui.test/gallery.html");
+    await page.locator("main").waitFor();
+    await checkControlContrast(page);
+    const pages = await page
+      .locator('a[href^="?layout="]')
+      .evaluateAll((links) => links.map((link) => link.href));
+    assert.deepEqual(pages.map((url) => new URL(url).searchParams.get("layout")).sort(), [
+      "admin",
+      "form",
+      "labels",
+      "workspace",
+    ]);
+    for (const url of [page.url(), ...pages]) {
+      for (const language of ["hu", "en"]) {
+        const target = new URL(url);
+        target.searchParams.set("lang", language);
+        await page.goto(target.href);
+        await page.locator("main").waitFor();
+        assert.equal(await page.getByRole("main").count(), 1);
+        if (["labels", "workspace"].includes(target.searchParams.get("layout"))) {
+          await page.locator("main [data-page-type], main[data-page-type]").waitFor();
+          assert.equal(await page.locator("main h1").count(), 1);
+          if (target.searchParams.get("layout") === "labels") {
+            await page.locator("main").getByRole("slider").waitFor();
+          } else {
+            await page.locator("main").getByText("Tartalmi sor 60", { exact: true }).waitFor();
+          }
+        }
+        await page.locator(`html[lang="${language}"]`).waitFor({ state: "attached" });
+        findings.push(...(await audit()));
+        if (target.searchParams.get("layout") === "labels") {
+          const calendar = language === "hu" ? "Naptár megnyitása" : "Open calendar";
+          await page.getByRole("button", { name: calendar }).last().click();
+          await page.getByRole("dialog").waitFor();
+          findings.push(...(await audit()));
+        }
+      }
+    }
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("http://ui.test/index.html?example=today");
+    const state = page.getByRole("combobox", { name: "Állapot", exact: true });
+    const next = page.getByRole("button", { name: "Következő állapot" });
+    for (const [index, label] of ["Teendő", "Piszkozat", "Beadva", "Javítandó", "Kész"].entries()) {
+      if (index) await next.click();
+      await page.locator("main").getByText(label, { exact: true }).waitFor();
+      assert.equal(await state.inputValue(), label);
+      assert.equal(await page.getByRole("progressbar").getAttribute("aria-valuenow"), index === 4 ? "2" : "1");
+      findings.push(...(await audit()));
+    }
+    await page.getByRole("button", { name: "Előző állapot" }).click();
+    await page.getByRole("button", { name: "Javítom" }).press("Enter");
+    await page.getByRole("dialog").getByText("A beadásod").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await state.selectOption({ label: "Hiba" });
+    await page.getByRole("button", { name: "Újrapróbálom" }).click();
+    assert.equal(await state.inputValue(), "Teendő");
+    await state.selectOption({ label: "Hosszú cím" });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize({ width: 1440, height: 1100 });
+
+    await writeFile(path.join(artifacts, "axe.json"), JSON.stringify(findings, null, 2));
+    const blocking = findings.filter(serious);
+    assert.deepEqual(blocking, [], "Serious accessibility issues: " + JSON.stringify(blocking));
+
+    // Prove that an unnamed button really fails the same gate used for the gallery.
+    await page.setContent('<main><button id="unnamed"></button></main>');
+    assert.ok((await audit()).some((item) => serious(item) && item.id === "button-name"));
+
     await page.goto("http://ui.test/gallery.html");
     await page
       .getByRole("heading", { name: "BPS UI komponenskönyvtár" })
@@ -274,6 +362,7 @@ const assert = require("node:assert/strict");
       fullPage: true,
     });
     await page.setViewportSize({ width: 1440, height: 900 });
+    await checkLabels(page, artifacts);
     await page.goto("http://ui.test/gallery.html?layout=workspace");
     const main = page.getByRole("main");
     const rail = page.getByRole("complementary", { name: "Alkalmazások" });
@@ -529,7 +618,7 @@ const assert = require("node:assert/strict");
     await page.screenshot({ path: path.join(artifacts, "site-component.png") });
     assert.deepEqual(errors, []);
     console.log(
-      "PASS shared UI browser: component site, actions, dialog focus/Escape, tabs, desktop and mobile layout, admin density, action dialog and admin form page.",
+      "PASS shared UI browser: component site, axe, bilingual forms, navigation, reduced motion, actions, dialog focus/Escape, tabs, desktop and mobile layout, admin density, action dialog and admin form page.",
     );
   } finally {
     await browser.close();
@@ -538,3 +627,144 @@ const assert = require("node:assert/strict");
   console.error(error);
   process.exitCode = 1;
 });
+
+async function checkLabels(page, artifacts) {
+  await page.goto("http://ui.test/gallery.html?layout=labels");
+  await page.setViewportSize({ width: 360, height: 800 });
+  const toggle = page.getByRole("button", { name: /: Események$/ });
+  const rect = await toggle.boundingBox();
+  assert.ok(rect.width >= 24 && rect.height >= 24);
+  assert.equal(await toggle.evaluate((el) => getComputedStyle(el).opacity), "1");
+  await toggle.tap();
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+  assert.ok(await page.getByRole("link", { name: "Fórum" }).isHidden());
+  await toggle.tap();
+  assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+  await toggle.tap();
+  await page.getByRole("button", { name: "English" }).focus();
+  await page.keyboard.press("Tab");
+  assert.ok(await toggle.evaluate((el) => el === document.activeElement));
+  await page.keyboard.press("Enter");
+  assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+  assert.equal(await page.locator("li:has(> a[href='#forum']) button").count(), 0);
+  await page.getByRole("button", { name: "English" }).click();
+  assert.equal(await page.locator("input[type=date]").getAttribute("lang"), "en");
+  await page.getByRole("button", { name: "Magyar" }).click();
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByRole("button", { name: "Naptár megnyitása" }).first().waitFor();
+  const date = page.locator('input[name="date"]');
+  await date.fill("2026. 13. 40.");
+  await date.press("Enter");
+  await page.getByRole("alert").waitFor();
+  await page.getByRole("button", { name: "English" }).click();
+  assert.equal(await date.inputValue(), "2026. 13. 40.");
+  assert.equal(await page.getByRole("alert").textContent(), "Enter a valid date.");
+  const select = page.getByRole("combobox");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  assert.equal(await select.getAttribute("aria-invalid"), "true");
+  await page.getByText("School is required.").waitFor();
+  await select.fill("No match");
+  await page.getByText("No results.", { exact: true }).waitFor();
+  assert.equal(await page.getByRole("combobox", { name: "School" }).count(), 1);
+  await select.fill("Campus");
+  await select.press("Enter");
+  await select.press("Escape");
+  assert.equal(await select.getAttribute("aria-invalid"), null);
+  await page.getByText("Select a school.").waitFor();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  assert.equal(await page.getByRole("status").count(), 0);
+  await date.fill("2026-11-25");
+  await date.press("Tab");
+  const start = page.locator('input[name="start"]');
+  assert.equal(await start.getAttribute("placeholder"), "YYYY-MM-DD HH:MM");
+  await start.fill("2026-12-12 10:00");
+  await start.press("Tab");
+  await page.getByRole("button", { name: "Open calendar" }).last().click();
+  await page.getByRole("button", { name: "December 13, 2026" }).click();
+  await page.keyboard.press("Escape");
+  assert.equal(await start.inputValue(), "2026-12-13 10:00");
+  const thumb = page.getByRole("slider");
+  assert.equal(await page.getByRole("slider", { name: "Capacity" }).count(), 1);
+  await thumb.press("ArrowRight");
+  assert.equal(await thumb.getAttribute("aria-valuenow"), "11");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByText("All changes saved.").waitFor();
+  await page.getByRole("button", { name: "Magyar" }).click();
+  assert.equal(await date.inputValue(), "2026. 11. 25.");
+  assert.equal(await start.inputValue(), "2026. 12. 13. 10:00");
+  assert.equal(await select.inputValue(), "Test Campus");
+  await page.screenshot({ path: path.join(artifacts, "labels-hu.png"), fullPage: true });
+  await date.fill("2026. 11.");
+  await page.getByRole("button", { name: "English" }).click();
+  assert.equal(await date.inputValue(), "2026. 11.");
+  await page.getByRole("button", { name: "Magyar" }).click();
+  assert.equal(await date.inputValue(), "2026. 11.");
+  await date.fill("2026. 13. 40.");
+  await date.press("Tab");
+  await page.getByRole("button", { name: "Naptár megnyitása" }).first().click();
+  await page.getByRole("button", { name: "2026. november 26." }).click();
+  assert.equal(await date.inputValue(), "2026. 11. 26.");
+  assert.ok(await date.evaluate((el) => el.validity.valid));
+  await page.getByRole("button", { name: "English" }).click();
+  assert.equal(await date.inputValue(), "2026-11-26");
+  await page.evaluate(() => {
+    document.documentElement.style.zoom = "2";
+  });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.evaluate(() => {
+    document.documentElement.style.zoom = "";
+  });
+  await page.screenshot({ path: path.join(artifacts, "labels-en.png"), fullPage: true });
+  await page.setViewportSize({ width: 768, height: 1024 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: path.join(artifacts, "labels-mobile.png"), fullPage: true });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const pulse = page.locator(".animate-pulse");
+  const progress = page.getByRole("progressbar");
+  assert.equal(await progress.getAttribute("aria-valuenow"), "40");
+  const bar = progress.locator("div");
+  assert.equal(await pulse.evaluate((el) => getComputedStyle(el).animationName), "none");
+  assert.equal(await bar.evaluate((el) => getComputedStyle(el).transitionProperty), "none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  assert.equal(await pulse.evaluate((el) => getComputedStyle(el).animationName), "pulse");
+  assert.notEqual(await bar.evaluate((el) => getComputedStyle(el).transitionProperty), "none");
+  await page.setViewportSize({ width: 1440, height: 900 });
+}
+
+async function checkControlContrast(page) {
+  const luminance = (rgb) => {
+    const [r, g, b] = rgb.match(/\d+/g).map((value) => {
+      const channel = Number(value) / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const surfaces = page.locator("[data-contrast]");
+  assert.equal(await surfaces.count(), 2);
+  for (const surface of await surfaces.all()) {
+    const input = surface.locator("input").first();
+    const colors = await input.evaluate((el) => ({
+      edge: getComputedStyle(el).borderTopColor,
+      background: getComputedStyle(el.closest("[data-contrast]")).backgroundColor,
+    }));
+    assert.equal(colors.edge, "rgb(128, 128, 128)");
+    assert.ok((luminance(colors.background) + 0.05) / (luminance(colors.edge) + 0.05) >= 3);
+    await input.focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    assert.ok(
+      await input.evaluate(
+        (el) => el.matches(":focus-visible") && getComputedStyle(el).boxShadow !== "none",
+      ),
+    );
+    assert.notEqual(
+      await surface
+        .locator("input[aria-invalid=true]")
+        .evaluate((el) => getComputedStyle(el).borderTopColor),
+      colors.edge,
+    );
+  }
+}

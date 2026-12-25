@@ -1,5 +1,6 @@
 import * as React from "react";
 import * as SliderPrimitive from "@radix-ui/react-slider";
+import { FieldLabelContext } from "./field";
 import { cn } from "./utils";
 
 /**
@@ -11,11 +12,17 @@ import { cn } from "./utils";
 export function Slider({
   className,
   "aria-label": ariaLabel,
+  "aria-labelledby": labelledBy,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
+  id,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root>) {
+  const fieldLabel = React.useContext(FieldLabelContext);
   const values = props.value ?? props.defaultValue ?? [0];
   return (
     <SliderPrimitive.Root
+      id={id}
       className={cn(
         "relative flex h-11 w-full touch-none items-center select-none data-[disabled]:opacity-50 md:h-5",
         className,
@@ -29,6 +36,9 @@ export function Slider({
         <SliderPrimitive.Thumb
           key={index}
           aria-label={ariaLabel}
+          aria-labelledby={labelledBy ?? (ariaLabel ? undefined : fieldLabel)}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
           className="block size-5 rounded-full border-2 border-foreground bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
         />
       ))}

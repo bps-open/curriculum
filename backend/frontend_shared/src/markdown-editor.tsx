@@ -1,3 +1,4 @@
+import { useLabels } from "./labels";
 import { lazy, Suspense } from "react";
 import type { LucideIcon } from "lucide-react";
 
@@ -28,9 +29,10 @@ export type MarkdownEditorProps = {
 const Content = lazy(() => import("./markdown-editor-content"));
 
 export function MarkdownEditor(props: MarkdownEditorProps) {
+  const labels = useLabels();
   return (
     <Suspense
-      fallback={<p role="status">{props.label}: szerkesztő betöltése…</p>}
+      fallback={<p role="status">{props.label}: {labels.editorLoading}</p>}
     >
       <Content {...props} />
     </Suspense>
