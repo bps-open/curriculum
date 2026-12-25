@@ -108,6 +108,22 @@ it("translates the open filter dialog and preserves consumer text and focus", as
 });
 
 describe("admin components", () => {
+  it("switches the selected files, size, removal and history links to English", () => {
+    const file = new File([new Uint8Array(1572864)], "test.pdf");
+    render(
+      <LabelsProvider language="en">
+        <FileListField label="Documents" files={[file]} onChange={() => {}} />
+        <HistoryList entries={[{
+          id: 1, title: "Submitted", meta: "Today",
+          attachments: [{ id: 1, name: file.name, href: "/test.pdf" }],
+        }]} />
+      </LabelsProvider>,
+    );
+    expect(screen.getByRole("list", { name: "Selected files" })).toHaveTextContent("1.5 MB");
+    expect(screen.getByRole("button", { name: "Remove test.pdf" })).toBeEnabled();
+    expect(screen.getByRole("list", { name: "Attachments" })).toContainElement(screen.getByRole("link", { name: file.name }));
+  });
+
   it("sorts by server-sortable columns and remembers the compact density", async () => {
     const user = userEvent.setup();
     const onSort = vi.fn();

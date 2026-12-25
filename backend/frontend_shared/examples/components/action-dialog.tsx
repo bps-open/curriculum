@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { ActionDialog, Button, ReasonField } from "../../src";
+import { useLabels, ActionDialog, Button, ReasonField } from "../../src";
 
 export default function ActionDialogExample() {
+  const en = useLabels().language === "en";
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const change = (next: boolean) => {
@@ -11,14 +12,14 @@ export default function ActionDialogExample() {
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
-        Modul törlése…
+        {en ? "Delete module…" : "Modul törlése…"}
       </Button>
       <ActionDialog
         open={open}
         onOpenChange={change}
-        title="Törlöd a modult?"
-        description="A foglalkozásai is törlődnek."
-        confirmLabel="Törlés"
+        title={en ? "Delete this module?" : "Törlöd a modult?"}
+        description={en ? "Its sessions will also be deleted." : "A foglalkozásai is törlődnek."}
+        confirmLabel={en ? "Delete" : "Törlés"}
         variant="destructive"
         confirmDisabled={!reason.trim()}
         dirty={reason !== ""}

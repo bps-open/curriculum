@@ -1,27 +1,28 @@
 import { Plus } from "lucide-react";
-import { Button } from "../../src";
+import { useLabels, Button } from "../../src";
 
 export default function ButtonExample() {
+  const en = useLabels().language === "en";
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Button>Mentés</Button>
-        <Button variant="secondary">Másodlagos</Button>
-        <Button variant="outline">Részletek</Button>
-        <Button variant="ghost">Mégse</Button>
-        <Button variant="destructive">Törlés</Button>
+        <Button>{en ? "Save" : "Mentés"}</Button>
+        <Button variant="secondary">{en ? "Secondary" : "Másodlagos"}</Button>
+        <Button variant="outline">{en ? "Details" : "Részletek"}</Button>
+        <Button variant="ghost">{en ? "Cancel" : "Mégse"}</Button>
+        <Button variant="destructive">{en ? "Delete" : "Törlés"}</Button>
         <Button variant="link">Link</Button>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button size="xs">Kicsi</Button>
-        <Button>Alap</Button>
-        <Button size="lg">Nagy</Button>
-        <Button size="icon" aria-label="Új elem">
+        <Button size="xs">{en ? "Small" : "Kicsi"}</Button>
+        <Button>{en ? "Default" : "Alap"}</Button>
+        <Button size="lg">{en ? "Large" : "Nagy"}</Button>
+        <Button size="icon" aria-label={en ? "New item" : "Új elem"}>
           <Plus aria-hidden />
         </Button>
-        <Button disabled>Tiltott</Button>
+        <Button disabled>{en ? "Disabled" : "Tiltott"}</Button>
         <Button variant="outline" asChild>
-          <a href="#/button">Linkként</a>
+          <a href="#/button">{en ? "As a link" : "Linkként"}</a>
         </Button>
       </div>
     </div>

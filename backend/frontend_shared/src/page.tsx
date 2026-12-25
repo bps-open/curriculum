@@ -1,6 +1,6 @@
-import { InsideMain } from "./main-landmark";
+import { InsideMain, TabTitleSuffix } from "./main-landmark";
 import { useLabels } from "./labels";
-import { Children, isValidElement, useContext, useEffect, type ReactNode } from "react";
+import { Children, createContext, isValidElement, useContext, useEffect, useId, type ReactNode } from "react";
 import { MoreHorizontal, Search } from "lucide-react";
 import { Button } from "./button";
 import {
@@ -38,6 +38,9 @@ export type WorkList = {
   count?: number;
 };
 
+// Worklists switch the contents of a single shared panel, outside the toolbar.
+const WorkListPanel = createContext<{ id: string; active: string } | undefined>(undefined);
+
 const ORDER = ["header", "toolbar", "body"] as const;
 type Part = (typeof ORDER)[number];
 
@@ -59,6 +62,7 @@ export function Page({
   "data-testid"?: string;
 }) {
   const Container = useContext(InsideMain) ? "div" : "main";
+  const panelId = useId();
   const parts = Children.toArray(children);
   const kinds = parts.map(partOf);
   if (kinds.some((kind) => kind === undefined))
@@ -67,6 +71,14 @@ export function Page({
   const positions = kinds.map((kind) => ORDER.indexOf(kind!));
   if (positions.some((at, i) => i > 0 && at <= positions[i - 1]))
     throw new Error("Page: the parts go in the order Header, Toolbar, Body, each once.");
+  const toolbar = parts.find((part) => partOf(part) === "toolbar");
+  const filters = isValidElement<{ lists?: WorkList[]; list?: string }>(toolbar)
+    ? toolbar.props
+    : undefined;
+  const active = filters?.lists?.findIndex((item) => item.id === filters.list) ?? -1;
+  const panel = active >= 0 && kinds.includes("body")
+    ? { id: panelId, active: `${panelId}-tab-${active}` }
+    : undefined;
   return (
     <Container
       data-page-type={type}
@@ -80,7 +92,9 @@ export function Page({
       )}
       {...props}
     >
-      {parts}
+      <WorkListPanel.Provider value={panel}>
+        {parts}
+      </WorkListPanel.Provider>
     </Container>
   );
 }
@@ -116,15 +130,16 @@ function PageHeader({
   tabTitle?: string;
 }) {
   const labels = useLabels();
+  const suffix = useContext(TabTitleSuffix);
   const tab = tabTitle ?? (typeof title === "string" ? title : undefined);
   useEffect(() => {
     if (!tab) return;
     const previous = document.title;
-    document.title = `${tab} · MyBPS`;
+    document.title = suffix ? `${tab} · ${suffix}` : tab;
     return () => {
       document.title = previous;
     };
-  }, [tab]);
+  }, [tab, suffix]);
   const items = (meta ?? []).filter((item) => item !== false && item != null && item !== "");
   const shown = actions.slice(0, MAX_SHOWN_ACTIONS);
   const more = actions.slice(MAX_SHOWN_ACTIONS);
@@ -222,13 +237,20 @@ function PageToolbar({
   status?: ReactNode;
 }) {
   const labels = useLabels();
+  const panel = useContext(WorkListPanel);
   return (
     <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-b">
       {lists && lists.length > 0 && (
         <Tabs className="min-w-0 max-w-full" value={list} onValueChange={onListChange}>
           <TabsList aria-label={labels.worklists} className="self-start border-b-0">
-            {lists.map((l) => (
-              <TabsTrigger key={l.id} value={l.id} className="gap-1.5">
+            {lists.map((l, index) => (
+              <TabsTrigger
+                key={l.id}
+                value={l.id}
+                id={panel ? `${panel.id}-tab-${index}` : undefined}
+                aria-controls={panel?.id}
+                className="gap-1.5"
+              >
                 {l.short ? (
                   <>
                     <span className="sm:hidden">{l.short}</span>
@@ -274,7 +296,18 @@ PageToolbar.pagePart = "toolbar" as const;
 
 /** The content: tables, lists and forms as white sheets on the grey work canvas. */
 function PageBody({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("flex min-w-0 flex-col gap-4", className)}>{children}</div>;
+  const panel = useContext(WorkListPanel);
+  return (
+    <div
+      id={panel?.id}
+      role={panel ? "tabpanel" : undefined}
+      aria-labelledby={panel?.active}
+      tabIndex={panel ? 0 : undefined}
+      className={cn("flex min-w-0 flex-col gap-4", className)}
+    >
+      {children}
+    </div>
+  );
 }
 PageBody.pagePart = "body" as const;
 

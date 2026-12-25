@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { useEffect, useState, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, DensityContext, Input, NavigationItem, Select, Switch } from "../src";
+import { Button, DensityContext, LabelsProvider, type UILanguage, Input, NavigationItem, Select, Switch } from "../src";
 import {
   agentPrompt,
   catalog,
@@ -79,19 +79,21 @@ function Description({ children }: { children: string }) {
     );
 }
 
-function Example({ id, admin }: { id: string; admin: boolean }) {
+function Example({ id, admin, language }: { id: string; admin: boolean; language: UILanguage }) {
   const Component = examples[`./components/${id}.tsx`];
   const density = admin ? "admin" : undefined;
   return (
     <DensityContext.Provider value={density}>
-      <div data-density={density}>
-        <Component />
+      <div data-density={density} lang={language}>
+        <LabelsProvider language={language}>
+          <Component key={language} />
+        </LabelsProvider>
       </div>
     </DensityContext.Provider>
   );
 }
 
-function ComponentPage({ entry }: { entry: CatalogEntry }) {
+function ComponentPage({ entry, english, setEnglish }: { entry: CatalogEntry; english: boolean; setEnglish: (value: boolean) => void }) {
   const [admin, setAdmin] = useState(false);
   const [sources, setSources] = useState<{ name: string; code: string }[]>([]);
   const code = exampleCode[`./components/${entry.id}.tsx`];
@@ -120,17 +122,18 @@ function ComponentPage({ entry }: { entry: CatalogEntry }) {
       <section className="flex flex-col gap-3" aria-labelledby="example-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="example-title" className="text-lg font-semibold">Példa</h2>
+          <Switch label="Angol példa" checked={english} onCheckedChange={setEnglish} />
           <Switch label="Admin sűrűség" checked={admin} onCheckedChange={setAdmin} />
         </div>
         {entry.framed ? (
           <iframe
             title={`${entry.title} példa`}
-            src={`./index.html?example=${entry.id}${admin ? "&density=admin" : ""}`}
+            src={`./index.html?example=${entry.id}&lang=${english ? "en" : "hu"}${admin ? "&density=admin" : ""}`}
             className="h-[640px] w-full rounded-lg border"
           />
         ) : (
           <div data-testid="example" className="min-w-0 rounded-lg border p-5 sm:p-8">
-            <Example id={entry.id} admin={admin} />
+            <Example id={entry.id} admin={admin} language={english ? "en" : "hu"} />
           </div>
         )}
       </section>
@@ -213,6 +216,14 @@ function Home() {
 }
 
 function Site() {
+  const [english, setEnglish] = useState(params.get("lang") === "en");
+  function changeLanguage(enabled: boolean) {
+    const url = new URL(location.href);
+    if (enabled) url.searchParams.set("lang", "en");
+    else url.searchParams.delete("lang");
+    history.replaceState(null, "", url);
+    setEnglish(enabled);
+  }
   const [page, setPage] = useState(pageFromHash);
   const [query, setQuery] = useState("");
   const entry = entries.find(({ id }) => id === page);
@@ -263,7 +274,7 @@ function Site() {
         ))}
         {found.length === 0 && <p className="px-3 text-sm">Nincs ilyen komponens.</p>}
       </nav>
-      <div className="border-b p-4 lg:hidden">
+      <nav aria-label="Komponensek" className="border-b p-4 lg:hidden">
         <Select
           aria-label="Komponens választása"
           value={entry?.id ?? ""}
@@ -278,9 +289,9 @@ function Site() {
             </optgroup>
           ))}
         </Select>
-      </div>
+      </nav>
       <main className="mx-auto w-full max-w-5xl min-w-0 px-4 py-8 sm:px-10 sm:py-12">
-        {entry ? <ComponentPage key={entry.id} entry={entry} /> : <Home />}
+        {entry ? <ComponentPage key={entry.id} entry={entry} english={english} setEnglish={changeLanguage} /> : <Home />}
       </main>
     </div>
   );
@@ -288,6 +299,8 @@ function Site() {
 
 const params = new URLSearchParams(location.search);
 const framed = entries.find(({ id }) => id === params.get("example"));
+const language = params.get("lang") === "en" ? "en" : "hu";
+if (framed) document.documentElement.lang = language;
 createRoot(document.getElementById("root")!).render(
-  framed ? <Example id={framed.id} admin={params.get("density") === "admin"} /> : <Site />,
+  framed ? <Example id={framed.id} language={language} admin={params.get("density") === "admin"} /> : <Site />,
 );

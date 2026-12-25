@@ -188,7 +188,7 @@ function Gallery() {
             <Badge variant="destructive">Javítandó</Badge>
           </div>
           {message && (
-            <Alert variant="success">
+            <Alert variant="success" role="alert">
               <AlertTitle>Sikerült</AlertTitle>
               <AlertDescription>{message}</AlertDescription>
             </Alert>

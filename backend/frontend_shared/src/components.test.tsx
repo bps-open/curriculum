@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import {
+  Alert,
   CommandSearch,
   useCommandNavigation,
   Button,
@@ -36,6 +37,20 @@ import {
 } from "./index";
 
 describe("shared BPS component behavior", () => {
+  it("announces urgent errors and lets a caller opt into a live message", () => {
+    render(
+      <>
+        <Alert variant="warning">Deadline approaching</Alert>
+        <Alert variant="info">Read the guide</Alert>
+        <Alert variant="destructive">Save failed</Alert>
+        <Alert variant="success" role="status">Saved</Alert>
+      </>,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Save failed");
+    expect(screen.getByRole("status")).toHaveTextContent("Saved");
+    expect(screen.getByText("Deadline approaching")).toHaveClass("bg-warning-muted");
+  });
+
   it("keeps slotted links, refs and variant overrides intact", async () => {
     const clicked = vi.fn();
     const ref = createRef<HTMLButtonElement>();
@@ -223,6 +238,7 @@ describe("shared BPS component behavior", () => {
       "aria-valuenow",
       "3",
     );
+    expect(screen.getByRole("progressbar").firstElementChild).toHaveClass("bg-success");
     expect(screen.getByRole("progressbar").firstElementChild).toHaveStyle({
       transform: "translateX(-50%)",
     });

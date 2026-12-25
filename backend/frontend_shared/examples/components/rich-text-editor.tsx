@@ -1,7 +1,12 @@
 import { useState } from "react";
-import { RichTextEditor } from "../../src";
+import { useLabels, RichTextEditor } from "../../src";
 
 export default function RichTextEditorExample() {
-  const [html, setHtml] = useState("<p>Test <strong>formázott</strong> szöveg.</p>");
-  return <RichTextEditor label="Leírás" value={html} onChange={setHtml} />;
+  const en = useLabels().language === "en";
+  const [html, setHtml] = useState(
+    en
+      ? "<p>Example <strong>formatted</strong> text.</p>"
+      : "<p>Test <strong>formázott</strong> szöveg.</p>",
+  );
+  return <RichTextEditor label={en ? "Description" : "Leírás"} value={html} onChange={setHtml} />;
 }

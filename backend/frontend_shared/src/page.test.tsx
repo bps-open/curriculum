@@ -5,16 +5,18 @@ import { AppFrame, Button, Page } from "./index";
 
 describe("Page", () => {
   it("keeps the workspace as the only main even across a route wrapper", () => {
+    const original = document.title;
     const page = (
       <Page type="detail">
         <Page.Header title="Example" />
         <Page.Body>Content</Page.Body>
       </Page>
     );
-    const { rerender } = render(page);
+    const { unmount, rerender } = render(page);
+    expect(document.title).toBe("Example");
     expect(screen.getByRole("main")).toContainElement(screen.getByText("Content"));
     rerender(
-      <AppFrame layout="workspace" primaryNavigation={null} mainId="workspace">
+      <AppFrame layout="workspace" tabTitleSuffix="Campus" primaryNavigation={null} mainId="workspace">
         <div>{page}</div>
       </AppFrame>,
     );
@@ -23,6 +25,9 @@ describe("Page", () => {
     expect(main).toHaveAttribute("id", "workspace");
     expect(main).toHaveAttribute("tabindex", "0");
     expect(main).toContainElement(screen.getByText("Content"));
+    expect(document.title).toBe("Example · Campus");
+    unmount();
+    expect(document.title).toBe(original);
   });
 
   it("draws the header with count, meta and at most two shown actions", async () => {
@@ -50,7 +55,7 @@ describe("Page", () => {
     await userEvent.click(screen.getByRole("button", { name: "További műveletek" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Exportálás" }));
     expect(third).toHaveBeenCalled();
-    expect(document.title).toBe("Modulzáró dolgozat · MyBPS");
+    expect(document.title).toBe("Modulzáró dolgozat");
   });
 
   it("shows the count after the title and the work lists in the toolbar", () => {
@@ -72,6 +77,10 @@ describe("Page", () => {
       </Page>,
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Feladatok 2");
+    const selected = screen.getByRole("tab", { selected: true });
+    const panel = screen.getByRole("tabpanel", { name: /Összes/ });
+    expect(panel).toHaveTextContent("lista");
+    expect(selected).toHaveAttribute("aria-controls", panel.id);
     expect(screen.getByRole("tab", { name: /Kész\s*0/ })).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Keresés a névsorban" })).toBeInTheDocument();
   });

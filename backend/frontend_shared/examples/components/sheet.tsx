@@ -1,4 +1,5 @@
 import {
+  useLabels,
   Button,
   Field,
   Sheet,
@@ -14,27 +15,30 @@ import {
 } from "../../src";
 
 export default function SheetExample() {
+  const en = useLabels().language === "en";
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="outline">Megjegyzés írása</Button>
+        <Button variant="outline">{en ? "Write a note" : "Megjegyzés írása"}</Button>
       </SheetTrigger>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>Új megjegyzés</SheetTitle>
-          <SheetDescription>A csapatod látja majd.</SheetDescription>
+          <SheetTitle>{en ? "New note" : "Új megjegyzés"}</SheetTitle>
+          <SheetDescription>
+            {en ? "Your team will see this." : "A csapatod látja majd."}
+          </SheetDescription>
         </SheetHeader>
         <SheetBody>
-          <Field label="Megjegyzés">
+          <Field label={en ? "Note" : "Megjegyzés"}>
             <Textarea autoFocus />
           </Field>
         </SheetBody>
         <SheetFooter>
           <SheetClose asChild>
-            <Button variant="outline">Mégse</Button>
+            <Button variant="outline">{en ? "Cancel" : "Mégse"}</Button>
           </SheetClose>
           <SheetClose asChild>
-            <Button>Küldés</Button>
+            <Button>{en ? "Send" : "Küldés"}</Button>
           </SheetClose>
         </SheetFooter>
       </SheetContent>

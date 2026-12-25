@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { CommandSearch, Input, useCommandNavigation } from "../../src";
-
-const pages = [
-  { title: "Button", href: "#/button" },
-  { title: "Input", href: "#/input" },
-  { title: "Sheet", href: "#/sheet" },
-];
+import { useLabels, CommandSearch, Input, useCommandNavigation } from "../../src";
 
 function Results({ close }: { close: () => void }) {
+  const en = useLabels().language === "en";
+  const pages = [
+    { title: "Button", href: "#/button" },
+    { title: "Input", href: "#/input" },
+    { title: "Sheet", href: "#/sheet" },
+  ];
+
   const [query, setQuery] = useState("");
   const found = pages.filter(({ title }) => title.toLowerCase().includes(query.toLowerCase()));
   const { activeIndex, results, onKeyDown, reset } = useCommandNavigation(found.length);
@@ -15,7 +16,7 @@ function Results({ close }: { close: () => void }) {
     <div onKeyDown={onKeyDown}>
       <Input
         autoFocus
-        aria-label="Oldal keresése"
+        aria-label={en ? "Find a page" : "Oldal keresése"}
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);

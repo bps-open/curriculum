@@ -21,6 +21,9 @@ export function useLabels() {
 
 const hu = {
   language: "hu",
+  selectedFiles: "Kiválasztott fájlok",
+  removeFile: (name: string) => `${name} eltávolítása`,
+  attachments: "Csatolmányok",
   weekdays: "H K Sze Cs P Szo V",
   dateHint: "ÉÉÉÉ. HH. NN.",
   timeHint: "ÓÓ:PP",
@@ -125,6 +128,9 @@ const hu = {
 
 const en = {
   language: "en",
+  selectedFiles: "Selected files",
+  removeFile: (name: string) => `Remove ${name}`,
+  attachments: "Attachments",
   weekdays: "Mo Tu We Th Fr Sa Su",
   dateHint: "YYYY-MM-DD",
   timeHint: "HH:MM",
@@ -225,6 +231,8 @@ const en = {
   linkHint: "web link",
   moveBlock: "move block",
   entityShortcut: "[[ or @",
-} as const satisfies Record<keyof typeof hu, string>;
+} as const satisfies {
+  [K in keyof typeof hu]: (typeof hu)[K] extends string ? string : (typeof hu)[K];
+};
 
 const labels = { hu, en };

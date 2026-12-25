@@ -1,4 +1,4 @@
-import { InsideMain } from "./main-landmark";
+import { InsideMain, TabTitleSuffix } from "./main-landmark";
 import { useLabels } from "./labels";
 import type { ComponentProps, ReactNode } from "react";
 import { DensityContext, useScreenDensity } from "./density";
@@ -63,6 +63,7 @@ export function AppFrame({
   bottomNavigation,
   inspector,
   mainId,
+  tabTitleSuffix = "",
   contentClassName,
   width = "default",
   density: requestedDensity,
@@ -77,6 +78,8 @@ export function AppFrame({
   bottomNavigation?: ReactNode;
   inspector?: ReactNode;
   mainId?: string;
+  /** App name appended to the browser title of nested Page headers. */
+  tabTitleSuffix?: string;
   contentClassName?: string;
   /**
    * `full`: staff (admin) pages use the whole width beside the navigation,
@@ -97,7 +100,9 @@ export function AppFrame({
   // it, through DensityContext). The navigation and the breadcrumb bar stay
   // the same on every page.
   const content = (
-    <DensityContext.Provider value={density}>{children}</DensityContext.Provider>
+    <DensityContext.Provider value={density}>
+      <TabTitleSuffix.Provider value={tabTitleSuffix}>{children}</TabTitleSuffix.Provider>
+    </DensityContext.Provider>
   );
   if (layout === "workspace")
     return (

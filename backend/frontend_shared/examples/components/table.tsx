@@ -1,4 +1,5 @@
 import {
+  useLabels,
   Table,
   TableBody,
   TableCaption,
@@ -10,23 +11,26 @@ import {
 } from "../../src";
 
 export default function TableExample() {
+  const en = useLabels().language === "en";
   return (
-    <TableScrollArea label="Tervezett alkalmak">
+    <TableScrollArea label={en ? "Planned sessions" : "Tervezett alkalmak"}>
       <Table>
-        <TableCaption>Tervezett alkalmak területenként</TableCaption>
+        <TableCaption>
+          {en ? "Planned sessions by area" : "Tervezett alkalmak területenként"}
+        </TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>Terület</TableHead>
-            <TableHead className="text-right">Alkalom</TableHead>
+            <TableHead>{en ? "Area" : "Terület"}</TableHead>
+            <TableHead className="text-right">{en ? "Sessions" : "Alkalom"}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow>
-            <TableCell>Test Érzelmek</TableCell>
+            <TableCell>{en ? "Example Emotions" : "Test Érzelmek"}</TableCell>
             <TableCell className="text-right tabular-nums">12</TableCell>
           </TableRow>
           <TableRow>
-            <TableCell>Test Kapcsolatok</TableCell>
+            <TableCell>{en ? "Example Relationships" : "Test Kapcsolatok"}</TableCell>
             <TableCell className="text-right tabular-nums">6</TableCell>
           </TableRow>
         </TableBody>

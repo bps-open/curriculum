@@ -1,11 +1,12 @@
-import { Separator } from "../../src";
+import { useLabels, Separator } from "../../src";
 
 export default function SeparatorExample() {
+  const en = useLabels().language === "en";
   return (
     <div className="flex flex-col gap-4">
-      <p>Első rész</p>
+      <p>{en ? "Part one" : "Első rész"}</p>
       <Separator />
-      <p>Második rész</p>
+      <p>{en ? "Part two" : "Második rész"}</p>
     </div>
   );
 }

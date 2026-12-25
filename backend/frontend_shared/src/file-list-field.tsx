@@ -3,12 +3,13 @@ import { Paperclip, X } from "lucide-react";
 import { Button } from "./button";
 import { Field } from "./field";
 import { Input } from "./input";
+import { useLabels, type UILanguage } from "./labels";
 import { cn } from "./utils";
 
 /** "1,2 MB", "340 kB": the size of a chosen file. */
-export function formatFileSize(bytes: number): string {
+export function formatFileSize(bytes: number, language: UILanguage = "hu"): string {
   if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toLocaleString("hu-HU", { maximumFractionDigits: 1 })} MB`;
+    return `${(bytes / (1024 * 1024)).toLocaleString(language, { maximumFractionDigits: 1 })} MB`;
   }
   return `${Math.max(1, Math.round(bytes / 1024))} kB`;
 }
@@ -41,6 +42,7 @@ export function FileListField({
   disabled?: boolean;
   className?: string;
 }) {
+  const labels = useLabels();
   return (
     <div className={cn("flex min-w-0 flex-col gap-2", className)}>
       <Field label={label} optional={optional} help={help} error={error}>
@@ -58,7 +60,7 @@ export function FileListField({
         />
       </Field>
       {files.length > 0 && (
-        <ul className="flex flex-col gap-1" aria-label="Kiválasztott fájlok">
+        <ul className="flex flex-col gap-1" aria-label={labels.selectedFiles}>
           {files.map((file, index) => (
             <li
               key={`${file.name}-${index}`}
@@ -70,14 +72,14 @@ export function FileListField({
               />
               <span className="min-w-0 flex-1 truncate">{file.name}</span>
               <span className="shrink-0 text-xs text-muted-foreground">
-                {formatFileSize(file.size)}
+                {formatFileSize(file.size, labels.language)}
               </span>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
                 disabled={disabled}
-                aria-label={`${file.name} eltávolítása`}
+                aria-label={labels.removeFile(file.name)}
                 onClick={() =>
                   onChange(files.filter((_, other) => other !== index))
                 }

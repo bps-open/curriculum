@@ -34,13 +34,13 @@ const assert = require("node:assert/strict");
         body: await readFile(file),
       });
     });
-    async function audit() {
-      await page.locator("main").first().waitFor();
-      await page.evaluate(() => document.fonts.ready);
-      if (!(await page.evaluate(() => Boolean(window.axe)))) {
-        await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+    async function audit(target = page) {
+      await target.locator("main").first().waitFor();
+      await target.evaluate(() => document.fonts.ready);
+      if (!(await target.evaluate(() => Boolean(window.axe)))) {
+        await target.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
       }
-      const violations = await page.evaluate(async () => {
+      const violations = await target.evaluate(async () => {
         const result = await window.axe.run();
         return result.violations.flatMap(({ id, nodes }) =>
           nodes.map(({ impact, target, failureSummary }) => ({
@@ -51,7 +51,7 @@ const assert = require("node:assert/strict");
           })),
         );
       });
-      return violations.map((item) => ({ page: page.url(), ...item }));
+      return violations.map((item) => ({ page: target.url(), ...item }));
     }
     const serious = ({ impact }) => impact === "serious" || impact === "critical";
     const findings = [];
@@ -115,10 +115,6 @@ const assert = require("node:assert/strict");
     await state.selectOption({ label: "Hosszú cím" });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.setViewportSize({ width: 1440, height: 1100 });
-
-    await writeFile(path.join(artifacts, "axe.json"), JSON.stringify(findings, null, 2));
-    const blocking = findings.filter(serious);
-    assert.deepEqual(blocking, [], "Serious accessibility issues: " + JSON.stringify(blocking));
 
     // Prove that an unnamed button really fails the same gate used for the gallery.
     await page.setContent('<main><button id="unnamed"></button></main>');
@@ -596,18 +592,65 @@ const assert = require("node:assert/strict");
       await page.goto(`http://ui.test/${href}`);
       await page.locator(`a[href="./components/${id}.md"]`).waitFor();
       const example = page.getByTestId("example");
-      if (await example.count()) {
-        assert.ok(await example.locator("> div > *").count(), `${id} example`);
-      } else {
-        await page.frameLocator("iframe").locator("#root main").first().waitFor();
+      const framed = !(await example.count());
+      const english = page.getByRole("switch", { name: "Angol példa" });
+      for (const language of ["hu", "en"]) {
+        if (language === "en") {
+          await page.setViewportSize({ width: 360, height: 800 });
+          await english.click();
+          const navigation = page.getByRole("navigation", { name: "Komponensek" });
+          assert.equal(await navigation.getByRole("combobox").inputValue(), id);
+        }
+        const target = framed ? page.frameLocator("iframe") : page;
+        if (framed) {
+          await target.locator(`html[lang="${language}"] #root main`).first().waitFor();
+        } else {
+          await example.locator(`> div[lang="${language}"] > *`).first().waitFor({ state: "attached" });
+        }
+        const content = framed ? target.locator("#root") : example;
+        if (language === "en") {
+          const copy = await content.evaluate((root) => [
+            root.innerText,
+            ...Array.from(root.querySelectorAll("input,textarea"), (field) => field.value),
+            ...Array.from(root.querySelectorAll("[aria-label],[placeholder],[title],[alt]"), (el) =>
+              ["aria-label", "placeholder", "title", "alt"].map((key) => el.getAttribute(key)).join(" "),
+            ),
+          ].join(" "));
+          assert.doesNotMatch(copy, /[áéíóöőúüű]/i, id);
+        }
+        if (id === "today" && language === "en") {
+          await content.getByText("1 of 3 complete", { exact: true }).waitFor();
+        }
+        if (id === "skeleton") {
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          const placeholder = content.locator(".animate-pulse").first();
+          assert.equal(await placeholder.evaluate((el) => getComputedStyle(el).animationName), "none");
+          await page.emulateMedia({ reducedMotion: "no-preference" });
+        }
+        if (id === "alert" || id === "progress" || id === "today") {
+          await page.screenshot({ path: path.join(artifacts, `${id}-${language}.png`) });
+        }
+        findings.push(...(await audit()));
+        if (framed) {
+          const frame = page.frame({ url: /[?]example=/ });
+          if (id === "app-frame") {
+            assert.equal(await frame.getByRole("main").count(), 1);
+            await frame.waitForFunction(() => document.title.endsWith("Campus"));
+          }
+          findings.push(...(await audit(frame)));
+        }
+        await page.setViewportSize({ width: 375, height: 812 });
+        assert.ok(await fits(), `${id} fits a phone in ${language}`);
       }
-      await page.setViewportSize({ width: 375, height: 812 });
-      assert.ok(await fits(), `${id} fits a phone`);
       assert.ok(llms.includes(`components/${id}.md`));
       const doc = await readFile(path.join(root, `components/${id}.md`), "utf8");
       assert.ok(doc.includes('"@bps/ui/react"') || id === "tokens", id);
       assert.ok(!doc.includes("../../src"), id);
     }
+    await writeFile(path.join(artifacts, "axe.json"), JSON.stringify(findings, null, 2));
+    const blocking = findings.filter(serious);
+    assert.deepEqual(blocking, [], "Serious accessibility issues: " + JSON.stringify(blocking));
+
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("http://ui.test/#/button");
     await page.getByRole("searchbox", { name: "Komponens keresése" }).fill("csúszka");
@@ -686,6 +729,9 @@ async function checkLabels(page, artifacts) {
   assert.equal(await start.inputValue(), "2026-12-13 10:00");
   const thumb = page.getByRole("slider");
   assert.equal(await page.getByRole("slider", { name: "Capacity" }).count(), 1);
+  await thumb.focus();
+  assert.ok(await thumb.evaluate((element) => element.matches(":focus")));
+  assert.match(await thumb.ariaSnapshot(), /slider "Capacity"/);
   await thumb.press("ArrowRight");
   assert.equal(await thumb.getAttribute("aria-valuenow"), "11");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -726,6 +772,7 @@ async function checkLabels(page, artifacts) {
   const progress = page.getByRole("progressbar");
   assert.equal(await progress.getAttribute("aria-valuenow"), "40");
   const bar = progress.locator("div");
+  assert.equal(await bar.evaluate((el) => getComputedStyle(el).backgroundColor), "rgb(0, 148, 55)");
   assert.equal(await pulse.evaluate((el) => getComputedStyle(el).animationName), "none");
   assert.equal(await bar.evaluate((el) => getComputedStyle(el).transitionProperty), "none");
   await page.emulateMedia({ reducedMotion: "no-preference" });

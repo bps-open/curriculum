@@ -12,6 +12,7 @@ const alertVariants = cva(
         default: "bg-muted text-foreground",
         info: "bg-info-muted text-foreground [&>svg]:text-info",
         success: "bg-success-muted text-foreground [&>svg]:text-success",
+        warning: "bg-warning-muted text-foreground [&>svg]:text-warning",
         destructive:
           "bg-destructive-muted text-destructive [&>svg]:text-destructive",
       },
@@ -23,11 +24,12 @@ const alertVariants = cva(
 export function Alert({
   className,
   variant,
+  role = variant === "destructive" ? "alert" : undefined,
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
   return (
     <div
-      role="alert"
+      role={role}
       className={cn(alertVariants({ variant }), className)}
       {...props}
     />
