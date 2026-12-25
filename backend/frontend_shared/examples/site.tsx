@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { useEffect, useState, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, DensityContext, LabelsProvider, type UILanguage, Input, NavigationItem, Select, Switch } from "../src";
+import { Button, DESK_QUERY, useMediaQuery, DensityContext, LabelsProvider, type UILanguage, Input, NavigationItem, Select, Switch } from "../src";
 import {
   agentPrompt,
   catalog,
@@ -94,7 +94,9 @@ function Example({ id, admin, language }: { id: string; admin: boolean; language
 }
 
 function ComponentPage({ entry, english, setEnglish }: { entry: CatalogEntry; english: boolean; setEnglish: (value: boolean) => void }) {
-  const [admin, setAdmin] = useState(false);
+  const [adminRequested, setAdmin] = useState(false);
+  const desktop = useMediaQuery(DESK_QUERY);
+  const admin = desktop && adminRequested;
   const [sources, setSources] = useState<{ name: string; code: string }[]>([]);
   const code = exampleCode[`./components/${entry.id}.tsx`];
   useEffect(() => {
@@ -123,7 +125,9 @@ function ComponentPage({ entry, english, setEnglish }: { entry: CatalogEntry; en
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="example-title" className="text-lg font-semibold">Példa</h2>
           <Switch label="Angol példa" checked={english} onCheckedChange={setEnglish} />
-          <Switch label="Admin sűrűség" checked={admin} onCheckedChange={setAdmin} />
+          {entry.adminPreview && desktop && (
+            <Switch label="Admin sűrűség" checked={admin} onCheckedChange={setAdmin} />
+          )}
         </div>
         {entry.framed ? (
           <iframe

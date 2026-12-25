@@ -571,6 +571,8 @@ const assert = require("node:assert/strict");
       path: path.join(artifacts, "form-mobile.png"),
       fullPage: true,
     });
+    await checkDensityExamples(page);
+
     // The component site: every page renders its example, on desktop and phone.
     const fits = () =>
       page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
@@ -814,4 +816,61 @@ async function checkControlContrast(page) {
       colors.edge,
     );
   }
+}
+
+async function checkDensityExamples(page) {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("http://ui.test/#/density");
+  const demo = page.getByTestId("example");
+  const admin = page.getByRole("switch", { name: "Admin sűrűség" });
+  const row = demo.getByRole("listitem").first().locator("> div");
+  const height = (item) => item.evaluate((element) => element.offsetHeight);
+  await row.waitFor();
+  assert.equal(await admin.count(), 0);
+  const input = demo.getByRole("textbox");
+  await input.fill("Új név");
+  for (const [index, size] of [56, 44, 36].entries()) {
+    const mode = demo.getByRole("radio").nth(index);
+    await mode.click();
+    assert.equal(await height(row), size);
+    assert.equal(await height(input), index === 2 ? 36 : 44);
+    assert.equal(await input.inputValue(), "Új név");
+  }
+  await page.setViewportSize({ width: 360, height: 800 });
+  await demo.getByRole("radio", { name: /Admin/ }).waitFor({ state: "detached" });
+  assert.equal(await height(row), 56);
+  await demo.getByRole("radio", { name: /44 px/ }).click();
+  assert.equal(await height(row), 44);
+  assert.equal(await height(input), 44);
+
+  await page.goto("http://ui.test/#/switch");
+  const compact = demo.getByRole("switch");
+  await compact.waitFor();
+  const expanded = await height(demo.getByRole("list"));
+  await compact.press("Space");
+  assert.ok((await height(demo.getByRole("list"))) < expanded);
+  await compact.press("Space");
+  assert.equal(await height(demo.getByRole("list")), expanded);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("http://ui.test/#/data-table");
+  const tableRow = demo.locator("tbody tr").first();
+  const toggle = demo.getByRole("switch");
+  await toggle.waitFor();
+  const before = await height(tableRow);
+  await toggle.click();
+  const after = await height(tableRow);
+  assert.deepEqual([before, after].sort((a, b) => a - b), [32, 36]);
+  assert.ok((await demo.getByRole("status").innerText()).includes(`${after} px`));
+  await toggle.click();
+
+  await page.goto("http://ui.test/#/button");
+  await admin.waitFor();
+  const save = demo.getByRole("button", { name: "Mentés", exact: true });
+  assert.equal(await height(save), 44);
+  await admin.click();
+  assert.equal(await height(save), 36);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await admin.waitFor({ state: "detached" });
+  assert.equal(await height(save), 44);
 }

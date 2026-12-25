@@ -41,7 +41,12 @@ export default function DataTableExample() {
   );
   return (
     <div className="flex flex-col gap-3">
-      <DensityToggle density={density} onDensityChange={setDensity} />
+      <div className="hidden items-center gap-3 md:flex">
+        <DensityToggle density={density} onDensityChange={setDensity} />
+        <span className="text-sm text-muted-foreground" role="status">
+          {en ? "Row height" : "Sormagasság"}: {density === "compact" ? 32 : 36} px
+        </span>
+      </div>
       <DataTable
         label={en ? "Assignments" : "Feladatok"}
         rows={rows}
