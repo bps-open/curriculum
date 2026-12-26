@@ -36,8 +36,8 @@ export function ReadOnlyField({
       <span id={`${id}-label`} className="text-sm font-semibold">
         {label}
       </span>
-      <div className="flex min-h-[var(--field-h,48px)] items-start gap-2 rounded-sm border bg-muted px-3 py-2 text-[length:var(--field-font,16px)] break-words [&_p+p]:mt-2">
-        <div className="min-w-0 flex-1 self-center">{value}</div>
+      <div className="flex min-h-[var(--field-h,48px)] items-center gap-2 rounded-sm border bg-muted px-3 py-2 text-[length:var(--field-font,16px)] break-words [&_p+p]:mt-2">
+        <div className="min-w-0 flex-1">{value}</div>
         {onCopy && (
           <Button
             type="button"

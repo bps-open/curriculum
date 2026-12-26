@@ -623,6 +623,13 @@ const assert = require("node:assert/strict");
         if (id === "today" && language === "en") {
           await content.getByText("1 of 3 complete", { exact: true }).waitFor();
         }
+        if (id === "read-only-field") {
+          const offset = await content.getByRole("button").evaluate((button) => {
+            const center = (el) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
+            return center(button.querySelector("svg")) - center(button.parentElement);
+          });
+          assert.ok(Math.abs(offset) < 1, `copy icon centered in ${language}, offset ${offset}px`);
+        }
         if (id === "file-list-field") {
           const centered = await content.locator('input[type="file"]').evaluate((input) =>
             parseFloat(getComputedStyle(input, "::file-selector-button").height) === input.clientHeight,
