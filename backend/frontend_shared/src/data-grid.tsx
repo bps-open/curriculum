@@ -174,6 +174,17 @@ function arrangeRows<Row>(
   return { items, rows };
 }
 
+/** How far each pinned column sits from the left edge; undefined for the others. */
+function pinnedPositions(columns: { pinned?: boolean }[], widths: number[], lead: number) {
+  const positions: (number | undefined)[] = [];
+  let left = lead;
+  for (const [index, column] of columns.entries()) {
+    positions.push(column.pinned ? left : undefined);
+    left += widths[index];
+  }
+  return positions;
+}
+
 /** Follows one pointer until it is released; `done(false)` when it was cancelled. */
 function followPointer(
   start: ReactPointerEvent,
@@ -242,15 +253,12 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   const widthOf = (column: DataGridColumn<Row>) =>
     resizing?.id === column.id ? resizing.width : (layout.widths[column.id] ?? column.width ?? 160);
   const widths = visible.map(widthOf);
-  const widthKey = widths.join();
-  const pinnedLeft = useMemo(() => {
-    let left = lead;
-    return visible.map((column, index) => {
-      const at = column.pinned ? left : undefined;
-      left += Number(widthKey.split(",")[index]);
-      return at;
-    });
-  }, [visible, lead, widthKey]);
+  // As text, so a new array with the same positions does not redraw every row.
+  const pinnedKey = pinnedPositions(visible, widths, lead).join();
+  const pinnedLeft = useMemo(
+    () => pinnedKey.split(",").map((left) => (left === "" ? undefined : Number(left))),
+    [pinnedKey],
+  );
   const ids = useMemo(() => rows.map(getRowId), [rows, getRowId]);
   const allIds = useMemo(() => allRows.map(getRowId), [allRows, getRowId]);
 
