@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   DataGrid,
+  formatGridNumber,
   sortDataGridRows,
   useLabels,
   type DataGridColumn,
@@ -76,13 +77,13 @@ export default function DataGridReportExample() {
           width: 130,
           align: "end",
           sortable: true,
-          value: (line) => String(line[kind]),
+          value: (line) => formatGridNumber(line[kind], language),
           cell: (line) => money(line[kind]),
           number: (line) => line[kind],
           total: (rows) => money(addUp(rows, (line) => line[kind])),
         }),
       ),
-      { id: "sum", header: "Ft", headerGroup: en ? "Total" : "Összesen", width: 130, align: "end", sortable: true, value: (line) => String(sumOf(line)), cell: (line) => money(sumOf(line)), number: sumOf, total: (rows) => money(addUp(rows, sumOf)) },
+      { id: "sum", header: "Ft", headerGroup: en ? "Total" : "Összesen", width: 130, align: "end", sortable: true, value: (line) => formatGridNumber(sumOf(line), language), cell: (line) => money(sumOf(line)), number: sumOf, total: (rows) => money(addUp(rows, sumOf)) },
       { id: "share", header: "%", headerGroup: en ? "Total" : "Összesen", width: 90, align: "end", value: (line) => share.format(sumOf(line) / all), total: (rows) => share.format(addUp(rows, sumOf) / all) },
     ];
     return list;

@@ -39,6 +39,7 @@ import { Skeleton } from "./skeleton";
 import { cn } from "./utils";
 
 export {
+  formatGridNumber,
   moveDataGridRows,
   parseGridNumber,
   sortDataGridRows,
@@ -52,7 +53,10 @@ export type DataGridColumn<Row> = {
   header: string;
   /** Neighbouring columns with the same group share a second heading above them. */
   headerGroup?: string;
-  /** The cell as text: what is edited, copied and, without `cell`, shown. */
+  /**
+   * The cell as text: what is edited, copied and, without `cell`, shown.
+   * `parse` must read it back as the same value: use `formatGridNumber` for numbers.
+   */
   value: (row: Row) => string;
   /** A richer look for the same value (a badge, a formatted amount). */
   cell?: (row: Row) => ReactNode;
@@ -126,7 +130,12 @@ export type DataGridProps<Row> = {
 
 type Point = { row: string; column: string };
 type Range = { anchor: Point; focus: Point };
-type Editing = Point & { text: string; invalid: boolean };
+type Editing = Point & {
+  text: string;
+  /** The text the cell had: closing with it saves nothing. */
+  initial: string;
+  invalid: boolean;
+};
 type Drop = { id: string; side: "before" | "after" };
 
 const EMPTY_LAYOUT: DataGridLayout = { order: [], widths: {}, hidden: [] };
@@ -283,19 +292,22 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   const canEdit = (row: Row, column: DataGridColumn<Row>) =>
     !!props.onChange && !!column.editor && (column.editable?.(row) ?? true);
 
+  /** The option a text names: by its label, as people see and copy it, or by its id. */
+  function findOption(column: DataGridColumn<Row>, text: string) {
+    if (typeof column.editor !== "object") return undefined;
+    const plain = text.trim().toLocaleLowerCase(labels.language);
+    const { options } = column.editor;
+    return (
+      options.find(({ label }) => label.toLocaleLowerCase(labels.language) === plain) ??
+      options.find(({ value }) => value === text.trim())
+    );
+  }
+
+  /** The value to save for a text; null when the column refuses it. */
   function parseCell(row: Row, column: DataGridColumn<Row>, text: string): string | null {
     let value: string | null = text;
-    if (typeof column.editor === "object") {
-      const plain = text.trim().toLocaleLowerCase(labels.language);
-      const match = column.editor.options.find(
-        (option) =>
-          option.value === text.trim() ||
-          option.label.toLocaleLowerCase(labels.language) === plain,
-      );
-      value = match ? match.value : null;
-    } else if (column.editor === "text") {
-      value = text.replace(/\s*\n\s*/g, " ").trim();
-    }
+    if (typeof column.editor === "object") value = findOption(column, text)?.value ?? null;
+    else if (column.editor === "text") value = text.replace(/\s*\n\s*/g, " ").trim();
     return value !== null && column.parse ? column.parse(value, row) : value;
   }
 
@@ -318,15 +330,15 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
     reveal.current = true;
   }
 
-  /** Writes only what differs; reports how many cells were taken. */
-  function write(cells: { row: Row; column: DataGridColumn<Row>; text: string }[]) {
+  /** Saves only what differs; a null value was refused. Reports how many cells were taken. */
+  function write(cells: { row: Row; column: DataGridColumn<Row>; value: string | null }[]) {
     const changes: DataGridChange[] = [];
     let taken = 0;
-    for (const { row, column, text } of cells) {
-      const value = canEdit(row, column) ? parseCell(row, column, text) : null;
-      if (value === null) continue;
+    for (const { row, column, value } of cells) {
+      if (value === null || !canEdit(row, column)) continue;
       taken++;
-      if (value !== column.value(row))
+      // Compare saved forms: the cell's text can be a label or a formatted number.
+      if (value !== parseCell(row, column, column.value(row)))
         changes.push({ rowId: getRowId(row), columnId: column.id, value });
     }
     if (changes.length) props.onChange?.(changes);
@@ -342,17 +354,27 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
       return;
     }
     setMessage("");
-    let start = text ?? column.value(row);
+    // A dropdown works with option ids, whatever text the cell shows.
+    const initial =
+      typeof column.editor === "object"
+        ? (findOption(column, column.value(row))?.value ?? "")
+        : column.value(row);
+    let start = text ?? initial;
     if (typeof column.editor === "object" && text !== undefined) {
       // A typed letter picks the first option that begins with it.
+      const typed = text.toLocaleLowerCase(labels.language);
       start =
-        column.editor.options.find((option) =>
-          option.label
-            .toLocaleLowerCase(labels.language)
-            .startsWith(text.toLocaleLowerCase(labels.language)),
-        )?.value ?? column.value(row);
+        column.editor.options.find(({ label }) =>
+          label.toLocaleLowerCase(labels.language).startsWith(typed),
+        )?.value ?? initial;
     }
-    setEditing({ row: ids[box.row], column: column.id, text: start, invalid: false });
+    setEditing({
+      row: ids[box.row],
+      column: column.id,
+      text: start,
+      initial,
+      invalid: false,
+    });
   }
 
   const focusGrid = () => table.current?.focus({ preventScroll: true });
@@ -362,13 +384,20 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
     if (!editing || text === undefined) return true;
     const row = rows[ids.indexOf(editing.row)];
     const column = columns.find(({ id }) => id === editing.column);
-    if (row && column) {
-      if (parseCell(row, column, text) === null) {
+    if (row && column && text !== editing.initial) {
+      // The dropdown already holds an option id; anything else is read as text.
+      const value =
+        typeof column.editor === "object"
+          ? column.parse
+            ? column.parse(text, row)
+            : text
+          : parseCell(row, column, text);
+      if (value === null) {
         setEditing({ ...editing, text, invalid: true });
         setMessage(labels.gridInvalid);
         return false;
       }
-      write([{ row, column, text }]);
+      write([{ row, column, value }]);
     }
     setEditing(undefined);
     setMessage("");
@@ -412,7 +441,11 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
     const cells = [];
     for (let r = box.top; r <= box.bottom; r++)
       for (let c = box.left; c <= box.right; c++)
-        cells.push({ row: rows[r], column: visible[c], text: "" });
+        cells.push({
+          row: rows[r],
+          column: visible[c],
+          value: parseCell(rows[r], visible[c], ""),
+        });
     setMessage(labels.gridCleared(write(cells)));
   }
 
@@ -444,7 +477,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
         total++;
         const row = rows[box.top + r];
         const column = visible[box.left + c];
-        if (row && column) cells.push({ row, column, text: value });
+        if (row && column) cells.push({ row, column, value: parseCell(row, column, value) });
       }
     const taken = write(cells);
     setRange({
@@ -660,7 +693,8 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
       else setMessage(clipboard.current.copied);
     };
     const onPaste = (event: ClipboardEvent) => {
-      if (!active() || !event.clipboardData) return;
+      // An image or a file has no text: leave the cells alone instead of clearing them.
+      if (!active() || !event.clipboardData?.types.includes("text/plain")) return;
       event.preventDefault();
       clipboard.current.paste(event.clipboardData.getData("text/plain"));
     };
@@ -1343,6 +1377,10 @@ function CellEditor({
           actions.current.finish(event.target.value, 0, 0);
         }}
       >
+        {/* No option fits the cell: show that, not the first option. */}
+        {!column.editor.options.some(({ value }) => value === editing.text) && (
+          <option value={editing.text} />
+        )}
         {column.editor.options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}

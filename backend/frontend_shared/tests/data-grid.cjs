@@ -20,14 +20,15 @@ module.exports = async function checkDataGrid(page) {
         new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
       );
     }, text);
-  const copy = () =>
-    page.evaluate(() => {
+  const take = (type) =>
+    page.evaluate((name) => {
       const clipboardData = new DataTransfer();
       document.body.dispatchEvent(
-        new ClipboardEvent("copy", { clipboardData, bubbles: true, cancelable: true }),
+        new ClipboardEvent(name, { clipboardData, bubbles: true, cancelable: true }),
       );
       return clipboardData.getData("text/plain");
-    });
+    }, type);
+  const copy = () => take("copy");
   const drag = async (from, to, bottom = false) => {
     await from.scrollIntoViewIfNeeded();
     const a = await from.boundingBox();
@@ -44,12 +45,12 @@ module.exports = async function checkDataGrid(page) {
   await page.keyboard.press("Enter");
   assert.match(await cell("Takarítás", "sep").innerText(), /^-1\s?000,5$/);
   assert.equal(await row("Takarítás").getByText("Módosítva").count(), 1);
-  await page.keyboard.press("Control+z");
+  await page.keyboard.press("ControlOrMeta+z");
   assert.match(await cell("Takarítás", "sep").innerText(), /^-180\s000$/);
 
   // A refused value stays in the editor; Escape drops it.
   await cell("Rezsi", "oct").dblclick();
-  await page.keyboard.press("Control+a");
+  await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("sok");
   await page.keyboard.press("Enter");
   const editor = grid.getByRole("textbox");
@@ -64,6 +65,70 @@ module.exports = async function checkDataGrid(page) {
   await cell("Rezsi", "sum").dblclick();
   assert.equal(await grid.getByRole("textbox").count(), 0);
   assert.equal(await message.innerText(), "Ez a cella nem szerkeszthető.");
+
+  // A decimal survives opening without an edit, and copying to another cell.
+  await cell("Bérleti díj", "sep").click();
+  await paste("1,234");
+  await page.keyboard.press("Enter");
+  assert.equal(await grid.getByRole("textbox").inputValue(), "1,234");
+  await page.keyboard.press("Enter");
+  assert.equal(await cell("Bérleti díj", "sep").innerText(), "1,234");
+  await cell("Bérleti díj", "sep").click();
+  const decimal = await copy();
+  await cell("Rezsi", "sep").click();
+  await paste(decimal);
+  assert.equal(await cell("Rezsi", "sep").innerText(), "1,234");
+  await undo.click();
+  // One step was the first paste: opening the cell in between saved nothing.
+  await undo.click();
+  assert.match(await cell("Bérleti díj", "sep").innerText(), /^-650\s000$/);
+  assert.equal(await undo.isDisabled(), true);
+
+  // Opening a dropdown shows the saved option, and confirming it saves nothing.
+  await cell("Bérleti díj", "status").dblclick();
+  const status = grid.getByRole("combobox");
+  assert.equal(await status.inputValue(), "done");
+  await page.keyboard.press("Enter");
+  assert.equal(await cell("Bérleti díj", "status").innerText(), "Kész");
+  assert.equal(await undo.isDisabled(), true);
+  await cell("Bérleti díj", "status").dblclick();
+  await status.selectOption("paused");
+  assert.equal(await cell("Bérleti díj", "status").innerText(), "Szünetel");
+  await undo.click();
+
+  // Cut and paste gives a value and the blank under it back, not the value twice.
+  const under = async () => [
+    await cell("Rezsi", "note").innerText(),
+    await cell("Takarítás", "note").innerText(),
+  ];
+  const before = await under();
+  assert.ok(before[0] && !before[1]);
+  await cell("Rezsi", "note").click();
+  await page.keyboard.press("Shift+ArrowDown");
+  const cut = await take("cut");
+  assert.deepEqual(await under(), ["", ""]);
+  await paste(cut);
+  assert.deepEqual(await under(), before);
+  await undo.click();
+  await undo.click();
+
+  // A clipboard without text, such as an image, changes nothing; an empty text clears.
+  await cell("Bérleti díj", "sep").click();
+  await page.keyboard.press("Shift+ArrowDown");
+  const prevented = await page.evaluate(() => {
+    const clipboardData = new DataTransfer();
+    clipboardData.items.add(new File(["x"], "image.png", { type: "image/png" }));
+    return !document.body.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+    );
+  });
+  assert.equal(prevented, false);
+  assert.match(await cell("Bérleti díj", "sep").innerText(), /^-650\s000$/);
+  assert.equal(await undo.isDisabled(), true);
+  await paste("");
+  assert.equal(await cell("Bérleti díj", "sep").innerText(), "");
+  assert.equal(await cell("Rezsi", "sep").innerText(), "");
+  await undo.click();
 
   // A double click on a half-hidden cell stays on that cell, at any width.
   for (let width = 700; width <= 1240; width += 60) {

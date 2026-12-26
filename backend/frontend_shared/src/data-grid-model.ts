@@ -50,10 +50,15 @@ export function parseTsv(text: string): string[][] {
 }
 
 export function toTsv(rows: string[][]): string {
+  const last = rows[rows.length - 1];
+  // Spreadsheets end the text with a line break, so readers drop one. A blank last line
+  // is written as "" to keep it: otherwise a value and a blank read as one value.
+  if (rows.length > 1 && last.length === 1 && last[0] === "")
+    return `${toTsv(rows.slice(0, -1))}\n""`;
   return rows
     .map((row) =>
       row
-        .map((value) => (/[\t\n"]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value))
+        .map((value) => (/[\t\n\r"]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value))
         .join("\t"),
     )
     .join("\n");
@@ -62,6 +67,8 @@ export function toTsv(rows: string[][]): string {
 /**
  * Turns a typed or pasted number into plain form: "1 250 000,5" → "1250000.5".
  * Empty stays empty; anything that is not a number gives null.
+ * The text is the language's own: in Hungarian "1.234" is 1234. Show and copy plain
+ * numbers with `formatGridNumber`, or a stored "1.234" reads back a thousand times larger.
  */
 export function parseGridNumber(text: string, language: "hu" | "en" = "hu"): string | null {
   let value = text.replace(/\s/g, "").replace(/^[−–]/, "-");
@@ -73,7 +80,28 @@ export function parseGridNumber(text: string, language: "hu" | "en" = "hu"): str
     if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(value)) value = value.replace(/\./g, "");
     value = value.replace(",", ".");
   }
-  return /^-?\d+(\.\d+)?$/.test(value) ? String(Number(value)) : null;
+  const parts = /^(-?)0*(\d+?)(?:\.(\d*?)0*)?$/.exec(value);
+  if (!parts || /\.$/.test(value)) return null;
+  // Tidied as text: Number() would round long numbers.
+  const [, sign, whole, fraction] = parts;
+  const plain = fraction ? `${whole}.${fraction}` : whole;
+  return plain === "0" ? plain : sign + plain;
+}
+
+/**
+ * The opposite of `parseGridNumber`: a stored number as people type it, "1234.5" → "1234,5".
+ * Use it for the `value` of a number column, so editing and copying keep the number.
+ */
+export function formatGridNumber(
+  value: string | number | null,
+  language: "hu" | "en" = "hu",
+): string {
+  if (value === null) return "";
+  const plain =
+    typeof value === "number"
+      ? value.toLocaleString("en", { useGrouping: false, maximumFractionDigits: 20 })
+      : value;
+  return language === "en" ? plain : plain.replace(".", ",");
 }
 
 /** Moves the listed rows, in their current order, next to the target. */

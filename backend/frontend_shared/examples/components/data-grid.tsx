@@ -6,6 +6,7 @@ import {
   CheckboxField,
   DataGrid,
   FieldGroup,
+  formatGridNumber,
   Input,
   moveDataGridRows,
   parseGridNumber,
@@ -121,7 +122,7 @@ export default function DataGridExample() {
           align: "end",
           sortable: true,
           editor: "text",
-          value: (item) => item[month],
+          value: (item) => formatGridNumber(item[month], language),
           cell: (item) => (item[month] === "" ? "" : amount.format(Number(item[month]))),
           number: (item) => toNumber(item[month]),
           parse: (text) => parseGridNumber(text, language),
@@ -129,7 +130,7 @@ export default function DataGridExample() {
         }),
       ),
       // Computed: no editor, so it can be read and copied but not overwritten.
-      { id: "sum", header: en ? "Total" : "Összesen", width: 120, align: "end", sortable: true, value: (item) => String(yearly(item)), cell: (item) => amount.format(yearly(item)), number: yearly, total: (rows) => amount.format(kept(rows).reduce((sum, item) => sum + yearly(item), 0)) },
+      { id: "sum", header: en ? "Total" : "Összesen", width: 120, align: "end", sortable: true, value: (item) => formatGridNumber(yearly(item), language), cell: (item) => amount.format(yearly(item)), number: yearly, total: (rows) => amount.format(kept(rows).reduce((sum, item) => sum + yearly(item), 0)) },
       { id: "note", header: en ? "Note" : "Megjegyzés", width: 280, editor: "multiline", value: (item) => item.note },
     ];
     return list;

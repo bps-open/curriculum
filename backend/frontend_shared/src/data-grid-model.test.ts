@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   arrangeColumns,
+  formatGridNumber,
   moveDataGridRows,
   parseGridNumber,
   parseTsv,
@@ -15,6 +16,34 @@ describe("DataGrid model", () => {
     expect(parseTsv("a\tb\r\nc\td\r\n")).toEqual([["a", "b"], ["c", "d"]]);
     expect(parseTsv('5" pipe\tx')).toEqual([['5" pipe', "x"]]);
     expect(parseTsv("")).toEqual([[""]]);
+  });
+
+  it("keeps a blank last line apart from the closing line break", () => {
+    for (const rows of [
+      [["Pályázat"], [""]],
+      [[""], [""]],
+      [["a"], [""], [""]],
+      [["a", "b"], ["", ""]],
+      [["a\rb"], ["c"]],
+    ])
+      expect(parseTsv(toTsv(rows)).length).toBe(rows.length);
+    expect(parseTsv(toTsv([["Pályázat"], [""]]))).toEqual([["Pályázat"], [""]]);
+    expect(parseTsv(toTsv([["a"], [""], [""]]))).toEqual([["a"], [""], [""]]);
+    // A spreadsheet's own closing line break is still not a row.
+    expect(parseTsv("Pályázat\n")).toEqual([["Pályázat"]]);
+  });
+
+  it("writes stored numbers so that they read back unchanged", () => {
+    for (const language of ["hu", "en"] as const)
+      for (const stored of ["1.234", "-0.5", "1234.567", "1000000", "0", "", "12345678901234567890.12"])
+        expect(parseGridNumber(formatGridNumber(stored, language), language)).toBe(stored);
+    expect(formatGridNumber("1.234")).toBe("1,234");
+    expect(formatGridNumber(1234.5, "en")).toBe("1234.5");
+    expect(formatGridNumber(0.0000001)).toBe("0,0000001");
+    expect(formatGridNumber(null)).toBe("");
+    expect(parseGridNumber("007,50")).toBe("7.5");
+    expect(parseGridNumber("-0,00")).toBe("0");
+    expect(parseGridNumber("5,")).toBeNull();
   });
 
   it("reads numbers as each language writes them and refuses the rest", () => {
