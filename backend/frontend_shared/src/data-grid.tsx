@@ -133,6 +133,47 @@ const EMPTY_LAYOUT: DataGridLayout = { order: [], widths: {}, hidden: [] };
 const MIN_WIDTH = 64;
 const cellId = (grid: string, row: string, column: string) => `${grid}-${row}-${column}`;
 
+type GridItem<Row> =
+  | { group: string; rows: Row[]; open: boolean }
+  | { row: Row; index: number }
+  | { addTo: string | undefined };
+
+/** Headings, rows and "add" lines in display order; a folded group keeps only its heading. */
+function arrangeRows<Row>(
+  allRows: Row[],
+  groupBy: ((row: Row) => string) | undefined,
+  toggled: ReadonlySet<string>,
+  startFolded: boolean,
+  addable: boolean,
+): { items: GridItem<Row>[]; rows: Row[] } {
+  const items: GridItem<Row>[] = [];
+  const rows: Row[] = [];
+  const show = (row: Row) => {
+    items.push({ row, index: rows.length });
+    rows.push(row);
+  };
+  if (!groupBy) {
+    allRows.forEach(show);
+    if (addable) items.push({ addTo: undefined });
+    return { items, rows };
+  }
+  let start = 0;
+  while (start < allRows.length) {
+    const group = groupBy(allRows[start]);
+    let end = start + 1;
+    while (end < allRows.length && groupBy(allRows[end]) === group) end++;
+    const own = allRows.slice(start, end);
+    const open = toggled.has(group) === startFolded;
+    items.push({ group, rows: own, open });
+    if (open) {
+      own.forEach(show);
+      if (addable) items.push({ addTo: group });
+    }
+    start = end;
+  }
+  return { items, rows };
+}
+
 /** Follows one pointer until it is released; `done(false)` when it was cancelled. */
 function followPointer(
   start: ReactPointerEvent,
@@ -184,36 +225,12 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   const startFolded = props.startFolded ?? false;
   const skipClick = useRef(false);
 
-  // Group headings and rows in display order; the rows of a folded group are left out.
   const groupBy = sort ? undefined : props.groupBy;
   const addable = !!props.onAddRow && !sort;
-  const { items, rows } = useMemo(() => {
-    const items: (
-      | { group: string; rows: Row[]; open: boolean }
-      | { row: Row; index: number }
-      | { addTo: string | undefined }
-    )[] = [];
-    const shown: Row[] = [];
-    let group: { group: string; rows: Row[]; open: boolean } | undefined;
-    const endGroup = () => {
-      if (addable && (group ? group.open : !groupBy)) items.push({ addTo: group?.group });
-    };
-    for (const row of allRows) {
-      const key = groupBy?.(row);
-      if (key !== undefined && group?.group !== key) {
-        if (group) endGroup();
-        group = { group: key, rows: [], open: toggled.has(key) === startFolded };
-        items.push(group);
-      }
-      group?.rows.push(row);
-      if (!group || group.open) {
-        items.push({ row, index: shown.length });
-        shown.push(row);
-      }
-    }
-    endGroup();
-    return { items, rows: shown };
-  }, [allRows, groupBy, toggled, startFolded, addable]);
+  const { items, rows } = useMemo(
+    () => arrangeRows(allRows, groupBy, toggled, startFolded, addable),
+    [allRows, groupBy, toggled, startFolded, addable],
+  );
 
   const layout = props.layout ?? ownLayout;
   const visible = useMemo(() => arrangeColumns(columns, layout), [columns, layout]);
