@@ -194,6 +194,7 @@ module.exports = async function checkDataGrid(page) {
       grid.getByRole("rowheader", { name: "Egyenleg (Ft)" }),
     ]) {
       const seen = await heading.evaluate((element) => {
+        element.scrollIntoView({ block: "nearest", inline: "nearest" });
         const box = element.getBoundingClientRect();
         const top = document.elementFromPoint(box.left + 20, box.top + box.height / 2);
         return element.contains(top);
