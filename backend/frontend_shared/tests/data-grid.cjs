@@ -65,6 +65,14 @@ module.exports = async function checkDataGrid(page) {
   assert.equal(await grid.getByRole("textbox").count(), 0);
   assert.equal(await message.innerText(), "Ez a cella nem szerkeszthető.");
 
+  // A double click on a half-hidden cell stays on that cell, at any width.
+  for (let width = 700; width <= 1240; width += 60) {
+    await page.setViewportSize({ width, height: 900 });
+    await cell("Rezsi", "sum").dblclick();
+    assert.equal(await grid.getByRole("textbox").count(), 0, `double click at ${width}px`);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+
   // A pasted range: labels match options, bad and read-only cells are reported, one undo step.
   await cell("Bérleti díj", "status").click();
   await paste('szünetel\t10\t"1 250"\nnincs ilyen\t20\tx\n');

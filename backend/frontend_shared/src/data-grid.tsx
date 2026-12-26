@@ -238,6 +238,9 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
   const startFolded = props.startFolded ?? false;
   const skipClick = useRef(false);
+  // Only the keyboard scrolls to the active cell: under the mouse the cell must stay put,
+  // or the second click of a double click lands on another one.
+  const reveal = useRef(false);
 
   const groupBy = sort ? undefined : props.groupBy;
   const addable = !!props.onAddRow && !sort;
@@ -297,6 +300,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   }
 
   function select(point: Point, extend = false) {
+    reveal.current = false;
     setMessage("");
     setRange((old) => ({ anchor: extend && old ? old.anchor : point, focus: point }));
   }
@@ -311,6 +315,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
       },
       extend,
     );
+    reveal.current = true;
   }
 
   /** Writes only what differs; reports how many cells were taken. */
@@ -486,6 +491,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
         run(() => {
           if (sort) return setMessage(labels.gridSortedMove);
           const target = ids[box.row + arrow[0]];
+          reveal.current = true;
           if (target)
             moveRows({
               rowIds: [ids[box.row]],
@@ -677,7 +683,8 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   useLayoutEffect(() => {
     const cell = activeId && document.getElementById(activeId);
     const view = frame.current;
-    if (!cell || !view) return;
+    if (!cell || !view || !reveal.current) return;
+    reveal.current = false;
     const rect = cell.getBoundingClientRect();
     const bounds = view.getBoundingClientRect();
     const top = bounds.top + (table.current?.tHead?.offsetHeight ?? 0);
@@ -692,9 +699,9 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
       else if (rect.right > right)
         view.scrollLeft += Math.min(rect.right - right, rect.left - left);
     }
-    // Only a new active cell scrolls, not a resize.
+    // Only a new or moved active cell scrolls, not a resize.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeId]);
+  }, [activeId, box?.row]);
 
   const summary = useMemo(() => {
     if (!box) return "";
