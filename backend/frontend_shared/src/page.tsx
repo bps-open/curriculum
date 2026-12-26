@@ -241,7 +241,11 @@ function PageToolbar({
   return (
     <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-b">
       {lists && lists.length > 0 && (
-        <Tabs className="min-w-0 max-w-full" value={list} onValueChange={onListChange}>
+        <Tabs
+          className="min-w-0 max-w-full pb-2 in-data-[density=admin]:pb-0"
+          value={list}
+          onValueChange={onListChange}
+        >
           <TabsList aria-label={labels.worklists} className="self-start border-b-0">
             {lists.map((l, index) => (
               <TabsTrigger
