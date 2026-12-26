@@ -174,15 +174,18 @@ function arrangeRows<Row>(
   return { items, rows };
 }
 
-/** How far each pinned column sits from the left edge; undefined for the others. */
-function pinnedPositions(columns: { pinned?: boolean }[], widths: number[], lead: number) {
-  const positions: (number | undefined)[] = [];
+/** Where a pinned column sticks: a variable on the table, so resizing redraws no rows. */
+const pinnedStyle = (column: { pinned?: boolean }, index: number): CSSProperties | undefined =>
+  column.pinned ? { left: `var(--pinned-${index})` } : undefined;
+
+function pinnedVariables(columns: { pinned?: boolean }[], widths: number[], lead: number) {
+  const variables: Record<string, string> = {};
   let left = lead;
   for (const [index, column] of columns.entries()) {
-    positions.push(column.pinned ? left : undefined);
+    if (column.pinned) variables[`--pinned-${index}`] = `${left}px`;
     left += widths[index];
   }
-  return positions;
+  return variables as CSSProperties;
 }
 
 /** Follows one pointer until it is released; `done(false)` when it was cancelled. */
@@ -253,12 +256,6 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   const widthOf = (column: DataGridColumn<Row>) =>
     resizing?.id === column.id ? resizing.width : (layout.widths[column.id] ?? column.width ?? 160);
   const widths = visible.map(widthOf);
-  // As text, so a new array with the same positions does not redraw every row.
-  const pinnedKey = pinnedPositions(visible, widths, lead).join();
-  const pinnedLeft = useMemo(
-    () => pinnedKey.split(",").map((left) => (left === "" ? undefined : Number(left))),
-    [pinnedKey],
-  );
   const ids = useMemo(() => rows.map(getRowId), [rows, getRowId]);
   const allIds = useMemo(() => allRows.map(getRowId), [allRows, getRowId]);
 
@@ -760,8 +757,6 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   const headPinned = pinnedCount > 0;
   const sortedColumn = columns.find((column) => column.id === sort?.id);
   const everyRow = allIds.length > 0 && allIds.every((id) => selected.has(id));
-  const stick = (index: number): CSSProperties | undefined =>
-    pinnedLeft[index] === undefined ? undefined : { left: pinnedLeft[index] };
 
   return (
     <div
@@ -779,7 +774,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
           aria-busy={loading || undefined}
           aria-activedescendant={activeId}
           className="group/grid table-fixed border-separate border-spacing-0 text-left text-sm outline-none select-none"
-          style={{ width: tableWidth }}
+          style={{ width: tableWidth, ...pinnedVariables(visible, widths, lead) }}
           onFocus={(event) => {
             if (event.target === event.currentTarget && !box) step(0, 0);
           }}
@@ -845,7 +840,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
                     aria-sort={
                       direction && (direction === "asc" ? "ascending" : "descending")
                     }
-                    style={stick(index)}
+                    style={pinnedStyle(column, index)}
                     className={cn(
                       "sticky border-r border-b bg-muted p-0 text-muted-foreground last:border-r-0",
                       headTop,
@@ -948,7 +943,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
                             <td
                               key={column.id}
                               data-total={column.id}
-                              style={stick(headSpan + index)}
+                              style={pinnedStyle(column, headSpan + index)}
                               className={cn(totalClass(column), column.pinned && "sticky z-[5]")}
                             >
                               {column.total?.(item.rows)}
@@ -989,7 +984,6 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
                       id={id}
                       row={row}
                       columns={visible as DataGridColumn<unknown>[]}
-                      lefts={pinnedLeft}
                       editable={!!props.onChange}
                       selectable={selectable}
                       movable={movable}
@@ -1036,7 +1030,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
                   <td
                     key={column.id}
                     data-total={column.id}
-                    style={stick(headSpan + index)}
+                    style={pinnedStyle(column, headSpan + index)}
                     className={cn(
                       totalClass(column),
                       "sticky bottom-0 border-t border-b-0",
@@ -1126,7 +1120,6 @@ const GridRow = memo(function GridRow({
   id,
   row,
   columns,
-  lefts,
   editable,
   selectable,
   movable,
@@ -1149,7 +1142,6 @@ const GridRow = memo(function GridRow({
   id: string;
   row: unknown;
   columns: DataGridColumn<unknown>[];
-  lefts: (number | undefined)[];
   editable: boolean;
   selectable: boolean;
   movable: boolean;
@@ -1240,7 +1232,7 @@ const GridRow = memo(function GridRow({
             data-pinned={column.pinned ? "" : undefined}
             aria-selected={inRange}
             aria-readonly={readOnly || undefined}
-            style={column.pinned ? { left: lefts[index] } : undefined}
+            style={pinnedStyle(column, index)}
             className={cn(
               "border-r border-b px-2.5 py-2 align-top break-words whitespace-pre-wrap last:border-r-0",
               column.pinned && "sticky z-[5]",
