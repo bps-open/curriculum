@@ -82,6 +82,11 @@ jobs:
           npm ci --prefer-offline --no-audit --no-fund
           npm run build
           npm run gallery:build
+      - name: Shared UI browser and accessibility tests
+        working-directory: backend/frontend_shared
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
       - name: Build curriculum frontend
         working-directory: backend/curriculum/frontend
         run: |

@@ -30,6 +30,7 @@ export * from "./rich-text-editor";
 export * from "./markdown-editor";
 export * from "./admin-layout";
 export * from "./data-table";
+export * from "./data-grid";
 export * from "./filter-bar";
 export * from "./toast";
 export * from "./image-focus-picker";

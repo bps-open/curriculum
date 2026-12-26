@@ -3,6 +3,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const { readFile, mkdir, writeFile } = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
+const checkDataGrid = require("./data-grid.cjs");
 (async () => {
   const root = path.resolve(__dirname, "../gallery-dist");
   const artifacts = path.resolve(__dirname, "../test-results");
@@ -573,6 +574,8 @@ const assert = require("node:assert/strict");
     });
     await checkDensityExamples(page);
     await checkIconAlignment(page);
+    await page.goto("http://ui.test/#/data-grid");
+    await checkDataGrid(page);
 
     // The component site: every page renders its example, on desktop and phone.
     const fits = () =>
