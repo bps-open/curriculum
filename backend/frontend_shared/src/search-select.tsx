@@ -137,7 +137,7 @@ export function SearchSelect(props: SearchSelectProps) {
           ))}
         </ul>
       )}
-      <div className="relative">
+      <div className="bps-field-with-end">
         <Input
           ref={input}
           id={id}
@@ -162,7 +162,6 @@ export function SearchSelect(props: SearchSelectProps) {
               ? labelOf(props.value)
               : query
           }
-          className="pr-11"
           onClick={() => {
             if (!expanded) {
               setQuery("");
@@ -211,7 +210,7 @@ export function SearchSelect(props: SearchSelectProps) {
             type="button"
             disabled={props.disabled}
             aria-label={`${labels.clearSelection}: ${props.label}`}
-            className="absolute top-1.5 right-1.5 inline-flex size-9 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex size-9 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => {
               if (!props.multiple) props.onValueChange(null);
               setQuery("");
@@ -222,7 +221,7 @@ export function SearchSelect(props: SearchSelectProps) {
         ) : (
           <ChevronsUpDown
             aria-hidden
-            className="pointer-events-none absolute top-4 right-4 size-4 text-muted-foreground"
+            className="pointer-events-none size-4 text-muted-foreground"
           />
         )}
       </div>

@@ -5,7 +5,7 @@ import { cn } from "./utils";
 // shadcn/ui alert: an inline message box. Put a lucide icon first; it takes the
 // variant's colour, the text stays readable.
 const alertVariants = cva(
-  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-1 rounded-lg px-4 py-3 text-sm has-[>svg]:grid-cols-[1.25rem_1fr] has-[>svg]:gap-x-3 [&>svg]:size-5 [&>svg]:translate-y-0.5",
+  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-1 rounded-lg px-4 py-3 text-sm has-[>svg]:grid-cols-[1lh_1fr] has-[>svg]:gap-x-3 [&>svg]:size-[1lh]",
   {
     variants: {
       variant: {

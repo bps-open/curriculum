@@ -46,11 +46,11 @@ function ToastView({
       role={toast.kind === "error" ? "alert" : "status"}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="pointer-events-auto flex w-full items-start gap-3 rounded-lg border bg-card p-3 text-sm shadow-card sm:w-96"
+      className="pointer-events-auto flex w-full items-start gap-3 rounded-lg border bg-card p-3 text-sm leading-6 shadow-card sm:w-96"
     >
       <Icon
         aria-hidden
-        className={cn("mt-0.5 size-4 shrink-0", ICON_COLORS[toast.kind])}
+        className={cn("h-[1lh] w-4 shrink-0", ICON_COLORS[toast.kind])}
       />
       <div className="min-w-0 flex-1">{toast.message}</div>
       <button

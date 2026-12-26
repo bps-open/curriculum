@@ -308,6 +308,23 @@
 }
 
 @layer components {
+  /* The input sets the row height. The same end column reserves text space
+   * and centres both passive icons and interactive buttons at any density. */
+  .bps-field-with-end {
+    --field-end-width: calc(var(--spacing) * 10);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--field-end-width);
+    align-items: center;
+  }
+  .bps-field-with-end > input {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-inline-end: var(--field-end-width);
+  }
+  .bps-field-with-end > :is(svg, button) {
+    grid-area: 1 / 2;
+    justify-self: center;
+  }
+
   /*
    * Native select without the browser's own arrow (it sits 4–8px from the edge
    * and differs per browser): a 16px chevron 12px from the right edge, the

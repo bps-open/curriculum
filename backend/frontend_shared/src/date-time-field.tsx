@@ -159,7 +159,7 @@ export function DateTimeField({
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <div className={cn("w-full md:max-w-60", className)}>
-        <div className="relative">
+        <div className="bps-field-with-end">
           <Input
             {...props}
             {...validation}
@@ -170,7 +170,7 @@ export function DateTimeField({
             autoComplete="off"
             placeholder={withTime ? `${labels.dateHint} ${labels.timeHint}` : labels.dateHint}
             value={text}
-            className="pr-10 tabular-nums"
+            className="tabular-nums"
             onChange={(event) => {
               setDraft(event.target.value);
               setTouched(false);
@@ -188,7 +188,7 @@ export function DateTimeField({
               type="button"
               disabled={disabled}
               aria-label={labels.calendar}
-              className="absolute top-1/2 right-0.5 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+              className="inline-flex size-8 items-center justify-center rounded-full hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
             >
               <Calendar aria-hidden className="size-4" />
             </button>

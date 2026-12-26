@@ -572,6 +572,7 @@ const assert = require("node:assert/strict");
       fullPage: true,
     });
     await checkDensityExamples(page);
+    await checkIconAlignment(page);
 
     // The component site: every page renders its example, on desktop and phone.
     const fits = () =>
@@ -624,11 +625,13 @@ const assert = require("node:assert/strict");
           await content.getByText("1 of 3 complete", { exact: true }).waitFor();
         }
         if (id === "read-only-field") {
-          const offset = await content.getByRole("button").evaluate((button) => {
-            const center = (el) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
-            return center(button.querySelector("svg")) - center(button.parentElement);
-          });
-          assert.ok(Math.abs(offset) < 1, `copy icon centered in ${language}, offset ${offset}px`);
+          const copy = content.getByRole("button");
+          await checkCentered(copy.locator("svg"), copy.locator(".."));
+        }
+        if (id === "alert") {
+          for (const icon of await content.locator("svg").all()) {
+            await checkCentered(icon, icon.locator("..").locator("> div").first());
+          }
         }
         if (id === "file-list-field") {
           const centered = await content.locator('input[type="file"]').evaluate((input) =>
@@ -886,4 +889,42 @@ async function checkDensityExamples(page) {
   await page.setViewportSize({ width: 360, height: 800 });
   await admin.waitFor({ state: "detached" });
   assert.equal(await height(save), 44);
+}
+
+async function checkCentered(icon, control) {
+  const [a, b] = await Promise.all([icon.boundingBox(), control.boundingBox()]);
+  const offset = a.y + a.height / 2 - (b.y + b.height / 2);
+  assert.ok(Math.abs(offset) < 1, `${icon} off centre by ${offset}px`);
+}
+
+async function checkIconAlignment(page) {
+  const demo = page.getByTestId("example");
+  const admin = page.getByRole("switch", { name: "Admin sűrűség" });
+  const input = demo.locator("input").first();
+  const slot = input.locator("..");
+  const icon = slot.locator("svg");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const id of ["date-time-field", "search-select"]) {
+    await page.goto(`http://ui.test/#/${id}`);
+    await checkCentered(icon, input);
+    await admin.click();
+    await checkCentered(icon, input);
+  }
+
+  // Choosing an option replaces the chevrons with a clickable clear button.
+  await input.click();
+  await demo.getByRole("option").first().click();
+  const clear = slot.getByRole("button");
+  await checkCentered(clear.locator("svg"), input);
+  await clear.click();
+  assert.equal(await input.inputValue(), "");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await admin.waitFor({ state: "detached" });
+  await checkCentered(icon, input);
+
+  await page.goto("http://ui.test/#/toast");
+  await demo.getByRole("button").first().click();
+  const toast = page.getByRole("status");
+  await checkCentered(toast.locator("> svg"), toast.getByRole("button"));
+  await toast.getByRole("button").click();
 }
