@@ -233,7 +233,7 @@ export default function DataGridExample() {
         onAddRow={(group = "") => {
           const end = items.map((item) => item.group).lastIndexOf(group) + 1;
           const item = {
-            id: crypto.randomUUID(), group, name: "", status: "open", sep: "", oct: "", nov: "", dec: "", note: "",
+            id: `new-${items.length + 1}`, group, name: "", status: "open", sep: "", oct: "", nov: "", dec: "", note: "",
           };
           save([...items.slice(0, end), item, ...items.slice(end)]);
         }}
