@@ -63,6 +63,8 @@ export const catalog: { group: string; entries: CatalogEntry[] }[] = [
       { id: "list", title: "List", description: "Sorok címmel, kiegészítő adattal és rövid állapottal. Linkhez `asChild` kell." },
       { id: "table", title: "Table", description: "Egyszerű táblázat saját görgethető keretben. A számokat igazítsd jobbra." },
       { id: "data-table", title: "DataTable", description: "Sűrű munkatársi lista rendezéssel és lapozással; telefonon kártyalistává alakul. Az adatot, a rendezést és az oldalszámot az alkalmazás tartja." },
+      { id: "data-grid", title: "DataGrid", description: "Szerkeszthető táblázat a Google Sheetsből ismert mozdulatokkal: cella- és tartománykijelölés, másolás, beillesztés, sorok és oszlopok húzása. Csak olvasott listához DataTable kell. Az adatot, a sorrendet, a mentést és a visszavonást az alkalmazás tartja; az `onChange` egy művelet minden változását egyszerre adja át. Rendezni csak a `sortable` oszlopokat lehet; a kijelölt sorok műveleteit a `selectionActions` adja." },
+      { id: "data-grid-report", title: "DataGrid kimutatáshoz", sources: ["data-grid"], description: "Ugyanaz a DataGrid szerkesztés nélkül: kétszintű fejléc, részösszegek, és összecsukott csoportok, amelyek a tételeikre nyílnak. `onChange` nélkül minden cella csak olvasható, de másolható." },
       { id: "filter-bar", title: "FilterBar", description: "Kereső, szűrőgomb és az aktív szűrők egy lista fölött. A FilterSheet a részletes szűrőpanel." },
       { id: "admin-layout", adminPreview: true, title: "Admin szakaszok", description: "Munkatársi részletoldal elemei: AdminPageHeader, AdminSection, DescriptionList, HistoryList és EmptyState." },
       { id: "separator", title: "Separator", description: "Vékony elválasztó vonal." },
