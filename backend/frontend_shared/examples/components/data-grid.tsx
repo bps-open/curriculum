@@ -231,12 +231,11 @@ export default function DataGridExample() {
         )}
         addRowLabel={en ? "Add item" : "Új tétel"}
         onAddRow={(group = "") => {
-          const last = items.findLastIndex((item) => item.group === group);
-          save(
-            items.toSpliced(last + 1, 0, {
-              id: crypto.randomUUID(), group, name: "", status: "open", sep: "", oct: "", nov: "", dec: "", note: "",
-            }),
-          );
+          const end = items.map((item) => item.group).lastIndexOf(group) + 1;
+          const item = {
+            id: crypto.randomUUID(), group, name: "", status: "open", sep: "", oct: "", nov: "", dec: "", note: "",
+          };
+          save([...items.slice(0, end), item, ...items.slice(end)]);
         }}
         layout={layout}
         onLayoutChange={setLayout}
