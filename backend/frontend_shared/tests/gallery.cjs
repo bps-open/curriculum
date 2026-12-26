@@ -623,6 +623,12 @@ const assert = require("node:assert/strict");
         if (id === "today" && language === "en") {
           await content.getByText("1 of 3 complete", { exact: true }).waitFor();
         }
+        if (id === "file-list-field") {
+          const centered = await content.locator('input[type="file"]').evaluate((input) =>
+            parseFloat(getComputedStyle(input, "::file-selector-button").height) === input.clientHeight,
+          );
+          assert.ok(centered, `file picker fills the field height in ${language}`);
+        }
         if (id === "skeleton") {
           await page.emulateMedia({ reducedMotion: "reduce" });
           const placeholder = content.locator(".animate-pulse").first();
