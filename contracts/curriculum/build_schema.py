@@ -189,6 +189,7 @@ defs = {
                 "description": "Unique within the owning entity, e.g. lo-3, s-2, ca-1-4.",
             },
             "text": TEXT,
+            "chapter": TEXT,
             "kind": {
                 "enum": ["knowledge", "understanding", "skill", "habit", "attitude"],
                 "description": (

@@ -3,6 +3,7 @@ import { ownedOutcomes } from "./outcome-context";
 export type Outcome = {
   id: string;
   text: string;
+  chapter?: string;
   [field: string]: any;
 };
 /** The stage key of goals that are not tied to a stage yet. */

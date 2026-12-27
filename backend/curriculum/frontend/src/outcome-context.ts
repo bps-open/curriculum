@@ -10,6 +10,7 @@ export function ownedOutcomes(entity: Entity) {
   ] as {
     id: string;
     text: string;
+    chapter?: string;
     kind?: string;
     supports?: string[];
     "x-bps-goal"?: Record<string, unknown>;
@@ -112,6 +113,7 @@ export function outcomeContext(node: Node, doc: Document, level?: StrandLevel) {
     owner,
     scope,
     stage,
+    chapter: outcome?.chapter,
     goal: outcome?.["x-bps-goal"],
     supports: [
       ...new Set([...(node.supports ?? []), ...(outcome?.supports ?? [])]),

@@ -6,6 +6,7 @@ export * from "./checkbox";
 export * from "./input";
 export * from "./label";
 export * from "./list";
+export * from "./list-editor";
 export * from "./progress";
 export * from "./radio-group";
 export * from "./separator";

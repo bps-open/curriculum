@@ -32,6 +32,7 @@ import { ModuleEditor, type EditorState } from "./ModuleEditor";
 import { EntityFields } from "./EntityFields";
 import { strandLevel } from "./CurriculumTree";
 import { StrandEditor } from "./StrandEditor";
+import { ChapterList } from "./OutcomeChapter";
 import { incompleteGoals } from "./stage-goals";
 import type { Document } from "./workflow-model";
 import { RubricTable, rubricKeys } from "./RubricTable";
@@ -135,6 +136,20 @@ export function Content({
     </>
   );
 }
+/** The bar's height changes with its messages; sticky toolbars and scrolling follow it. */
+function trackSaveBarHeight(bar: HTMLElement | null) {
+  const main = bar?.closest("main");
+  if (!bar || !main) return;
+  const observer = new ResizeObserver(() =>
+    main.style.setProperty("--sticky-top", `${bar.offsetHeight}px`),
+  );
+  observer.observe(bar);
+  return () => {
+    observer.disconnect();
+    main.style.removeProperty("--sticky-top");
+  };
+}
+
 function EntityDocument({
   initial,
   revision: initialRevision,
@@ -453,6 +468,7 @@ function EntityDocument({
     >
       {editing && !moduleActive && (
         <section
+          ref={trackSaveBarHeight}
           className="entity-save-bar"
           aria-label={embedded ? "Foglalkozás mentése" : "Adatlap mentése"}
           data-dirty={dirty}
@@ -942,6 +958,17 @@ function Value({
     ) : (
       <p className="muted">Még nincs megadva.</p>
     );
+  const isOutcome = field === "outcomes" || field === "learningOutcomes";
+  if (Array.isArray(value) && isOutcome)
+    return (
+      <ChapterList goals={value}>
+        {(goal) => (
+          <li key={goal.id} id={goal.id}>
+            <Value value={goal} field={field} code={code} />
+          </li>
+        )}
+      </ChapterList>
+    );
   if (Array.isArray(value))
     return (
       <ul>
@@ -956,7 +983,7 @@ function Value({
     return (
       <dl>
         {Object.entries(value)
-          .filter(([k]) => k !== "id")
+          .filter(([k]) => k !== "id" && !(isOutcome && k === "chapter"))
           .map(([k, v]) => (
             <div key={k}>
               <dt>{fieldLabel(k, {})}</dt>

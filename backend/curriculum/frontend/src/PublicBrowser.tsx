@@ -19,7 +19,9 @@ import {
   threadHighlights,
   placementInfo,
 } from "./directory-model";
+import { ChapterList } from "./OutcomeChapter";
 import { PublicPillars } from "./PublicPillars";
+import type { Outcome } from "./stage-goals";
 import { linkTargets, outcomeContext } from "./outcome-context";
 import {
   moduleGroups,
@@ -531,14 +533,11 @@ export function PublicBrowser() {
                 <section className="public-reading" id="results">
                   <h2>Tantárgyi szakaszcélok</h2>
                   {doc.curriculum.stageOutcomes.map(
-                    (group: {
-                      stage: string;
-                      outcomes: { id: string; text: string }[];
-                    }) => (
+                    (group: { stage: string; outcomes: Outcome[] }) => (
                       <section key={group.stage}>
                         <h3>{data.stages[group.stage]?.name ?? group.stage}</h3>
-                        <ul>
-                          {group.outcomes.map((outcome) => (
+                        <ChapterList goals={group.outcomes} heading="h4">
+                          {(outcome) => (
                             <li key={outcome.id}>
                               <a
                                 href={publicHref(
@@ -551,8 +550,8 @@ export function PublicBrowser() {
                                 {outcome.text}
                               </a>
                             </li>
-                          ))}
-                        </ul>
+                          )}
+                        </ChapterList>
                       </section>
                     ),
                   )}
@@ -1466,8 +1465,8 @@ export function PublicArticle({
                       szolgálják.
                     </p>
                   )}
-                  <ul className="public-outcomes">
-                    {outcomes.map((o: any) => (
+                  <ChapterList goals={outcomes} className="public-outcomes">
+                    {(o) => (
                       <li id={o.id} key={o.id}>
                         <span>
                           {outcomeKinds[o.kind] ?? "Tanulási eredmény"}
@@ -1487,14 +1486,14 @@ export function PublicArticle({
                         <ReadEntity
                           entity={Object.fromEntries(
                             Object.entries(o).filter(
-                              ([key]) => !["id", "text", "kind"].includes(key),
+                              ([key]) => !["id", "text", "kind", "chapter"].includes(key),
                             ),
                           )}
                           code={code}
                         />
                       </li>
-                    ))}
-                  </ul>
+                    )}
+                  </ChapterList>
                 </section>
               )}
               {e.lessons?.length > 0 && (
@@ -1651,6 +1650,7 @@ export function PublicOutcome({
             {ownerKind}: {owner?.name ?? node.owner}
           </a>
         </p>
+        {context.chapter && <p>{context.chapter}</p>}
         <h1>{node.name}</h1>
         <p>
           {owner?.type === "strand"

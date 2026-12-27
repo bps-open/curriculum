@@ -123,6 +123,16 @@ const hu = {
   blocks: "blokktípusok",
   linkHint: "webes hivatkozás",
   moveBlock: "blokk mozgatása",
+  listEditor: {
+    selectRows: "Kijelölés", groupRows: "Csoportba rendezés",
+    add: "Hozzáadás", done: "Kész", details: "Részletek", less: "Kevesebb adat",
+    insert: "Beszúrás alá", up: "Feljebb", down: "Lejjebb", move: "Mozgatás",
+    rename: "Átnevezés", ungroup: "Csoport felbontása", moved: "Áthelyezve",
+    required: "Adj meg egy szöveget.", empty: "Üres csoport", merge: "Összevonás",
+    duplicate: "Már van ilyen cím. Összevonod a két csoportot az első helyén?",
+    help: "Enter: új sor alatta. Esc: mégse. Mozgatás: ⌘ + ⌥ + ↑/↓ vagy Ctrl + Alt + ↑/↓.",
+    outside: "Csoporton kívül", remove: "Törlés",
+  },
   entityShortcut: "[[ vagy @",
 } as const;
 
@@ -230,9 +240,23 @@ const en = {
   blocks: "block types",
   linkHint: "web link",
   moveBlock: "move block",
+  listEditor: {
+    selectRows: "Select items", groupRows: "Group selected",
+    add: "Add", done: "Done", details: "Details", less: "Fewer details",
+    insert: "Insert below", up: "Move up", down: "Move down", move: "Move",
+    rename: "Rename", ungroup: "Ungroup", moved: "Moved",
+    required: "Enter some text.", empty: "Empty group", merge: "Merge",
+    duplicate: "This title already exists. Merge the two groups at the first position?",
+    help: "Enter: next row. Esc: cancel. Move: ⌘ + ⌥ + ↑/↓ or Ctrl + Alt + ↑/↓.",
+    outside: "Outside groups", remove: "Delete",
+  },
   entityShortcut: "[[ or @",
 } as const satisfies {
-  [K in keyof typeof hu]: (typeof hu)[K] extends string ? string : (typeof hu)[K];
+  [K in keyof typeof hu]: (typeof hu)[K] extends string
+    ? string
+    : (typeof hu)[K] extends Record<string, string>
+      ? Record<keyof (typeof hu)[K], string>
+      : (typeof hu)[K];
 };
 
 const labels = { hu, en };

@@ -1,4 +1,7 @@
 import { useState } from "react";
+import type { Outcome } from "./stage-goals";
+import { ChapterEditor } from "./ChapterEditor";
+import { ChapterField, ChapterTitle } from "./OutcomeChapter";
 import { ViewHeader } from "./ViewHeader";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -667,10 +670,13 @@ function GoalForm({
   const group = stage
     ? (entity.stageOutcomes ?? []).find((g: any) => g.stage === stage)
     : null;
-  const outcomes = stage ? (group?.outcomes ?? []) : (entity.outcomes ?? []);
+  const outcomes: Outcome[] = stage ? (group?.outcomes ?? []) : (entity.outcomes ?? []);
   const support = supportIndex(doc);
   function update(values: any[], summary?: string) {
     setEntity(replaceGoals(entity, stage, values, summary));
+  }
+  function updateGoal(index: number, goal: Outcome) {
+    update(outcomes.map((old, i) => (i === index ? goal : old)));
   }
   function add(value: string) {
     update([...outcomes, { id: newGoalId(), text: value }]);
@@ -718,6 +724,21 @@ function GoalForm({
           )}
         </Field>
       )}
+      {editing && (
+        <ChapterEditor
+          goals={outcomes}
+          disabled={busy}
+          createId={newGoalId}
+          protectedIds={
+            new Set(
+              outcomes
+                .filter((o) => support.has(`strand/${entity.id}#${o.id}`))
+                .map((o) => o.id),
+            )
+          }
+          onApply={update}
+        />
+      )}
       {!outcomes.length && (
         <p className="muted">
           Itt még nincsenek külön felvett tanulási eredmények.
@@ -726,21 +747,23 @@ function GoalForm({
             : ""}
         </p>
       )}
-      {outcomes.map((o: any, index: number) => (
+      {outcomes.map((o, index) => (
         <section className="goal-edit-row" key={o.id}>
           <div>
+            <ChapterTitle goals={outcomes} index={index} />
+            {editing && (
+              <ChapterField
+                goals={outcomes}
+                goal={o}
+                onChange={(next) => updateGoal(index, next)}
+              />
+            )}
             {editing ? (
               <Field>
                 Tanulási eredmény
                 <Textarea
                   value={o.text}
-                  onChange={(e) =>
-                    update(
-                      outcomes.map((v: any, i: number) =>
-                        i === index ? { ...v, text: e.target.value } : v,
-                      ),
-                    )
-                  }
+                  onChange={(e) => updateGoal(index, { ...o, text: e.target.value })}
                 />
               </Field>
             ) : (
@@ -1051,6 +1074,7 @@ function MappingForm({
           )}
           {(entity.learningOutcomes ?? []).map((o: any, index: number) => (
             <section key={o.id}>
+              <ChapterTitle goals={entity.learningOutcomes} index={index} />
               <Button
                 className="goal-select"
                 variant={index === selected ? "secondary" : "ghost"}

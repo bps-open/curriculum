@@ -499,6 +499,11 @@
   flex-wrap: wrap;
   font-size: 13px;
 }
+/* Moving up in a long text keeps the cursor below the save bar and the toolbar.
+   Only while the text has the focus: focusing a bar's button must not scroll. */
+main:has(.entity-save-bar):has(.ProseMirror:focus) {
+  scroll-padding-top: calc(var(--sticky-top, 0px) + 80px);
+}
 .entity-save-bar {
   position: sticky;
   top: 0;
@@ -735,6 +740,9 @@
 }
 .goal-workspace > ol > li + li {
   border-top: 1px solid var(--border);
+}
+.goal-workspace > ol h3 {
+  padding: 0 12px;
 }
 .goal-row {
   display: flex;

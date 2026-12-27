@@ -116,18 +116,27 @@
       <div class="pillar-copy">{{ owner.summary }}{% for part in owner.description %}{{ part }}{% endfor %}</div>
       {% for group in owner.groups %}
         <h4>{% if group.kind == "general" %}{{ texts.general_goals_heading }}{% elif group.kind == "stage" %}{{ texts.stage_goals_heading }} · {{ group.label }}{% else %}{{ texts.year_goals_heading }} · {{ group.label }}. {{ texts.year_label }}{% endif %}</h4>
-        {{ group.summary }}{{ group.body }}{% if group.outcomes %}<ul class="outcomes">{% for outcome in group.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul>{% endif %}
+        {{ group.summary }}{{ group.body }}{% if group.outcomes %}{% for part in group.outcome_groups %}
+        {% if part.chapter %}<h5>{{ part.chapter }}</h5>{% endif %}
+        <ul class="outcomes">{% for outcome in part.texts %}<li>{{ outcome }}</li>{% endfor %}</ul>
+      {% endfor %}{% endif %}
       {% endfor %}</div>{% endfor %}
   </section>{% endfor %}
   {% if show_modules or "programme" in blocks %}{% for year in years %}
   <section class="year" id="{{ year.id }}">
     <header class="year-header"><p class="eyebrow">{{ year.label }}</p><h2>{{ year.title }}</h2></header>
-    {% if "programme" in blocks %}<div class="year-summary">{{ year.summary_html }}</div><div class="year-body">{{ year.body_html }}</div>{% if year.outcomes %}<h4>{{ texts.outcomes_heading }}</h4><ul class="outcomes">{% for outcome in year.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul>{% endif %}{% endif %}
+    {% if "programme" in blocks %}<div class="year-summary">{{ year.summary_html }}</div><div class="year-body">{{ year.body_html }}</div>{% if year.outcomes %}<h4>{{ texts.outcomes_heading }}</h4>{% for part in year.outcome_groups %}
+        {% if part.chapter %}<h5>{{ part.chapter }}</h5>{% endif %}
+        <ul class="outcomes">{% for outcome in part.texts %}<li>{{ outcome }}</li>{% endfor %}</ul>
+      {% endfor %}{% endif %}{% endif %}
     {% if show_modules %}{% for module in year.modules %}
     <article class="module" id="{{ year.id }}-{{ module.id }}">
       <header class="module-header"><p class="eyebrow">{{ year.label }}{% if module.period %} / {{ module.period }}{% endif %}</p><h3>{{ module.name }}</h3>{% if "lessons" in blocks %}<p class="module-meta">{{ module.lesson_count }} {{ texts.lesson_count_label }}</p>{% endif %}</header>
       {% if "module" in blocks %}<div class="module-summary">{{ module.summary_html }}</div>{% endif %}
-      {% if "module_goals" in blocks and module.outcomes %}<h4>{{ texts.outcomes_heading }}</h4><ul class="outcomes">{% for outcome in module.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul>{% endif %}
+      {% if "module_goals" in blocks and module.outcomes %}<h4>{{ texts.outcomes_heading }}</h4>{% for part in module.outcome_groups %}
+        {% if part.chapter %}<h5>{{ part.chapter }}</h5>{% endif %}
+        <ul class="outcomes">{% for outcome in part.texts %}<li>{{ outcome }}</li>{% endfor %}</ul>
+      {% endfor %}{% endif %}
       {% if "module" in blocks and module.body_html %}<h4>{{ texts.narrative_heading }}</h4><div class="narrative">{{ module.body_html }}</div>{% endif %}
       {% if "lessons" in blocks %}{% if module.lesson_rows %}<h4>{{ texts.lessons_heading }}</h4>{% endif %}
       {% for lesson in module.lesson_rows %}

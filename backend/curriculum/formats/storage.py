@@ -353,6 +353,7 @@ class DocumentRows:
                     collection_key=collection,
                     local_id=value["id"],
                     text=value["text"],
+                    chapter=value.get("chapter"),
                     kind=value.get("kind"),
                     position=pos,
                     retired_at=None,
@@ -790,7 +791,9 @@ class RowDocument:
         return self.ref_index
 
     def outcome(self, row):
-        value = self.unpack(row, {"id": "local_id", "text": "text", "kind": "kind"})
+        value = self.unpack(
+            row, {"id": "local_id", "text": "text", "chapter": "chapter", "kind": "kind"}
+        )
         if "supports" in row.present_fields:
             value["supports"] = [
                 self.references()[r.target_id]

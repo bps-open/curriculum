@@ -83,6 +83,7 @@ def module_data(module, blocks):
         "summary_html": module["summary_html"] if "module" in blocks else "",
         "body_html": module["body_html"] if "module" in blocks else "",
         "outcomes": module["outcomes"] if "module_goals" in blocks else [],
+        "outcome_groups": module["outcome_groups"] if "module_goals" in blocks else [],
         "assessments": module["assessments"] if "assessment" in blocks else [],
         "criteria": module["criteria"] if "rubric" in blocks else [],
         "lesson_rows": (
@@ -101,6 +102,7 @@ def source_context(context):
                 "summary_html": year["summary_html"] if "programme" in blocks else "",
                 "body_html": year["body_html"] if "programme" in blocks else "",
                 "outcomes": year["outcomes"] if "programme" in blocks else [],
+                "outcome_groups": year["outcome_groups"] if "programme" in blocks else [],
                 "modules": (
                     [module_data(module, blocks) for module in year["modules"]]
                     if context["show_modules"]

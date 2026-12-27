@@ -135,6 +135,8 @@ export function AppFrame({
       className={cn(
         "flex min-h-dvh flex-col md:pl-60",
         context && "lg:pl-[320px]",
+        // The height of the header bar, for sticky elements inside the page.
+        header && "lg:[--sticky-top:4rem]",
         // Work mode: the grey canvas fills the page; the frame's own bars stay white.
         density === "admin" && "bg-bps-gray-0",
         className,

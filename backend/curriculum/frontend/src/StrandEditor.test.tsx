@@ -136,6 +136,45 @@ describe("curriculum tree", () => {
 });
 
 describe("stage goals", () => {
+  it("moves a stage goal under a chapter and keeps the reserved ID and type", async () => {
+    render(<Editor />);
+    openGoals();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Fejezetek és sorrend" }),
+    );
+    const list = within(await screen.findByRole("dialog"));
+    const press = (name: string) =>
+      fireEvent.click(list.getByRole("button", { name }));
+    const enter = (label: string, value: string) => {
+      const input = list.getByRole("textbox", { name: label });
+      fireEvent.change(input, { target: { value } });
+      fireEvent.keyDown(input, { key: "Enter" });
+    };
+    press("Új fejezet");
+    enter("Új fejezet", "Napló");
+    fireEvent.keyDown(list.getByRole("textbox", { name: "Új cél" }), {
+      key: "Escape",
+    });
+    press("Átvétel a piszkozatba");
+    expect(list.getByRole("alert")).toHaveTextContent("Napló");
+    fireEvent.keyDown(
+      list.getByRole("button", { name: /^Gyakorolja az én-üzenetet/ }),
+      { key: "ArrowDown", ctrlKey: true, altKey: true },
+    );
+    fireEvent.click(list.getByText("Gyakorolja az én-üzenetet."));
+    fireEvent.change(list.getByLabelText("Célfajta"), {
+      target: { value: "CanDo" },
+    });
+    press("Kész");
+    press("Átvétel a piszkozatba");
+    expect(goal(0, 1)).toEqual({
+      ...area.stageOutcomes[0].outcomes[1],
+      chapter: "Napló",
+      "x-bps-goalType": "CanDo",
+    });
+    expect(goal()).toEqual(area.stageOutcomes[0].outcomes[0]);
+  });
+
   it("labels a stage goal with one of the six types, with no feedback branch", () => {
     render(<Editor />);
     openGoals();
@@ -154,6 +193,27 @@ describe("stage goals", () => {
       text: "Pontosan megnevezi az érzést.",
     });
     expect(incompleteGoals(current)).toEqual([]);
+  });
+
+  it("groups adjacent goals without creating a goal and lets the editor clear the title", () => {
+    render(<Editor />);
+    openGoals();
+    type("Fejezetcím", "Önismeret");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Gyakorolja az én-üzenetet." }),
+    );
+    type("Fejezetcím", "Önismeret");
+    expect(screen.getAllByRole("heading", { name: "Önismeret" })).toHaveLength(
+      1,
+    );
+    expect(current.stageOutcomes[0].outcomes).toEqual(
+      area.stageOutcomes[0].outcomes.map((g) => ({
+        ...g,
+        chapter: "Önismeret",
+      })),
+    );
+    type("Fejezetcím", "");
+    expect(goal(0, 1)).toEqual(area.stageOutcomes[0].outcomes[1]);
   });
 
   it("protects a goal that modules build on and moves it with its id", () => {

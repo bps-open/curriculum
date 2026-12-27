@@ -573,6 +573,7 @@ const assert = require("node:assert/strict");
     });
     await checkDensityExamples(page);
     await checkIconAlignment(page);
+    await checkListEditor(page);
 
     // The component site: every page renders its example, on desktop and phone.
     const fits = () =>
@@ -927,4 +928,68 @@ async function checkIconAlignment(page) {
   const toast = page.getByRole("status");
   await checkCentered(toast.locator("> svg"), toast.getByRole("button"));
   await toast.getByRole("button").click();
+}
+
+async function checkListEditor(page) {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("http://ui.test/#/list-editor");
+  const demo = page.getByTestId("example");
+  page.setDefaultTimeout(5000);
+  const add = demo.getByRole("button", { name: "Új feladat", exact: true });
+  const task = demo.getByRole("textbox", { name: "Új feladat", exact: true });
+  await add.click();
+  await task.fill("Első bejegyzés");
+  await task.press("Enter");
+  assert.ok(await task.evaluate((el) => el === document.activeElement && !el.value));
+  await task.fill("Második bejegyzés");
+  await task.press("Enter");
+  await task.press("Escape");
+  assert.equal(await demo.locator("[data-entry]:visible").count(), 5);
+  await demo.getByRole("tab").last().click();
+  const chapters = demo.locator("div[data-block]:has([data-heading])");
+  const source = chapters.first().locator("[data-grip]").last();
+  const target = chapters.last().locator("[data-grip]").nth(1);
+  const start = await source.boundingBox(),
+    end = await target.boundingBox();
+  await page.mouse.move(start.x + 12, start.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(end.x + 40, end.y + end.height - 2, { steps: 9 });
+  await page.mouse.up();
+  assert.equal(await chapters.last().locator("[data-grip]").count(), 4);
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await chapters
+    .first()
+    .getByRole("button", { name: /^Új cél/ })
+    .click();
+  const goal = demo.getByRole("textbox", { name: "Új cél", exact: true });
+  await goal.fill("Új elem");
+  await demo.getByRole("button", { name: "Részletek", exact: true }).click();
+  await demo.getByRole("combobox").first().selectOption({ index: 2 });
+  await goal.press("Enter");
+  assert.ok(await goal.evaluate((el) => el === document.activeElement));
+  await goal.press("Escape");
+  assert.equal(await chapters.first().getByText("Új elem", { exact: true }).count(), 1);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await demo.getByRole("button", { name: "Új fejezet", exact: true }).click();
+  const chapter = demo.getByRole("textbox", { name: "Új fejezet", exact: true });
+  await chapter.fill("Közös munka");
+  await chapter.press("Enter");
+  await goal.press("Escape");
+  const save = demo.getByRole("button", { name: "Mentés", exact: true });
+  await save.click();
+  assert.ok(await demo.getByText(/üres fejezethez/).isVisible());
+  await chapters
+    .last()
+    .getByRole("button", { name: /^Új cél/ })
+    .click();
+  await goal.fill("Visszajelzést kér.");
+  await goal.press("Enter");
+  await goal.press("Escape");
+  await save.click();
+  assert.equal(await demo.getByText(/üres fejezethez/).count(), 0);
+  await demo.getByRole("tab").first().click();
+  assert.equal(await demo.locator("[data-entry]:visible").count(), 5);
+  page.setDefaultTimeout(30000);
 }

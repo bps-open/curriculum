@@ -11,6 +11,8 @@ import {
 } from "@bps/ui/react";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { ChapterField, ChapterTitle, GoalTypeField } from "./OutcomeChapter";
+import { ChapterEditor } from "./ChapterEditor";
 import { contentHref } from "./model";
 import { ownedOutcomes } from "./outcome-context";
 import { base, useLocation } from "./router";
@@ -78,11 +80,16 @@ export function StrandEditor({
     onChange((old) =>
       withStage(old, stage, { outcomes: change(goalsOf(old, stage)) }, order),
     );
+  const reservedIds = [...usedIds, ...ownedOutcomes(strand).map((g) => g.id)];
+  const protectedIds = new Set<string>();
+  const prefix = "strand/" + strand.id + "#";
+  for (const owner of doc.entities)
+    for (const outcome of ownedOutcomes(owner))
+      for (const ref of outcome.supports ?? [])
+        if (ref.startsWith(prefix)) protectedIds.add(ref.slice(prefix.length));
+
   function add() {
-    const id = nextGoalId([
-      ...usedIds,
-      ...ownedOutcomes(strand).map((g) => g.id),
-    ]);
+    const id = nextGoalId(reservedIds);
     setGoals((old) => [...old, { id, text: "" }]);
     setPicked(id);
   }
@@ -151,6 +158,14 @@ export function StrandEditor({
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold">Célok</h2>
+              <ChapterEditor
+                goals={goals}
+                disabled={disabled}
+                usedIds={reservedIds}
+                defs={defs}
+                protectedIds={protectedIds}
+                onApply={(next) => setGoals(() => next)}
+              />
               <Button
                 type="button"
                 variant="outline"
@@ -167,8 +182,9 @@ export function StrandEditor({
             ) : (
               <div className="goal-workspace">
                 <ol aria-label="Célok">
-                  {goals.map((g) => (
+                  {goals.map((g, index) => (
                     <li key={g.id}>
+                      <ChapterTitle goals={goals} index={index} />
                       <button
                         type="button"
                         className="goal-row"
@@ -188,6 +204,7 @@ export function StrandEditor({
                   code={code}
                   reference={`strand/${strand.id}#${goal.id}`}
                   goal={goal}
+                  goals={goals}
                   doc={doc}
                   defs={defs}
                   disabled={disabled}
@@ -242,19 +259,11 @@ export function StrandEditor({
   );
 }
 
-const goalTypes = [
-  "Understand",
-  "CanDo",
-  "Practice",
-  "Habit",
-  "Attitude",
-  "Encounter",
-];
-
 function GoalPanel({
   code,
   reference,
   goal,
+  goals,
   doc,
   defs,
   disabled,
@@ -270,6 +279,7 @@ function GoalPanel({
   code: string;
   reference: string;
   goal: Outcome;
+  goals: Outcome[];
   doc: Document;
   defs: any;
   disabled: boolean;
@@ -290,6 +300,12 @@ function GoalPanel({
   return (
     <section aria-label="Kijelölt cél" className="goal-panel">
       <p className="text-xs text-muted-foreground">{reference}</p>
+      <ChapterField
+        goal={goal}
+        goals={goals}
+        disabled={disabled}
+        onChange={onChange}
+      />
       <Field className="field">
         <span>Cél</span>
         <Textarea
@@ -299,25 +315,12 @@ function GoalPanel({
           onChange={(e) => onChange({ ...goal, text: e.target.value })}
         />
       </Field>
-      <Field className="field">
-        <span>Célfajta</span>
-        <Select
-          disabled={disabled}
-          value={goal["x-bps-goalType"] ?? ""}
-          onChange={(e) => {
-            const next: Outcome = { ...goal, "x-bps-goalType": e.target.value };
-            if (!e.target.value) delete next["x-bps-goalType"];
-            onChange(next);
-          }}
-        >
-          <option value="">Nincs megadva</option>
-          {goalTypes.map((type) => (
-            <option key={type} value={type}>
-              {defs[type]?.["x-hu"]?.label ?? type}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      <GoalTypeField
+        goal={goal}
+        defs={defs}
+        disabled={disabled}
+        onChange={onChange}
+      />
       <Field className="field">
         <span>Pedagógiai szakasz</span>
         <Select

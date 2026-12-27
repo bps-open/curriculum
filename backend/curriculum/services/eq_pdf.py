@@ -13,6 +13,7 @@ from curriculum.services.markdown import safe_markdown
 from curriculum.services.publication_selection import (
     MODULE_BLOCKS,
     descendant_ids,
+    goal_lists,
     original_selection,
     pillar_context,
     selected_pillars,
@@ -54,7 +55,7 @@ def module_context(unit, entities, prose, texts):
         ),
         "summary_html": prose(unit.get("summary")),
         "body_html": prose(unit.get("body")),
-        "outcomes": [prose(o["text"]) for o in unit.get("learningOutcomes", [])],
+        **goal_lists(unit.get("learningOutcomes", []), prose),
         "assessments": [prose(a) for a in unit.get("assessmentTasks", [])],
         "criteria": [
             {"name": r["criterion"], "description_html": prose(r.get("description"))}
@@ -185,7 +186,7 @@ def publication_context(
                 or texts["programme_fallback"],
                 "summary_html": prose(programme.get("summary")),
                 "body_html": prose(programme.get("body")),
-                "outcomes": [prose(o["text"]) for o in programme.get("learningOutcomes", [])],
+                **goal_lists(programme.get("learningOutcomes", []), prose),
                 "modules": [module_context(unit, entities, prose, texts) for unit in units],
             }
         )

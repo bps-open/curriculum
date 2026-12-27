@@ -227,7 +227,8 @@ export function RichTextToolbar({
   );
 
   return (
-    <>
+    // Sticks below the page's own sticky bars; phones have no room for both.
+    <div className="z-[1] rounded-t-sm bg-background md:sticky md:top-[var(--sticky-top,0px)]">
       <div
         role="toolbar"
         aria-label={`${label}: ${labels.formatting}`}
@@ -316,6 +317,6 @@ export function RichTextToolbar({
           close={() => setLinkOpen(false)}
         />
       )}
-    </>
+    </div>
   );
 }

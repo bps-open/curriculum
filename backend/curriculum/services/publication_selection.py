@@ -2,6 +2,7 @@
 
 import re
 from collections import defaultdict
+from itertools import groupby
 
 from curriculum.formats.storage import GRAPH_KEY
 
@@ -117,6 +118,18 @@ def stage_years(document, stage):
     return document.get("vocabularies", {}).get("stages", {}).get(stage, {}).get("yearGroups", [])
 
 
+def goal_lists(goals, prose):
+    """Keep the flat text list available to custom publication templates."""
+    groups = [
+        {"chapter": title, "texts": [prose(goal["text"]) for goal in items]}
+        for title, items in groupby(goals, key=lambda goal: goal.get("chapter"))
+    ]
+    return {
+        "outcome_groups": groups,
+        "outcomes": [text for group in groups for text in group["texts"]],
+    }
+
+
 def goal_groups(document, strand, selection, prose):
     blocks = set(selection["blocks"])
     years = selection["years"]
@@ -129,7 +142,7 @@ def goal_groups(document, strand, selection, prose):
                 "label": "",
                 "summary": "",
                 "body": "",
-                "outcomes": [prose(o["text"]) for o in general],
+                **goal_lists(general, prose),
             }
         )
     if "stage_goals" in blocks:
@@ -137,7 +150,7 @@ def goal_groups(document, strand, selection, prose):
             stage = group["stage"]
             if years is not None and not set(years).intersection(stage_years(document, stage)):
                 continue
-            outcomes = [prose(o["text"]) for o in group.get("outcomes", [])]
+            outcomes = group.get("outcomes", [])
             summary = prose(group.get("summary"))
             body = prose(group.get("body"))
             if outcomes or summary or body:
@@ -145,14 +158,14 @@ def goal_groups(document, strand, selection, prose):
                     {
                         "kind": "stage",
                         "label": stage,
-                        "outcomes": outcomes,
+                        **goal_lists(outcomes, prose),
                         "summary": summary,
                         "body": body,
                     }
                 )
     if "year_goals" in blocks:
         owned = {
-            f"strand/{strand['id']}#{o['id']}": o["text"]
+            f"strand/{strand['id']}#{o['id']}": o
             for o in general
             + [o for g in strand.get("stageOutcomes", []) for o in g.get("outcomes", [])]
         }
@@ -162,14 +175,14 @@ def goal_groups(document, strand, selection, prose):
             if ref in owned:
                 for year in placement.get("yearGroups", []):
                     if years is None or year in years:
-                        annual[year][ref] = prose(owned[ref])
+                        annual[year][ref] = owned[ref]
         groups.extend(
             {
                 "kind": "year",
                 "label": year,
                 "summary": "",
                 "body": "",
-                "outcomes": list(outcomes.values()),
+                **goal_lists(outcomes.values(), prose),
             }
             for year, outcomes in sorted(annual.items())
         )

@@ -58,6 +58,29 @@ it("offers compact module links in recorded programme order and counts only the 
     "/curriculum/browse/TEST/?dy=2&view=browse-overview",
   );
 });
+it("shows a chapter once per consecutive run and keeps individual goal links", () => {
+  const entity = {
+    type: "unit",
+    id: "test",
+    name: "Modul",
+    learningOutcomes: [
+      { id: "lo-1", chapter: "Érzések", text: "Felismeri" },
+      { id: "lo-2", chapter: "Érzések", text: "Megnevezi" },
+      { id: "lo-3", text: "Segítséget kér" },
+      { id: "lo-4", chapter: "Érzések", text: "Megosztja" },
+    ],
+  };
+  render(<PublicArticle entity={entity} doc={source} code="TEST" search="" />);
+  expect(screen.getAllByRole("heading", { name: "Érzések" })).toHaveLength(2);
+  expect(screen.getAllByText("Érzések")).toHaveLength(2);
+  const first = document.getElementById("lo-1")!.parentElement!;
+  expect(within(first).getAllByRole("listitem")).toHaveLength(2);
+  expect(first.previousElementSibling).toHaveTextContent("Érzések");
+  expect(first).not.toHaveTextContent("Segítséget kér");
+  expect(screen.getAllByRole("link", { name: /Eredmény és kapcsolatai/ })).toHaveLength(4);
+  expect(document.getElementById("lo-2")).toHaveTextContent("Megnevezi");
+});
+
 it("keeps source evidence separate while rendering real lesson links, goal contributions and rubric tables", () => {
   render(
     <PublicArticle

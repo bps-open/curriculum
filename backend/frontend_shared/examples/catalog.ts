@@ -60,6 +60,7 @@ export const catalog: { group: string; entries: CatalogEntry[] }[] = [
     group: "Tartalom",
     entries: [
       { id: "card", title: "Card", description: "Keretezett tartalmi egység. A `tone` jelzi a teendőt, a sikert vagy a hírt." },
+      { id: "list-editor", title: "ListEditor", adminPreview: true, sources: ["list-editor", "list-editor-order", "list-editor-move"], description: "Szerkeszthető lista. Az Enter új sort nyit az aktuális alatt, az üres sorból az Escape kilép. A hat ponttal egy elemet vagy egy egész csoportot mozgathatsz. A feladatlista és a fejezetes célok ugyanazt a komponenst használják." },
       { id: "list", title: "List", description: "Sorok címmel, kiegészítő adattal és rövid állapottal. Linkhez `asChild` kell." },
       { id: "table", title: "Table", description: "Egyszerű táblázat saját görgethető keretben. A számokat igazítsd jobbra." },
       { id: "data-table", title: "DataTable", description: "Sűrű munkatársi lista rendezéssel és lapozással; telefonon kártyalistává alakul. Az adatot, a rendezést és az oldalszámot az alkalmazás tartja." },

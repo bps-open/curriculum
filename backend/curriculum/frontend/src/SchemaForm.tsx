@@ -31,6 +31,8 @@ import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { CurriculumMarkdownEditor } from "./EntityLinks";
 import { CurriculumImagePreviews } from "./CurriculumImages";
 import { Provenance } from "./OriginLabels";
+import { ChapterEditor } from "./ChapterEditor";
+import { ChapterField, ChapterTitle } from "./OutcomeChapter";
 import { RubricTable } from "./RubricTable";
 import { base } from "./router";
 import type { Entity } from "./workflow-model";
@@ -195,6 +197,7 @@ const captions: Record<string, string> = {
   code: "Kód",
   name: "Név",
   text: "Tanulási eredmény",
+  chapter: "Fejezetcím",
   id: "Azonosító",
   type: "Tartalomtípus",
   body: "Leírás",
@@ -848,6 +851,40 @@ function ArrayField(props: Props) {
   return (
     <fieldset className="form-array">
       <legend>{label}</legend>
+      {isGoalList && itemSchema.properties?.text && (
+        <ChapterEditor
+          goals={values}
+          usedIds={props.outcomeIds}
+          disabled={disabled}
+          defs={defs}
+          onApply={onChange}
+          details={(goal, update) => {
+            const { id, text, chapter, ...rest } = goal;
+            const properties = Object.fromEntries(
+              Object.entries(itemSchema.properties).filter(
+                ([key]) => !["id", "text", "chapter"].includes(key),
+              ),
+            );
+            return (
+              <SchemaField
+                {...props}
+                field=""
+                label="A cél adatai"
+                value={rest}
+                schema={{ ...itemSchema, properties, required: [] }}
+                onChange={(next) =>
+                  update({
+                    id,
+                    text,
+                    ...(chapter !== undefined ? { chapter } : {}),
+                    ...next,
+                  })
+                }
+              />
+            );
+          }}
+        />
+      )}
       {!values.length && <p className="muted text-sm">Még nincs megadva.</p>}
       {field === "rubric" ? (
         // The narrow table cells keep plain, always open text fields.
@@ -909,14 +946,21 @@ function ArrayField(props: Props) {
             const setRow = (next: any) =>
               onChange(values.map((old, index) => (index === i ? next : old)));
             const key = "supports";
-            const { text, supports, ...details } = row;
+            const { text, chapter, supports, ...details } = row;
             const fields = Object.fromEntries(
               Object.entries(itemSchema.properties).filter(
-                ([name]) => name !== "text" && name !== "supports",
+                ([name]) => !["text", "chapter", "supports"].includes(name),
               ),
             );
             return (
               <li key={row.id ?? i} className="outcome-item">
+                <ChapterTitle goals={values} index={i} />
+                <ChapterField
+                  goal={row}
+                  goals={values}
+                  disabled={disabled}
+                  onChange={setRow}
+                />
                 <div className="outcome-head">
                   <div className="min-w-0 flex-1">
                     <InlineEdit
@@ -968,6 +1012,7 @@ function ArrayField(props: Props) {
                       setRow({
                         ...next,
                         text,
+                        ...(chapter !== undefined ? { chapter } : {}),
                         ...(supports !== undefined ? { supports } : {}),
                       })
                     }

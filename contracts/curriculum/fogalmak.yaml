@@ -543,6 +543,9 @@ fields:
     text:
       label: szöveg
       definition: "Maga az állítás."
+    chapter:
+      label: Fejezetcím
+      definition: "Az egymást követő, azonos című célok közös alcíme egy céllistán belül. Egyetlen cél is kaphat fejezetcímet. A cím elhagyható, önálló célként nem hivatkozható."
     kind:
       label: fajta
       definition: "A cél durva besorolása: mit ismer, mit ért, mire képes, rutinszerű tudás, attitűd. Nem kötelező. A szakaszcél és a pillércél a célfajtát az x-bps-goalType címkében kapja, a modulcélnál a visszajelzési cél (x-bps-goal) dönt."

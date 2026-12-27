@@ -940,6 +940,7 @@ class CurriculumOutcome(models.Model):
         help_text="A forrás Outcome.id, nem sorszámozzuk újra.",
     )
     text = models.TextField(default="", blank=True)
+    chapter = models.TextField(null=True, blank=True)
     kind = models.CharField(
         max_length=16,
         null=True,

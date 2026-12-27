@@ -250,6 +250,14 @@
             "definition": "Maga az állítás."
           }
         },
+        "chapter": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-hu": {
+            "label": "Fejezetcím",
+            "definition": "Az egymást követő, azonos című célok közös alcíme egy céllistán belül. Egyetlen cél is kaphat fejezetcímet. A cím elhagyható, önálló célként nem hivatkozható."
+          }
+        },
         "kind": {
           "enum": [
             "knowledge",
@@ -4770,6 +4778,14 @@
             "definition": "Maga az állítás."
           }
         },
+        "chapter": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-hu": {
+            "label": "Fejezetcím",
+            "definition": "Az egymást követő, azonos című célok közös alcíme egy céllistán belül. Egyetlen cél is kaphat fejezetcímet. A cím elhagyható, önálló célként nem hivatkozható."
+          }
+        },
         "kind": {
           "enum": [
             "knowledge",
@@ -4838,6 +4854,14 @@
           "x-hu": {
             "label": "szöveg",
             "definition": "Maga az állítás."
+          }
+        },
+        "chapter": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-hu": {
+            "label": "Fejezetcím",
+            "definition": "Az egymást követő, azonos című célok közös alcíme egy céllistán belül. Egyetlen cél is kaphat fejezetcímet. A cím elhagyható, önálló célként nem hivatkozható."
           }
         },
         "x-bps-goalType": {

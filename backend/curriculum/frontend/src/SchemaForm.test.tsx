@@ -296,6 +296,18 @@ describe("structured schema editing", () => {
       0,
     );
     expect(list.getAllByDisplayValue(/A modul .* célja\./)).toHaveLength(2);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Fejezetek és sorrend" }),
+    );
+    const sheet = within(screen.getByRole("dialog"));
+    fireEvent.click(sheet.getByText("A modul egyik célja.", { exact: true }));
+    const draft = sheet.getByRole("textbox", { name: "Új cél" });
+    fireEvent.change(draft, { target: { value: "Módosított modulcél." } });
+    fireEvent.click(sheet.getByRole("button", { name: "Kész" }));
+    fireEvent.click(
+      sheet.getByRole("button", { name: "Átvétel a piszkozatba" }),
+    );
+    expect(list.getByDisplayValue("Módosított modulcél.")).toBeVisible();
     expect(list.getByText(pillarGoal.name)).toBeVisible();
     fireEvent.click(
       list.getByRole("button", {
