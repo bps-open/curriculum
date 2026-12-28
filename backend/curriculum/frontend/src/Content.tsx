@@ -1,3 +1,4 @@
+import { isHtml, Questions, ResourceLinks, ToolHtml } from "./ToolContent";
 import { Button, Field, Select, Textarea, Input } from "@bps/ui/react";
 import {
   createContext,
@@ -209,11 +210,12 @@ function EntityDocument({
   const [remote, setRemote] = useState<any>();
   const client = useQueryClient();
   const [moduleActive, setModuleActive] = useState(false);
-  const blocked = busy || moduleActive || publishRevision !== undefined;
+  const [uploading, setUploading] = useState(false);
+  const blocked = uploading || busy || moduleActive || publishRevision !== undefined;
   const dirty = JSON.stringify(draft) !== JSON.stringify(original);
   // An opened goal is not part of the draft until it is finished.
   const [goalOpen, setGoalOpen] = useState(false);
-  useDirty(dirty || goalOpen);
+  useDirty(dirty || uploading || goalOpen);
   const defs = schema?.$defs ?? {};
   const properties =
     defs[draft.type.charAt(0).toUpperCase() + draft.type.slice(1)]
@@ -446,6 +448,7 @@ function EntityDocument({
   const groupedFields = (
     <FormattedTextContext.Provider value={formatted}>
       <EntityFields
+        onUploading={setUploading}
         draft={draft}
         original={original}
         defs={defs}
@@ -910,7 +913,8 @@ export function ReadEntity({ entity, code }: { entity: any; code: string }) {
       {entity.body && (
         <>
           <Provenance compact entity={entity} field="body" />
-          <Markdown>{wikiLinks(entity.body, readerBase, title)}</Markdown>
+          {entity.type === "tool" && isHtml(entity.body) ? <ToolHtml value={entity.body} /> :
+            <Markdown>{wikiLinks(entity.body, readerBase, title)}</Markdown>}
         </>
       )}
       {Object.entries(entity)
@@ -923,6 +927,9 @@ export function ReadEntity({ entity, code }: { entity: any; code: string }) {
           <section key={key}>
             <h2>{fieldLabel(key, {})}</h2>
             <Provenance compact entity={entity} field={key} />
+            {entity.type === "tool" && key === "resources" && Array.isArray(value) && (
+              <ResourceLinks resources={value} />
+            )}
             <Value value={value} field={key} code={code} />
           </section>
         ))}
@@ -941,6 +948,8 @@ function Value({
   const title = useContext(LinkTitleContext);
   const href = useContext(LinkHrefContext);
   if (value === null || value === undefined) return null;
+  if (field === "questionGroups" && Array.isArray(value))
+    return <Questions groups={value} />;
   if (field === "rubric" && Array.isArray(value))
     return value.length ? (
       <RubricTable

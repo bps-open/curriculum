@@ -56,15 +56,16 @@ def replace_document_images(document, replacements):
 def is_scoped_image(curriculum, path, scope):
     revision_field = "draft_revision" if scope == "preview" else "revision"
     revision = getattr(curriculum, revision_field)
-    key = f"curriculum:{scope}-image-urls:{curriculum.pk}:{revision}"
+    key = f"curriculum:{scope}-asset-urls:{curriculum.pk}:{revision}"
     paths = cache.get(key)
     if paths is None:
         doc = scoped_document(curriculum, scope)
-        urls = set(image_urls(doc)) | resource_urls(doc)
+        urls = {url for url in image_urls(doc) if "/curriculum/attachments/" not in url}
+        urls.update(resource_urls(doc))
         paths = frozenset(
             url
             for url in (url.removeprefix(IMAGE_ORIGIN) for url in urls)
-            if url.startswith("/curriculum/images/")
+            if url.startswith(("/curriculum/images/", "/curriculum/attachments/"))
         )
         cache.set(key, paths, timeout=300)
     current = (

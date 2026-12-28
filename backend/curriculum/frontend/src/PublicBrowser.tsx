@@ -1,3 +1,4 @@
+import { isHtml, ResourceLinks, ToolHtml } from "./ToolContent";
 import { lazy, Suspense, useEffect, useMemo, type MouseEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Markdown from "./ScopedMarkdown";
@@ -1279,13 +1280,13 @@ export function PublicArticle({
                   className="public-introduction"
                   id={e.type === "strand" ? "vision" : undefined}
                 >
-                  <Markdown>
+                  {e.type === "tool" && e.body && isHtml(e.body) ? <ToolHtml value={e.body} /> : <Markdown>
                     {wikiLinks(
                       text(e.body || e.description),
                       linkHref,
                       linkTitle,
                     )}
-                  </Markdown>
+                  </Markdown>}
                   <Provenance
                     compact
                     entity={e}
@@ -1586,6 +1587,7 @@ export function PublicArticle({
                 </section>
               )}
               <section className="public-additional-content">
+                {e.type === "tool" && e.resources?.length > 0 && <ResourceLinks resources={e.resources} />}
                 <ReadEntity entity={extra} code={code} />
               </section>
               <details id="sources" className="public-source-details">

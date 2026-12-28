@@ -1,3 +1,4 @@
+import { ToolEditor } from "./ToolEditor";
 import { FormSection, SearchSelect } from "@bps/ui/react";
 import type { Dispatch, SetStateAction } from "react";
 import { type Choice, fieldLabel, SchemaField } from "./SchemaForm";
@@ -74,6 +75,7 @@ export function EntityFields({
   stages,
   blocked,
   setDraft,
+  onUploading,
 }: {
   draft: any;
   original: any;
@@ -83,10 +85,33 @@ export function EntityFields({
   doc?: Document;
   stages: string[];
   blocked: boolean;
+  onUploading?: (busy: boolean) => void;
   setDraft: Dispatch<SetStateAction<any>>;
 }) {
-  const fieldGroups =
-    draft.type === "lesson"
+  const tool = draft.type === "tool";
+  const fieldGroups = tool
+    ? ([
+        [
+          "Besorolás és kapcsolatok",
+          [
+            "status",
+            "visibility",
+            "participants",
+            "strands",
+            "concepts",
+            "activities",
+            "rulerSkills",
+            "introducedInYear",
+            "aliases",
+            "tags",
+          ],
+        ],
+        [
+          "Források és átnézés",
+          ["source", "provenance", "rights", "alignments", "contributors"],
+        ],
+      ] as const)
+    : draft.type === "lesson"
       ? ([
           [
             "Foglalkozás alapadatai",
@@ -152,6 +177,17 @@ export function EntityFields({
     "id",
     "type",
     ...timing,
+    ...(tool
+      ? [
+          "name",
+          "summary",
+          "body",
+          "questionGroups",
+          "usageContexts",
+          "tips",
+          "resources",
+        ]
+      : []),
     ...fieldGroups.flatMap(([, fields]) => [...fields]),
   ]);
   const other = Object.keys(properties).filter((k) => !used.has(k));
@@ -221,10 +257,12 @@ export function EntityFields({
           disabled={blocked}
           required={key === "name"}
           onChange={(value) =>
-            setDraft((old: any) => ({ ...old, [key]: value }))
+            tool
+              ? updateField(key, value)
+              : setDraft((old: any) => ({ ...old, [key]: value }))
           }
         />
-        {key !== "name" && Object.hasOwn(draft, key) && (
+        {key !== "name" && !tool && Object.hasOwn(draft, key) && (
           <button
             type="button"
             className="text-link text-xs"
@@ -239,6 +277,21 @@ export function EntityFields({
     );
   return (
     <>
+      {tool && (
+        <ToolEditor
+          onUploading={onUploading}
+          draft={draft}
+          disabled={blocked}
+          field={(key) => properties[key] && directField(key)}
+          change={updateField}
+          append={(resource) =>
+            setDraft((old: any) => ({
+              ...old,
+              resources: [...(old.resources ?? []), resource],
+            }))
+          }
+        />
+      )}
       {[...fieldGroups, ["További részletek", other] as const].map(
         ([label, fields], index) => {
           const keys = [...fields].filter(
@@ -292,7 +345,7 @@ export function EntityFields({
             <details
               className="editor-group"
               key={label}
-              open={index === 0 || index === 1}
+              open={!tool && (index === 0 || index === 1)}
             >
               <summary>
                 {label}{" "}

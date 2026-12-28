@@ -1,6 +1,7 @@
 """Safe public HTML without trusting HTML or URL schemes from curriculum text."""
 
 import html
+import re
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
@@ -48,7 +49,14 @@ class CleanHTML(HTMLParser):
         attributes = ""
         if tag == "a":
             href = dict(attrs).get("href", "")
-            parsed = urlsplit(href)
+            if not href:
+                self.parts.append("<a>")
+                return
+            try:
+                parsed = urlsplit(href)
+            except ValueError:
+                self.parts.append("<a>")
+                return
             if parsed.scheme in {"http", "https"} or (
                 not parsed.scheme
                 and not parsed.netloc
@@ -68,7 +76,7 @@ class CleanHTML(HTMLParser):
         self.parts.append(html.escape(data))
 
 
-def safe_markdown(text, code, names=None, *, scope="public"):
+def safe_markdown(text, code, names=None, *, scope="public", tool_html=False):
     """`names` maps references to current titles for links written without a label."""
     names = names or {}
 
@@ -89,5 +97,9 @@ def safe_markdown(text, code, names=None, *, scope="public"):
     # Preserve the Markdown blockquote marker while escaping raw HTML.
     escaped = html.escape(LINK.sub(link, text)).replace("&gt;", ">")
     parser = CleanHTML()
+    if tool_html and re.match(r"\s*<(?:!doctype html|[a-z][\w-]*[\s/>])", text, re.IGNORECASE):
+        parser.feed(text)
+        parser.close()
+        return mark_safe("".join(parser.parts))
     parser.feed(markdown.markdown(escaped, extensions=["tables", "fenced_code"]))
     return mark_safe("".join(parser.parts))

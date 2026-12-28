@@ -106,6 +106,7 @@ def browse_detail(cur, document, kind, slug, scope):
             entity.get("body") or entity.get("summary") or "",
             cur.code,
             reference_names(document),
+            tool_html=kind == "tool" and bool(entity.get("body")),
             scope=scope,
         ),
         "outcome_groups": list(legacy.outcome_lists(entity)),

@@ -18,7 +18,7 @@ export class ApiError extends Error {
     );
   }
 }
-function csrf() {
+export function csrf() {
   if (document.getElementById("curriculum-app")?.dataset.csrf)
     return document.getElementById("curriculum-app")!.dataset.csrf!;
   return (
