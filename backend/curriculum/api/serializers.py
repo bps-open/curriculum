@@ -23,6 +23,13 @@ class MutationSerializer(serializers.Serializer):
     object_type = serializers.CharField(required=False)
 
 
+class EntitiesMutationSerializer(serializers.Serializer):
+    base_revision = serializers.IntegerField(min_value=0)
+    entities = serializers.ListField(
+        child=serializers.JSONField(), allow_empty=False, max_length=100
+    )
+
+
 class PresenceSerializer(serializers.Serializer):
     dirty = serializers.BooleanField()
 

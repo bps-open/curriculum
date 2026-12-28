@@ -172,30 +172,6 @@ export function groupedTasks(
   return result;
 }
 
-/** Preserve stage order, optional fields and extensions when editing one goal group. */
-export function replaceGoals(
-  entity: Entity,
-  stage: string,
-  outcomes: any[],
-  summary?: string,
-): Entity {
-  if (!stage) return { ...entity, outcomes };
-  const groups = entity.stageOutcomes ?? [];
-  const existing = groups.find((group: any) => group.stage === stage);
-  const next = {
-    ...existing,
-    stage,
-    outcomes,
-    ...(summary === undefined ? {} : { summary }),
-  };
-  return {
-    ...entity,
-    stageOutcomes: existing
-      ? groups.map((group: any) => (group.stage === stage ? next : group))
-      : [...groups, next],
-  };
-}
-
 /** Outcome fragments use letters followed by positive decimal groups (schema 0.7). */
 export function newGoalId(): string {
   return (

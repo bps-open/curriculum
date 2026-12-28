@@ -2,8 +2,8 @@ import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } fr
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Undo2 } from "lucide-react";
 import { Button } from "./button";
 import { Checkbox } from "./checkbox";
-import { Input } from "./input";
 import { useLabels } from "./labels";
+import { Textarea } from "./textarea";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "./popover";
 import { cn } from "./utils";
 import {
@@ -37,6 +37,8 @@ export type ListEditorProps<T extends ListEditorItem> = {
   renderLeading?: (item: T, update: (item: T) => void) => ReactNode;
   renderMeta?: (item: T) => ReactNode;
   renderDetails?: (item: T, update: (item: T) => void) => ReactNode;
+  /** The reason why this item cannot be deleted, if there is one. */
+  keepReason?: (item: T) => string | undefined;
 };
 
 type Draft<T> = { row: ListEditorEntry<T>; fresh: boolean; place?: Place; full: boolean };
@@ -59,7 +61,7 @@ function ItemEditor<T extends ListEditorItem>({
   commit: (next: boolean) => void;
   details: ListEditorProps<T>["renderDetails"];
   error?: string;
-  inputRef: React.RefObject<HTMLInputElement | null>;
+  inputRef: React.RefObject<HTMLTextAreaElement | null>;
   helpId: string;
 }) {
   const { listEditor: l, cancel: cancelLabel } = useLabels();
@@ -82,7 +84,10 @@ function ItemEditor<T extends ListEditorItem>({
         }
       }}
     >
-      <Input
+      {/* Long titles wrap, but a title never contains a line break. */}
+      <Textarea
+        rows={1}
+        className="min-h-0 resize-none [field-sizing:content]"
         ref={inputRef}
         aria-label={label}
         aria-describedby={helpId}
@@ -90,7 +95,7 @@ function ItemEditor<T extends ListEditorItem>({
         value={row.title}
         aria-invalid={!!error}
         enterKeyHint="next"
-        onChange={(e) => change({ ...draft, row: { ...row, title: e.target.value } })}
+        onChange={(e) => change({ ...draft, row: { ...row, title: e.target.value.replace(/\s*\n\s*/g, " ") } })}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.nativeEvent.isComposing && !e.defaultPrevented) {
             e.preventDefault();
@@ -145,6 +150,7 @@ export function ListEditor<T extends ListEditorItem>({
   renderLeading,
   renderMeta,
   renderDetails,
+  keepReason,
 }: ListEditorProps<T>) {
   const { listEditor: l, undo, moreActions, cancel } = useLabels();
   const [draft, setDraft] = useState<Draft<T>>();
@@ -158,7 +164,7 @@ export function ListEditor<T extends ListEditorItem>({
 
   const [message, setMessage] = useState("");
   const [merging, setMerging] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const helpId = useId();
   const focus = useRef<{ id: string; caret?: number } | null>(null);
   const moves = useListMoves(value, move);
@@ -296,6 +302,7 @@ export function ListEditor<T extends ListEditorItem>({
   }
   function menu(row: ListEditorEntry<T>) {
     const group = isGroup(row);
+    const keep = group ? undefined : keepReason?.(row);
     if (selection) {
       if (group) return null;
       return (
@@ -322,14 +329,14 @@ export function ListEditor<T extends ListEditorItem>({
         : { name: l.insert, run: () => add({ targetId: row.id, side: "after" }) },
       {
         name: group && row.items.length ? l.ungroup : l.remove,
-        run: () => {
+        run: !keep && (() => {
           publish(
             group
               ? value.flatMap<ListEditorEntry<T>>((o) => (o === row ? row.items : [o]))
               : withoutRow(value, row.id),
           );
           setMessage(row.title + " · " + (group && row.items.length ? l.ungroup : l.remove));
-        },
+        }),
       },
     ];
     return (
@@ -348,7 +355,7 @@ export function ListEditor<T extends ListEditorItem>({
                 disabled={!a.run}
                 onClick={() => {
                   if (draft) open();
-                  a.run?.();
+                  if (a.run) a.run();
                 }}
               >
                 {"icon" in a && a.icon}
@@ -356,6 +363,7 @@ export function ListEditor<T extends ListEditorItem>({
               </Button>
             </PopoverClose>
           ))}
+          {keep && <p className="px-2 pb-1 text-xs text-muted-foreground">{keep}</p>}
         </PopoverContent>
       </Popover>
     );

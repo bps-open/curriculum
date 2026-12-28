@@ -93,6 +93,10 @@ def public_document(document, extra_hidden=frozenset(), *, include_internal=Fals
             r for r in graph["relations"] if r["source"] in visible and r["target"] in visible
         ]
         graph["placements"] = [p for p in graph["placements"] if p["outcome"] in visible]
+    for owner in (result["curriculum"], *result["entities"]):
+        for outcomes in legacy.outcome_lists(owner):
+            for outcome in outcomes:
+                outcome.pop("x-bps-note", None)
     # Internal editorial provenance is not a public identity/verification API.
     for entity in result["entities"]:
         provenance = entity.get("provenance")
@@ -651,6 +655,38 @@ def validate_entity_identity(payload, kind, slug):
         raise ValidationError({"id": "Az elem típusa és azonosítója nem változtatható."})
 
 
+def replace_entity(old, payload):
+    """Unknown extension fields are preserved by the UI and checked here as well."""
+    payload = copy.deepcopy(payload)
+    for key, value in old.items():
+        if key.startswith("x-") and key not in payload:
+            payload[key] = value
+    # Omitting an extension keeps it; an explicit null removes it.
+    for key in [k for k, v in payload.items() if k.startswith("x-") and v is None]:
+        del payload[key]
+    return payload
+
+
+def edit_entities(cur, payloads, *, base_revision, author):
+    """Replace several existing entities in one draft revision, or none of them."""
+    from .revisions import editing_document, save_draft
+
+    document = editing_document(cur)
+    positions = {(e["type"], e["id"]): i for i, e in enumerate(document["entities"])}
+    seen = set()
+    for payload in payloads:
+        validate_entity_identity(payload, None, None)
+        key = (payload["type"], payload["id"])
+        if key not in positions:
+            raise ValidationError({"entity": "Nincs ilyen elem."})
+        if key in seen:
+            raise ValidationError({"entity": "Egy elem csak egyszer szerepelhet a mentésben."})
+        seen.add(key)
+        index = positions[key]
+        document["entities"][index] = replace_entity(document["entities"][index], payload)
+    return save_draft(cur, document, base_revision=base_revision, author=author)
+
+
 def edit_entity(cur, payload, *, base_revision, author, kind=None, slug=None, parent=None):
     from .revisions import editing_document, save_draft
 
@@ -669,8 +705,8 @@ def edit_entity(cur, payload, *, base_revision, author, kind=None, slug=None, pa
         raise ValidationError({"entity": "Nincs ilyen elem."})
     if not kind and found is not None:
         raise ValidationError({"id": "Ez az azonosító már foglalt."})
-    payload = copy.deepcopy(payload)
     if not kind:
+        payload = copy.deepcopy(payload)
         retired = m.CurriculumEntity.objects.filter(
             curriculum=cur,
             kind=payload.get("type"),
@@ -685,13 +721,5 @@ def edit_entity(cur, payload, *, base_revision, author, kind=None, slug=None, pa
             attach_strand(document, payload, parent)
         values.append(payload)
     else:
-        # Unknown extension fields are preserved by the UI and checked here as well.
-        old = values[found]
-        for key, value in old.items():
-            if key.startswith("x-") and key not in payload:
-                payload[key] = value
-        # Omitting an extension keeps it; an explicit null removes it.
-        for key in [k for k, v in payload.items() if k.startswith("x-") and v is None]:
-            del payload[key]
-        values[found] = payload
+        values[found] = replace_entity(values[found], payload)
     return save_draft(cur, document, base_revision=base_revision, author=author)

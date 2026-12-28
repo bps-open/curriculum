@@ -29,6 +29,7 @@ from .read_slice import curriculum_read, wants_slice
 from .serializers import (
     CurriculumResultSerializer,
     CurriculumSummarySerializer,
+    EntitiesMutationSerializer,
     MutationSerializer,
     OutcomeMutationSerializer,
     PresenceResultSerializer,
@@ -318,6 +319,26 @@ class EntityListView(CurriculumAPI):
             base_revision=data["base_revision"],
             author=request.user,
             parent=data.get("reference"),
+        )
+        return self.saved(cur, warnings)
+
+    @extend_schema(
+        operation_id="curricula_entities_replace_many",
+        request=EntitiesMutationSerializer,
+        responses=CurriculumResultSerializer,
+        summary="Replace several curriculum entities in one draft revision",
+        description=(
+            "Send base_revision and the complete existing entities including unchanged fields "
+            "and stable IDs. Either every entity is saved or none of them."
+        ),
+    )
+    def put(self, request, code):
+        data = self.mutation(EntitiesMutationSerializer)
+        cur, warnings = documents.edit_entities(
+            self.curriculum(code),
+            data["entities"],
+            base_revision=data["base_revision"],
+            author=request.user,
         )
         return self.saved(cur, warnings)
 

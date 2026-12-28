@@ -238,7 +238,9 @@ export function App() {
   const scopeFilters = data &&
     !kind &&
     !creating &&
-    scopedViews.includes(view) && (
+    scopedViews.includes(view) &&
+    // The goals of a chosen pillar have their own area and stage filter.
+    !(view === "goals" && pillar) && (
       <div className="filter-row" role="group" aria-label="Szűrés">
         <Field className="field">
           <span>Pillér vagy témakör</span>

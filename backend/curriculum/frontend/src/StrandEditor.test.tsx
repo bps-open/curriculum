@@ -16,7 +16,7 @@ const render = (ui: ReactElement) =>
 import { useEffect, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CurriculumTree, curriculumTree } from "./CurriculumTree";
-import { incompleteGoals, moveGoal } from "./stage-goals";
+import { incompleteGoals, withStage } from "./stage-goals";
 import { StrandEditor } from "./StrandEditor";
 import type { Document } from "./workflow-model";
 
@@ -79,7 +79,6 @@ function Editor() {
       defs={{}}
       properties={{}}
       choices={[]}
-      usedIds={["lo-1", "lo-2", "lo-3"]}
       disabled={false}
       onChange={setStrand}
       form={<p>Teljes adatlap</p>}
@@ -88,10 +87,14 @@ function Editor() {
 }
 const goal = (stage = 0, index = 0) =>
   current.stageOutcomes[stage].outcomes[index];
-const panel = () =>
-  within(screen.getByRole("region", { name: "Kijelölt cél" }));
-const type = (label: string, value: string) =>
-  fireEvent.change(panel().getByLabelText(label), { target: { value } });
+const stageList = (name: string) =>
+  within(screen.getByRole("region", { name }));
+const edit = (text: string) =>
+  fireEvent.click(screen.getByRole("button", { name: new RegExp("^" + text) }));
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const done = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Kész" }));
 const openGoals = () =>
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Szakaszcélok" }), {
     button: 0,
@@ -136,37 +139,27 @@ describe("curriculum tree", () => {
 });
 
 describe("stage goals", () => {
-  it("moves a stage goal under a chapter and keeps the reserved ID and type", async () => {
+  it("moves a goal into an empty chapter without changing its id or losing its type", () => {
     render(<Editor />);
     openGoals();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Fejezetek és sorrend" }),
-    );
-    const list = within(await screen.findByRole("dialog"));
-    const press = (name: string) =>
-      fireEvent.click(list.getByRole("button", { name }));
-    const enter = (label: string, value: string) => {
-      const input = list.getByRole("textbox", { name: label });
-      fireEvent.change(input, { target: { value } });
-      fireEvent.keyDown(input, { key: "Enter" });
-    };
-    press("Új fejezet");
-    enter("Új fejezet", "Napló");
+    const list = stageList("Alapozó");
+    fireEvent.click(list.getByRole("button", { name: "Új fejezet" }));
+    const chapter = list.getByRole("textbox", { name: "Új fejezet" });
+    fireEvent.change(chapter, { target: { value: "Napló" } });
+    fireEvent.keyDown(chapter, { key: "Enter" });
     fireEvent.keyDown(list.getByRole("textbox", { name: "Új cél" }), {
       key: "Escape",
     });
-    press("Átvétel a piszkozatba");
-    expect(list.getByRole("alert")).toHaveTextContent("Napló");
+    expect(current.stageOutcomes[0].outcomes).toEqual(
+      area.stageOutcomes[0].outcomes,
+    );
     fireEvent.keyDown(
       list.getByRole("button", { name: /^Gyakorolja az én-üzenetet/ }),
       { key: "ArrowDown", ctrlKey: true, altKey: true },
     );
-    fireEvent.click(list.getByText("Gyakorolja az én-üzenetet."));
-    fireEvent.change(list.getByLabelText("Célfajta"), {
-      target: { value: "CanDo" },
-    });
-    press("Kész");
-    press("Átvétel a piszkozatba");
+    edit("Gyakorolja");
+    type(/^Célfajta/, "CanDo");
+    done();
     expect(goal(0, 1)).toEqual({
       ...area.stageOutcomes[0].outcomes[1],
       chapter: "Napló",
@@ -175,69 +168,68 @@ describe("stage goals", () => {
     expect(goal()).toEqual(area.stageOutcomes[0].outcomes[0]);
   });
 
-  it("labels a stage goal with one of the six types, with no feedback branch", () => {
+  it("labels a stage goal with one of the six types and keeps an internal note", () => {
     render(<Editor />);
     openGoals();
-    expect(panel().getByLabelText("Cél")).toHaveValue("Megnevezi az érzést.");
-    expect(panel().queryByRole("radiogroup")).toBeNull();
-    expect(panel().getByLabelText("Célfajta")).toHaveValue("");
-    type("Célfajta", "CanDo");
-    expect(goal()["x-bps-goalType"]).toBe("CanDo");
-    expect(goal()["x-bps-goal"]).toBeUndefined();
-    type("Célfajta", "");
-    expect("x-bps-goalType" in goal()).toBe(false);
-    type("Cél", "Pontosan megnevezi az érzést.");
+    edit("Megnevezi");
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    type(/^Célfajta/, "CanDo");
+    type(/^Megjegyzés/, "Egyeztetni");
+    type("Új cél", "Pontosan megnevezi az érzést.");
+    expect(goal().text).toBe("Megnevezi az érzést.");
+    done();
     expect(goal()).toEqual({
       id: "lo-1",
       kind: "skill",
       text: "Pontosan megnevezi az érzést.",
+      "x-bps-goalType": "CanDo",
+      "x-bps-note": "Egyeztetni",
     });
-    expect(incompleteGoals(current)).toEqual([]);
-  });
-
-  it("groups adjacent goals without creating a goal and lets the editor clear the title", () => {
-    render(<Editor />);
-    openGoals();
-    type("Fejezetcím", "Önismeret");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Gyakorolja az én-üzenetet." }),
-    );
-    type("Fejezetcím", "Önismeret");
-    expect(screen.getAllByRole("heading", { name: "Önismeret" })).toHaveLength(
-      1,
-    );
-    expect(current.stageOutcomes[0].outcomes).toEqual(
-      area.stageOutcomes[0].outcomes.map((g) => ({
-        ...g,
-        chapter: "Önismeret",
-      })),
-    );
-    type("Fejezetcím", "");
-    expect(goal(0, 1)).toEqual(area.stageOutcomes[0].outcomes[1]);
+    edit("Pontosan");
+    type(/^Célfajta/, "");
+    type(/^Megjegyzés/, "");
+    done();
+    expect("x-bps-goalType" in goal()).toBe(false);
+    expect("x-bps-note" in goal()).toBe(false);
   });
 
   it("protects a goal that modules build on and moves it with its id", () => {
     render(<Editor />);
     openGoals();
-    expect(panel().getByRole("link", { name: "Test modul" })).toHaveAttribute(
+    fireEvent.click(
+      stageList("Alapozó").getByRole("button", { name: "Mozgatás · Megnevezi az érzést." }),
+    );
+    expect(screen.getByRole("button", { name: "Törlés" })).toBeDisabled();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    edit("Megnevezi");
+    expect(screen.getByRole("link", { name: "Test modul" })).toHaveAttribute(
       "href",
       "/curriculum/editor/TEST-CUR/unit/modul/?view=implementations#lo-1",
     );
-    expect(panel().getByRole("button", { name: "Cél törlése" })).toBeDisabled();
     type("Pedagógiai szakasz", "03-04");
+    done();
     expect(goal(1)).toEqual(area.stageOutcomes[0].outcomes[0]);
     expect(current.stageOutcomes[0].outcomes).toHaveLength(1);
-    expect(panel().getByLabelText("Cél")).toHaveValue("Megnevezi az érzést.");
+    expect(
+      stageList("Felfedezés").getByText("Megnevezi az érzést."),
+    ).toBeVisible();
   });
 
-  it("adds a goal with an id that was never used and shows the parent's guide", () => {
+  it("adds a goal, can undo it and shows the parent's guide", () => {
     render(<Editor />);
     openGoals();
     expect(screen.getByText("A pillér irányelve.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Új szakaszcél" }));
-    expect(goal(0, 2)).toEqual({ id: "lo-4", text: "" });
-    expect(incompleteGoals(current).map((g) => g.id)).toEqual(["lo-4"]);
-    fireEvent.click(panel().getByRole("button", { name: "Cél törlése" }));
+    const list = stageList("Alapozó");
+    fireEvent.click(list.getByRole("button", { name: "Új cél" }));
+    fireEvent.change(list.getByRole("textbox", { name: "Új cél" }), {
+      target: { value: "Segítséget kér." },
+    });
+    fireEvent.click(list.getByRole("button", { name: "Hozzáadás" }));
+    expect(goal(0, 2)).toEqual({
+      id: expect.stringMatching(/^lo(-[1-9][0-9]*)+$/),
+      text: "Segítséget kér.",
+    });
+    fireEvent.click(list.getByRole("button", { name: "Vond vissza" }));
     expect(current.stageOutcomes[0].outcomes).toHaveLength(2);
   });
 
@@ -248,17 +240,16 @@ describe("stage goals", () => {
       "/curriculum/editor/TEST-CUR/strand/onmagam/#lo-2",
     );
     render(<Editor />);
-    expect(panel().getByLabelText("Cél")).toHaveValue(
-      "Gyakorolja az én-üzenetet.",
-    );
+    expect(
+      screen.getByRole("button", { name: /^Gyakorolja az én-üzenetet/ }),
+    ).toHaveFocus();
   });
 
   it("drops an emptied stage and counts a goal without text as incomplete", () => {
-    const worded = { id: "lo-9", text: "Cím" };
-    const one = { stageOutcomes: [{ stage: "01-02", outcomes: [worded] }] };
-    expect(moveGoal(one, "lo-9", "01-02", "", ["01-02"])).toEqual({
-      outcomes: [worded],
-    });
+    const one = {
+      stageOutcomes: [{ stage: "01-02", outcomes: [{ id: "lo-9", text: "Cím" }] }],
+    };
+    expect(withStage(one, "01-02", { outcomes: [] }, ["01-02"])).toEqual({});
     expect(
       incompleteGoals({ outcomes: [{ id: "lo-1", text: " " }] }),
     ).toHaveLength(1);

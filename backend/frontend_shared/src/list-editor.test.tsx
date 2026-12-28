@@ -11,7 +11,7 @@ const b = { id: "b", title: "Beta" };
 const c = { id: "c", title: "Gamma" };
 const first = { id: "x", title: "First", items: [a, b] };
 const second = { id: "y", title: "Second", items: [c] };
-function Example({ grouped = false }: { grouped?: boolean }) {
+function Example({ grouped = false, keep }: { grouped?: boolean; keep?: string }) {
   const [value, setValue] = useState<ListEditorEntry<Row>[]>(grouped ? [first, second] : [a, b]);
   return (
     <ListEditor<Row>
@@ -22,6 +22,7 @@ function Example({ grouped = false }: { grouped?: boolean }) {
       createItem={() => ({ id: crypto.randomUUID(), title: "" })}
       groups={grouped ? { addLabel: "Add group", createId: () => crypto.randomUUID() } : undefined}
       renderMeta={(r) => r.note}
+      keepReason={(r) => (r.id === "a" ? keep : undefined)}
       renderDetails={(r, update) => (
         <input
           aria-label="Note"
@@ -36,6 +37,23 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const title = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Add row" });
 
 describe("ListEditor", () => {
+  it("explains why an item stays and keeps a pasted title on one line", async () => {
+    const user = userEvent.setup();
+    render(<Example keep="Still in use" />);
+    button("Mozgatás · Alpha").focus();
+    await user.keyboard("{Enter}");
+    expect(button("Törlés")).toBeDisabled();
+    expect(screen.getByText("Still in use")).toBeVisible();
+    await user.keyboard("{Escape}");
+    button("Mozgatás · Beta").focus();
+    await user.keyboard("{Enter}");
+    expect(button("Törlés")).toBeEnabled();
+    await user.keyboard("{Escape}");
+    await user.click(button("Add row"));
+    await user.paste("Two\nlines");
+    expect(title()).toHaveValue("Two lines");
+  });
+
   it("cancels the title draft when an outer sheet prevented its own dismissal", async () => {
     const user = userEvent.setup();
     render(

@@ -726,49 +726,6 @@ main:has(.entity-save-bar):has(.ProseMirror:focus) {
     padding-block: 6px;
   }
 }
-.goal-workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-}
-.goal-workspace > ol,
-.goal-panel {
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--background);
-}
-.goal-workspace > ol > li + li {
-  border-top: 1px solid var(--border);
-}
-.goal-workspace > ol h3 {
-  padding: 0 12px;
-}
-.goal-row {
-  display: flex;
-  font-size: 13px;
-  width: 100%;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px 12px;
-  text-align: start;
-}
-.goal-row[aria-pressed="true"] {
-  background: var(--muted);
-  box-shadow: inset 3px 0 0 var(--foreground);
-}
-.goal-panel {
-  display: flex;
-  font-size: 13px;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px;
-}
-@media (max-width: 1000px) {
-  .goal-workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @media (max-width: 760px) {
   .bps-context-sidebar .field {
     display: inline-flex;
@@ -923,17 +880,6 @@ main:has(.entity-save-bar):has(.ProseMirror:focus) {
   padding-left: 12px;
   font-size: 13px;
 }
-.goal-edit-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 180px;
-  gap: 16px;
-  padding: 16px 0;
-  border-top: 1px solid var(--border);
-}
-.goal-edit-row > div {
-  display: grid;
-  gap: 12px;
-}
 .workflow-task {
   display: flex;
   align-items: center;
@@ -948,16 +894,8 @@ main:has(.entity-save-bar):has(.ProseMirror:focus) {
 .workflow-task > button {
   flex-shrink: 0;
 }
-.suggested-goal {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: start;
-  padding: 12px 0;
-}
 @media (max-width: 1000px) {
   .mapping-columns,
-  .goal-edit-row,
   .sequence-row {
     grid-template-columns: 1fr;
   }
@@ -966,8 +904,7 @@ main:has(.entity-save-bar):has(.ProseMirror:focus) {
   }
 }
 @media (max-width: 600px) {
-  .workflow-task,
-  .suggested-goal {
+  .workflow-task {
     flex-direction: column;
     align-items: start;
   }

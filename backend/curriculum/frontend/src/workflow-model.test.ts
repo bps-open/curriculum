@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { moduleGoalTargets } from "./outcome-context";
 import {
   newGoalId,
-  replaceGoals,
   coverage,
   descendants,
   groupedTasks,
@@ -125,26 +124,6 @@ describe("curriculum editorial work projections", () => {
     expect(grouped.get("B")).toHaveLength(1);
     expect(grouped.get("A2")).toHaveLength(1);
   });
-});
-
-it("preserves existing goal-group order, absent summary and extension fields", () => {
-  const entity = {
-    type: "strand",
-    id: "test",
-    name: "Test",
-    stageOutcomes: [
-      { stage: "03-04", outcomes: [], "x-note": "keep" },
-      { stage: "09-10", summary: "Existing", outcomes: [] },
-    ],
-  };
-  const edited = replaceGoals(entity, "03-04", [{ id: "lo-1", text: "Test" }]);
-  expect(edited.stageOutcomes.map((g: any) => g.stage)).toEqual([
-    "03-04",
-    "09-10",
-  ]);
-  expect(edited.stageOutcomes[0]["x-note"]).toBe("keep");
-  expect("summary" in edited.stageOutcomes[0]).toBe(false);
-  expect(entity.stageOutcomes[0].outcomes).toEqual([]);
 });
 
 it("creates stable reference fragments that satisfy the curriculum Outcome schema", () => {

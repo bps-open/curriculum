@@ -200,6 +200,7 @@ defs = {
             },
             "x-bps-goal": ref("Goal"),
             "x-bps-goalType": {"enum": GOAL_TYPES},
+            "x-bps-note": {"type": "string"},
             "supports": arr(
                 ref("Ref"),
                 uniqueItems=True,
@@ -962,7 +963,9 @@ describe("Goal", defs["Goal"])
 defs["ModuleOutcome"] = {
     **defs["Outcome"],
     "properties": {
-        k: v for k, v in defs["Outcome"]["properties"].items() if k != "x-bps-goalType"
+        k: v
+        for k, v in defs["Outcome"]["properties"].items()
+        if k not in ("x-bps-goalType", "x-bps-note")
     },
 }
 # Stage goals and other plain goals carry only the type as a label, not the feedback branch.

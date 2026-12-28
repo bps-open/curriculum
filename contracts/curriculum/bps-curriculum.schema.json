@@ -286,6 +286,13 @@
             "definition": "Csak szakasz- és pillércélon, címkeként: ugyanaz a hat fajta, mint a modulcélé (Understand, CanDo, Practice, Habit, Attitude, Encounter). Nincs hozzá elvárt fokozat vagy felismerhető jel; a visszajelzési ágat csak a modulcél kapja."
           }
         },
+        "x-bps-note": {
+          "type": "string",
+          "x-hu": {
+            "label": "megjegyzés",
+            "definition": "Belső munkamegjegyzés szakasz- és pillércélhoz. Csak a szerkesztők látják: a nyilvános és a BPS belső olvasó, valamint a kiadvány nem kapja meg."
+          }
+        },
         "supports": {
           "type": "array",
           "items": {
@@ -4876,6 +4883,13 @@
           "x-hu": {
             "label": "célfajta",
             "definition": "Csak szakasz- és pillércélon, címkeként: ugyanaz a hat fajta, mint a modulcélé (Understand, CanDo, Practice, Habit, Attitude, Encounter). Nincs hozzá elvárt fokozat vagy felismerhető jel; a visszajelzési ágat csak a modulcél kapja."
+          }
+        },
+        "x-bps-note": {
+          "type": "string",
+          "x-hu": {
+            "label": "megjegyzés",
+            "definition": "Belső munkamegjegyzés szakasz- és pillércélhoz. Csak a szerkesztők látják: a nyilvános és a BPS belső olvasó, valamint a kiadvány nem kapja meg."
           }
         },
         "supports": {

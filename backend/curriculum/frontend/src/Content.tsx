@@ -102,7 +102,7 @@ export function Content({
     queryKey: ["curriculum", code, "entity", kind, slug, editing],
     queryFn: () =>
       read<
-        Envelope<{ entity: any; backlinks: Choice[]; outcomeIds?: string[] }>
+        Envelope<{ entity: any; backlinks: Choice[] }>
       >(code + "/entities/" + kind + "/" + slug + "/", editing),
   });
   if (query.isPending) return <p role="status">A tartalom betöltése…</p>;
@@ -129,7 +129,6 @@ export function Content({
         backlinks={query.data.data.backlinks}
         embedded={embedded}
         doc={doc}
-        usedOutcomeIds={query.data.data.outcomeIds}
         onStateChange={onStateChange}
         onSaved={onSaved}
       />
@@ -163,7 +162,6 @@ function EntityDocument({
   backlinks,
   embedded = false,
   doc,
-  usedOutcomeIds = [],
   onStateChange,
   onSaved,
 }: {
@@ -179,7 +177,6 @@ function EntityDocument({
   backlinks: Choice[];
   embedded?: boolean;
   doc?: Document;
-  usedOutcomeIds?: string[];
   onStateChange?: (state: EditorState) => void;
   onSaved?: () => Promise<void>;
 }) {
@@ -214,7 +211,9 @@ function EntityDocument({
   const [moduleActive, setModuleActive] = useState(false);
   const blocked = busy || moduleActive || publishRevision !== undefined;
   const dirty = JSON.stringify(draft) !== JSON.stringify(original);
-  useDirty(dirty);
+  // An opened goal is not part of the draft until it is finished.
+  const [goalOpen, setGoalOpen] = useState(false);
+  useDirty(dirty || goalOpen);
   const defs = schema?.$defs ?? {};
   const properties =
     defs[draft.type.charAt(0).toUpperCase() + draft.type.slice(1)]
@@ -513,6 +512,7 @@ function EntityDocument({
                   .join(" · ")}
               </p>
             )}
+            {goalOpen && <p>Mentéshez előbb fejezd be a megnyitott célt.</p>}
             {!!seen?.editors.length && (
               <p>
                 {seen.editors
@@ -537,7 +537,7 @@ function EntityDocument({
               size="sm"
               title="Visszavonás"
               aria-label="Visszavonás"
-              disabled={blocked || !history.canUndo}
+              disabled={blocked || goalOpen || !history.canUndo}
               onClick={() => {
                 history.undo();
                 setMessage("");
@@ -551,7 +551,7 @@ function EntityDocument({
               size="sm"
               title="Újra"
               aria-label="Újra"
-              disabled={blocked || !history.canRedo}
+              disabled={blocked || goalOpen || !history.canRedo}
               onClick={() => {
                 history.redo();
                 setMessage("");
@@ -565,7 +565,8 @@ function EntityDocument({
                 blocked ||
                 !dirty ||
                 openConflicts.length > 0 ||
-                incomplete.length > 0
+                incomplete.length > 0 ||
+                goalOpen
               }
               onClick={() => void save()}
             >
@@ -601,7 +602,8 @@ function EntityDocument({
                 blocked ||
                 !publication ||
                 openConflicts.length > 0 ||
-                incomplete.length > 0
+                incomplete.length > 0 ||
+                goalOpen
               }
               onClick={() => void startPublish()}
             >
@@ -797,7 +799,7 @@ function EntityDocument({
                 defs={defs}
                 properties={properties}
                 choices={choices}
-                usedIds={usedOutcomeIds}
+                onEditingChange={setGoalOpen}
                 disabled={blocked}
                 onChange={setDraft}
                 form={groupedFields}
