@@ -312,7 +312,7 @@ function Workspace({
       setMessage(
         "Piszkozatba mentve. A nyilvános oldalon közzététel után jelenik meg.",
       );
-      await client.invalidateQueries({ queryKey: ["curriculum", code] });
+      void client.invalidateQueries({ queryKey: ["curriculum", code] });
     } catch (e) {
       setError(e as Error);
     } finally {

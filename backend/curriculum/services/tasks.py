@@ -121,8 +121,10 @@ def content_tasks(e, key, task):
 
 
 def configured_rules(cur):
-    rules = {}
+    rules = {rule.code: rule for rule in m.EditorialRuleConfig.objects.filter(curriculum=cur)}
     for code, (label, mode) in RULES.items():
+        if code in rules:
+            continue
         defaults = {
             "label": label,
             "mode": mode,
@@ -142,22 +144,26 @@ def configured_rules(cur):
     return rules
 
 
-def refresh_tasks(cur, document):
+def refresh_tasks(cur, document, *, entity_ids=None):
     rules = configured_rules(cur)
+    tasks = m.EditorialTask.objects.filter(curriculum=cur)
+    placeholders = m.UnitLessonSlot.objects.filter(
+        unit__entity__curriculum=cur, is_placeholder=True
+    )
+    reviews = m.FieldReview.objects.filter(
+        entity__entity__curriculum=cur, field_name="body", status="reviewed"
+    )
+    if entity_ids is not None:
+        tasks = tasks.filter(entity_id__in=entity_ids)
+        placeholders = placeholders.filter(unit_id__in=entity_ids)
+        reviews = reviews.filter(entity_id__in=entity_ids)
     opened = set()
-    existing = {
-        (row.rule_id, row.target_key): row for row in m.EditorialTask.objects.filter(curriculum=cur)
-    }
+    existing = {(row.rule_id, row.target_key): row for row in tasks}
     pending = {}
     slots = defaultdict(list)
-    for slot in m.UnitLessonSlot.objects.filter(unit__entity__curriculum=cur, is_placeholder=True):
+    for slot in placeholders:
         slots[str(slot.unit_id)].append(slot)
-    reviewed_bodies = {
-        str(pk)
-        for pk in m.FieldReview.objects.filter(
-            entity__entity__curriculum=cur, field_name="body", status="reviewed"
-        ).values_list("entity_id", flat=True)
-    }
+    reviewed_bodies = {str(pk) for pk in reviews.values_list("entity_id", flat=True)}
 
     def task(code, key, *, entity=None, field="", slot=None, decision=None, detail=""):
         rule = rules[code]
@@ -215,7 +221,7 @@ def refresh_tasks(cur, document):
         ],
         batch_size=500,
     )
-    m.EditorialTask.objects.filter(curriculum=cur, status="open").exclude(pk__in=opened).update(
+    tasks.filter(status="open").exclude(pk__in=opened).update(
         status="resolved",
         resolved_at=timezone.now(),
         last_evaluated_revision=cur.draft_revision,

@@ -184,11 +184,55 @@ def advance(cur):
     cur.save(update_fields=["draft_revision"])
 
 
+def replacement_snapshot(cur, replacements):
+    """Read only the immutable heads being replaced. Older imports may lack heads."""
+    ids = {identity(cur.code, e["type"] + "/" + e["id"]) for e in replacements}
+    rows = m.CurriculumEntity.objects.filter(curriculum=cur, pk__in=ids).select_related(
+        "latest_revision"
+    )
+    entities = []
+    for row in rows:
+        if (
+            not row.latest_revision_id
+            or not row.latest_revision.content
+            or (row.retired_at is not None and not row.has_unpublished_changes)
+        ):
+            return editing_document(cur), None
+        entities.append(row.latest_revision.content)
+    root = {"id": cur.code}
+    if any(e["type"] == "strand" for e in entities):
+        # A7 depends on membership in the draft's top-level strand list.
+        head = latest_for(cur, "curriculum")
+        if not head or not head.content:
+            return editing_document(cur), None
+        root["strands"] = head.content.get("strands", [])
+    snapshot = {"curriculum": root, "entities": entities, "vocabularies": {}}
+    legacy.strip_legacy_goal_types(snapshot)
+    return snapshot, ids
+
+
+def validate_draft(cur, before_document, document, changed, action, *, full_document):
+    warnings = check_draft_schema(changed)
+    documents.canonicalize_graph(document)
+    if action != "restore":
+        documents.validate_retired_outcomes(
+            cur, document, "editor", documents.reference_keys(before_document)
+        )
+    # Cross-document checks require the full candidate and run at publication.
+    if full_document:
+        try:
+            warnings.extend(documents.validate_document(document))
+        except ValidationError as exc:
+            warnings.extend("Közzététel előtt: " + error for error in exc.messages)
+    return warnings
+
+
 @transaction.atomic
 def save_draft(
     cur,
-    document,
+    document=None,
     *,
+    replacements=None,
     base_revision,
     author=None,
     action="draft",
@@ -197,9 +241,15 @@ def save_draft(
     force_keys=(),
 ):
     cur = lock_draft(cur, base_revision)
-    before_document = editing_document(cur)
+    entity_ids = None
+    if replacements is None:
+        before_document = editing_document(cur)
+    else:
+        before_document, entity_ids = replacement_snapshot(cur, replacements)
+        document = copy.deepcopy(before_document)
+        documents.replace_entities(replacements, document)
     before = objects(before_document)
-    documents.reopen_changed_reviews(cur, document)
+    documents.reopen_changed_reviews(cur, document, entity_ids)
     after = objects(document)
     if len(after) != len(document["entities"]) + len(METADATA):
         raise ValidationError({"document": "Ismétlődő elem azonosító."})
@@ -214,23 +264,16 @@ def save_draft(
         changed[source.object_type] = after[source.object_type]
     for key in force_keys:
         changed[key] = after[key]
-    warnings = check_draft_schema(changed)
-    documents.canonicalize_graph(document)
-    if action != "restore":
-        documents.validate_retired_outcomes(
-            cur, document, "editor", documents.reference_keys(before_document)
-        )
-    try:
-        warnings.extend(documents.validate_document(document))
-    except ValidationError as exc:
-        warnings.extend("Közzététel előtt: " + error for error in exc.messages)
+    warnings = validate_draft(
+        cur, before_document, document, changed, action, full_document=entity_ids is None
+    )
     for key, value in changed.items():
         save_snapshot(cur, key, value, author=author, action=action, message=message, source=source)
     if changed:
         advance(cur)
         from .tasks import refresh_tasks
 
-        refresh_tasks(cur, document)
+        refresh_tasks(cur, document, entity_ids=entity_ids)
     return cur, warnings
 
 

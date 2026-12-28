@@ -478,9 +478,12 @@ def validate_retired_outcomes(cur, document, origin, existing=frozenset()):
             )
 
 
-def reopen_changed_reviews(cur, document):
+def reopen_changed_reviews(cur, document, entity_ids=None):
     reviewed_fields = defaultdict(list)
-    for review in m.FieldReview.objects.filter(entity__entity__curriculum=cur, status="reviewed"):
+    reviews = m.FieldReview.objects.filter(entity__entity__curriculum=cur, status="reviewed")
+    if entity_ids is not None:
+        reviews = reviews.filter(entity_id__in=entity_ids)
+    for review in reviews:
         reviewed_fields[review.entity_id].append(review)
     for entity in document["entities"]:
         entity_id = identity(cur.code, entity["type"] + "/" + entity["id"])
@@ -669,13 +672,17 @@ def replace_entity(old, payload):
 
 def edit_entities(cur, payloads, *, base_revision, author):
     """Replace several existing entities in one draft revision, or none of them."""
-    from .revisions import editing_document, save_draft
+    from .revisions import save_draft
 
-    document = editing_document(cur)
+    for payload in payloads:
+        validate_entity_identity(payload, None, None)
+    return save_draft(cur, replacements=payloads, base_revision=base_revision, author=author)
+
+
+def replace_entities(payloads, document):
     positions = {(e["type"], e["id"]): i for i, e in enumerate(document["entities"])}
     seen = set()
     for payload in payloads:
-        validate_entity_identity(payload, None, None)
         key = (payload["type"], payload["id"])
         if key not in positions:
             raise ValidationError({"entity": "Nincs ilyen elem."})
@@ -684,42 +691,31 @@ def edit_entities(cur, payloads, *, base_revision, author):
         seen.add(key)
         index = positions[key]
         document["entities"][index] = replace_entity(document["entities"][index], payload)
-    return save_draft(cur, document, base_revision=base_revision, author=author)
 
 
 def edit_entity(cur, payload, *, base_revision, author, kind=None, slug=None, parent=None):
     from .revisions import editing_document, save_draft
 
-    document = editing_document(cur)
     validate_entity_identity(payload, kind, slug)
+    if kind:
+        return save_draft(cur, replacements=[payload], base_revision=base_revision, author=author)
+
+    document = editing_document(cur)
     values = document["entities"]
-    found = next(
-        (
-            i
-            for i, e in enumerate(values)
-            if e["type"] == payload.get("type") and e["id"] == payload.get("id")
-        ),
-        None,
-    )
-    if kind and found is None:
-        raise ValidationError({"entity": "Nincs ilyen elem."})
-    if not kind and found is not None:
+    if any(e["type"] == payload["type"] and e["id"] == payload["id"] for e in values):
         raise ValidationError({"id": "Ez az azonosító már foglalt."})
-    if not kind:
-        payload = copy.deepcopy(payload)
-        retired = m.CurriculumEntity.objects.filter(
-            curriculum=cur,
-            kind=payload.get("type"),
-            slug=payload.get("id"),
-            retired_at__isnull=False,
-        ).exists()
-        if retired:
-            raise ValidationError({"id": "Visszavont azonosító nem használható újra."})
-        payload.setdefault("visibility", "public")
-        payload.setdefault("status", "draft")
-        if payload.get("type") == "strand":
-            attach_strand(document, payload, parent)
-        values.append(payload)
-    else:
-        values[found] = replace_entity(values[found], payload)
+    payload = copy.deepcopy(payload)
+    retired = m.CurriculumEntity.objects.filter(
+        curriculum=cur,
+        kind=payload.get("type"),
+        slug=payload.get("id"),
+        retired_at__isnull=False,
+    ).exists()
+    if retired:
+        raise ValidationError({"id": "Visszavont azonosító nem használható újra."})
+    payload.setdefault("visibility", "public")
+    payload.setdefault("status", "draft")
+    if payload.get("type") == "strand":
+        attach_strand(document, payload, parent)
+    values.append(payload)
     return save_draft(cur, document, base_revision=base_revision, author=author)

@@ -682,7 +682,7 @@ function MappingForm({
       setRevision(r.revision);
       setOriginal(JSON.stringify(entity));
       clean();
-      await client.invalidateQueries({ queryKey: ["curriculum", code] });
+      void client.invalidateQueries({ queryKey: ["curriculum", code] });
       setSaved(true);
     } catch (e) {
       setError(e as Error);

@@ -333,7 +333,7 @@ function EntityDocument({
       if (value !== draft) setDraft(structuredClone(value));
       setConflicts([]);
       setMessage("Piszkozat mentve.");
-      await client.invalidateQueries({ queryKey: ["curriculum", code] });
+      void client.invalidateQueries({ queryKey: ["curriculum", code] });
       await onSaved?.();
       return at;
     } catch (e) {
