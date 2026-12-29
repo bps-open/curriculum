@@ -574,6 +574,7 @@ const assert = require("node:assert/strict");
     await checkDensityExamples(page);
     await checkIconAlignment(page);
     await checkListEditor(page);
+    await checkDraftAndPublish(page, artifacts);
 
     // The component site: every page renders its example, on desktop and phone.
     const fits = () =>
@@ -689,6 +690,85 @@ const assert = require("node:assert/strict");
   console.error(error);
   process.exitCode = 1;
 });
+
+async function checkDraftAndPublish(page, artifacts) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("http://ui.test/index.html?example=draft-and-publish&density=admin");
+  const bar = page.getByRole("status");
+  const arrow = page.getByRole("button", { name: "További közzétételi műveletek" });
+  const publish = page.getByRole("button", { name: "Közzététel…" });
+  const name = page.getByRole("textbox", { name: "Név" });
+  const shot = (file) => page.screenshot({ path: path.join(artifacts, file) });
+  const atBottom = async () => {
+    const box = await arrow.boundingBox();
+    const height = page.viewportSize().height;
+    assert.ok(box.y + box.height <= height && box.y > height - 80, "the bar sits at the bottom");
+  };
+  await bar.getByText("Minden módosítás közzétéve").waitFor();
+  assert.ok(await page.getByRole("button", { name: "Közzétéve", exact: true }).isDisabled());
+  await atBottom();
+  await shot("publish-published.png");
+
+  await name.fill("Test Kapcsolatok");
+  await bar.getByText("Mentés… · Név").waitFor();
+  await bar.getByText("Piszkozat mentve · még nincs közzétéve").waitFor();
+  const arrowTop = (await arrow.boundingBox()).y;
+  await arrow.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu");
+  await menu.waitFor();
+  assert.ok((await menu.boundingBox()).y < arrowTop, "the menu opens upwards");
+  await shot("publish-draft-menu.png");
+  // Radix moves the focus between items in a timeout.
+  const focused = (text) =>
+    page.waitForFunction((value) => document.activeElement.textContent === value, text);
+  await focused("Előnézet");
+  await page.keyboard.press("ArrowDown");
+  await focused("Piszkozat elvetése…");
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden" });
+  await page.waitForFunction((el) => el === document.activeElement, await arrow.elementHandle());
+
+  await page.keyboard.press("Enter");
+  await page.getByRole("menuitem", { name: "Piszkozat elvetése…" }).press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Piszkozat elvetése" }).click();
+  await bar.getByText("Minden módosítás közzétéve").waitFor();
+  assert.equal(await name.inputValue(), "Test Érzelmek");
+
+  // Publishing saves first; saving by keyboard never publishes.
+  await name.fill("Test Barátság");
+  await page.keyboard.press("ControlOrMeta+s");
+  await bar.getByText("Piszkozat mentve · még nincs közzétéve").waitFor();
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  await name.fill("Test Barátságok");
+  await publish.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Közzététel" }).click();
+  await bar.getByText("Minden módosítás közzétéve").waitFor();
+
+  const nextSave = page.getByRole("combobox", { name: "A következő mentés" });
+  await nextSave.selectOption("fail");
+  await name.fill("Test Hiba");
+  await bar.getByText("Nincs elmentve").waitFor();
+  assert.ok(await publish.isDisabled());
+  await shot("publish-failed.png");
+  await bar.getByText("Piszkozat mentve · még nincs közzétéve").waitFor();
+  await nextSave.selectOption("conflict");
+  await name.fill("Test Ütközés");
+  await bar.getByText("A mentés szünetel").waitFor();
+  await shot("publish-conflict.png");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await atBottom();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await shot("publish-conflict-mobile.png");
+  await page.getByRole("button", { name: "Az enyém maradjon" }).click();
+  await bar.getByText("Piszkozat mentve · még nincs közzétéve").waitFor();
+  assert.equal(await name.inputValue(), "Test Ütközés");
+  assert.ok((await arrow.boundingBox()).height >= 44);
+  await arrow.click();
+  await menu.waitFor();
+  await shot("publish-menu-mobile.png");
+  await page.keyboard.press("Escape");
+}
 
 async function checkLabels(page, artifacts) {
   await page.goto("http://ui.test/gallery.html?layout=labels");

@@ -133,6 +133,16 @@ const hu = {
     help: "Enter: új sor alatta. Esc: mégse. Mozgatás: ⌘ + ⌥ + ↑/↓ vagy Ctrl + Alt + ↑/↓.",
     outside: "Csoporton kívül", remove: "Törlés",
   },
+  publishBar: {
+    allPublished: "Minden módosítás közzétéve", published: "Közzétéve",
+    draftSaved: "Piszkozat mentve · még nincs közzétéve", publish: "Közzététel…",
+    paused: "A mentés szünetel", notSaved: "Nincs elmentve",
+    pausedHelp: "Közben máshol is módosították ezt a tartalmat. A szöveged ezen a lapon megmaradt, de most nem mentjük, hogy ne írja felül a másikat.",
+    failedHelp: "Nem sikerült a mentés. A szöveged ezen a lapon megmaradt, hamarosan újra megpróbáljuk.",
+    preview: "Előnézet", discardDraft: "Piszkozat elvetése…",
+    changeAudience: "Közönség módosítása…", unpublish: "Közzététel visszavonása…",
+    moreActions: "További közzétételi műveletek",
+  },
   entityShortcut: "[[ vagy @",
 } as const;
 
@@ -249,6 +259,16 @@ const en = {
     duplicate: "This title already exists. Merge the two groups at the first position?",
     help: "Enter: next row. Esc: cancel. Move: ⌘ + ⌥ + ↑/↓ or Ctrl + Alt + ↑/↓.",
     outside: "Outside groups", remove: "Delete",
+  },
+  publishBar: {
+    allPublished: "All changes published", published: "Published",
+    draftSaved: "Draft saved · not published yet", publish: "Publish…",
+    paused: "Saving is paused", notSaved: "Not saved",
+    pausedHelp: "This content was also changed elsewhere. Your text is still on this page, but it is not being saved so it does not overwrite the other version.",
+    failedHelp: "Saving failed. Your text is still on this page and we will try again shortly.",
+    preview: "Preview", discardDraft: "Discard draft…",
+    changeAudience: "Change audience…", unpublish: "Unpublish…",
+    moreActions: "More publishing actions",
   },
   entityShortcut: "[[ or @",
 } as const satisfies {

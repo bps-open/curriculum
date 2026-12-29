@@ -4,8 +4,8 @@ import { cn } from "./utils";
 
 /**
  * The admin form page: the header, a field column of at most 768px aligned
- * left, an optional 320px side panel and the sticky SaveBar across the whole
- * width. The side panel stands beside the fields only when the content is at
+ * left, an optional 320px side panel and the sticky SaveBar or PublishBar
+ * across the whole width. The side panel stands beside the fields only when the content is at
  * least 1144px wide (768 + 24 + 320 + 2 × 16, a container query, not the
  * window); narrower, it follows the fields.
  */
@@ -27,6 +27,7 @@ export function AdminFormPage({
   asideLabel?: string;
   /** The save failure Alert, after the last section. */
   alert?: ReactNode;
+  /** SaveBar, or PublishBar where the draft saves itself. */
   saveBar?: ReactNode;
   className?: string;
   /** The form: FormSection blocks inside a <form>. */

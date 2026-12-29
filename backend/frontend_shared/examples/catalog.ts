@@ -30,6 +30,7 @@ export const catalog: { group: string; entries: CatalogEntry[] }[] = [
     entries: [
       { id: "button", adminPreview: true, title: "Button", description: "Gomb. Egy képernyőn egy piros fő gomb legyen. Űrlapon belül a nem mentő gomb kapjon `type=\"button\"`-t; linkhez `asChild` kell." },
       { id: "dropdown-menu", adminPreview: true, title: "DropdownMenu", description: "Ritkábban használt műveletek egy gomb mögött. A törlés legyen az utolsó, elválasztó után, és mindig kérjen megerősítést." },
+      { id: "split-button", adminPreview: true, title: "SplitButton", description: "Egy fő művelet, mellette nyíl a ritkábban kellő rokon műveletekhez. A nyíl akkor is működik, amikor a fő művelet tiltott." },
       { id: "popover", adminPreview: true, title: "Popover", description: "Kis lebegő panel beállításoknak vagy rövid magyarázatnak." },
       { id: "collapsible", adminPreview: true, title: "Collapsible", description: "Helyben lenyíló rész ritkán kellő részleteknek." },
       { id: "command-search", title: "CommandSearch", description: "Kereső párbeszédablak ⌘K / Ctrl+K billentyűvel. A találatokat és a jogosultságot az alkalmazás adja; a `useCommandNavigation` a nyilakat és az Entert kezeli." },
@@ -53,7 +54,8 @@ export const catalog: { group: string; entries: CatalogEntry[] }[] = [
       { id: "image-focus-picker", adminPreview: true, title: "ImageFocusPicker", description: "Fókuszpont beállítása a teljes képen, kivágási előnézetekkel. Egérrel, érintéssel és nyilakkal is működik." },
       { id: "file-list-field", adminPreview: true, title: "FileListField", description: "Űrlaphoz csatolt fájlok listája. A darabszámot, a típust és a méretet a hívó és a szerver ellenőrzi." },
       { id: "read-only-field", title: "ReadOnlyField", description: "Látható és másolható, de nem szerkeszthető érték. Ne tiltott inputot használj helyette." },
-      { id: "save-bar", adminPreview: true, title: "SaveBar", description: "Az űrlapoldal alján tapadó mentősáv. A Mentés csak valódi változásnál aktív." },
+      { id: "save-bar", adminPreview: true, title: "SaveBar", description: "Az űrlapoldal alján tapadó mentősáv. A Mentés csak valódi változásnál aktív. Magától mentődő piszkozathoz PublishBar kell." },
+      { id: "publish-bar", adminPreview: true, title: "PublishBar", description: "Magától mentődő piszkozat állapota és közzététele az oldal alján. A példa mind a hat állapotot mutatja. A megerősítő párbeszédet az alkalmazás adja." },
     ],
   },
   {
@@ -98,6 +100,7 @@ export const catalog: { group: string; entries: CatalogEntry[] }[] = [
       { id: "page-header", adminPreview: true, title: "PageHeader", description: "Önálló képernyőcím felülcímmel, alcímmel és műveletekkel. Page-en belül a Page.Header kell." },
       { id: "app-frame", title: "AppFrame", framed: true, description: "Az alkalmazás kerete: fő navigáció, oldalsáv, tartalom és részletpanel. Az alkalmazás a `tabTitleSuffix` értékével adhatja meg, mi kerüljön a Page címe után a böngészőfülön." },
       { id: "admin-form-page", adminPreview: true, title: "AdminFormPage", framed: true, description: "Munkatársi űrlapoldal: fejléc, mezőoszlop, oldalpanel és mentősáv." },
+      { id: "draft-and-publish", adminPreview: true, title: "Piszkozat és közzététel", framed: true, sources: ["publish-bar", "split-button", "use-autosave", "admin-form-page"], description: "Teljes oldalminta: a piszkozat magától mentődik, a közzététel külön, megerősített döntés. A `useAutosave` időzíti a mentést. A Kipróbálás résznél hibát és ütközést is kérhetsz." },
     ],
   },
 ];
