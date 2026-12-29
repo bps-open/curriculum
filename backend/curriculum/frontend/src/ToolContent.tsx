@@ -1,3 +1,5 @@
+import { marked } from "marked";
+import { wikiLinks } from "./model";
 import { readingScope, scopeSearch } from "./api";
 import DOMPurify from "dompurify";
 import { curriculumImagePath } from "./CurriculumImages";
@@ -17,11 +19,40 @@ export function cleanHtml(value: string) {
   });
 }
 
-export function ToolHtml({ value }: { value: string }) {
+function toolScope() {
+  return document.getElementById("curriculum-app")?.dataset.mode === "editor"
+    ? "preview"
+    : readingScope(window.location.search);
+}
+
+export function ToolHtml({
+  value,
+  href,
+  title,
+}: {
+  value: string;
+  href?: string | ((ref: string) => string);
+  title?: (ref: string) => string | undefined;
+}) {
+  // Keep the stored wiki references portable between editor, reader and static export.
+  const html = href
+    ? value.replace(/\[\[[^<>\]]+\]\]/g, (token) => {
+        const link = wikiLinks(token, href, title);
+        return link === token
+          ? token
+          : marked.parseInline(link, { async: false });
+      })
+    : value;
+  const template = document.createElement("template");
+  template.innerHTML = cleanHtml(html);
+  for (const image of template.content.querySelectorAll("img")) {
+    const path = curriculumImagePath(image.getAttribute("src") ?? "");
+    if (path) image.src = path + scopeSearch(toolScope());
+  }
   return (
     <div
       className="prose"
-      dangerouslySetInnerHTML={{ __html: cleanHtml(value) }}
+      dangerouslySetInnerHTML={{ __html: cleanHtml(template.innerHTML) }}
     />
   );
 }
@@ -31,37 +62,65 @@ type Group = {
   prompt?: string;
   questions: (string | { text: string; rulerSkill?: string })[];
 };
-export function Questions({ groups }: { groups: Group[] }) {
+
+type Context = string | { context: string; purpose?: string };
+
+function paragraph(value: string) {
+  const node = document.createElement("p");
+  node.textContent = value;
+  return node.innerHTML.replace(/\n/g, "<br>");
+}
+
+function list(items: string[]) {
   return (
-    <div className="grid gap-5">
-      {groups.map((group, i) => (
-        <section key={i}>
-          <h3 className="font-semibold">
-            {i + 1}. {group.title}
-          </h3>
-          {group.prompt && <p className="muted">{group.prompt}</p>}
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            {group.questions?.map((q, j) => (
-              <li key={j}>
-                {typeof q === "string" ? (
-                  q
-                ) : (
-                  <>
-                    {q.text} {q.rulerSkill && <small>({q.rulerSkill})</small>}
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
+    "<ul>" +
+    items.map((item) => "<li>" + paragraph(item) + "</li>").join("") +
+    "</ul>"
   );
+}
+
+export function asHtml(body: string) {
+  return isHtml(body) ? body : cleanHtml(marked.parse(body, { async: false }));
+}
+
+// Normalize both sides of a draft merge. Loading a legacy tool never creates a revision.
+export function toolDocument<T extends Record<string, any>>(entity: T): T {
+  if (entity.type !== "tool") return entity;
+  const { questionGroups, usageContexts, tips, ...rest } = entity;
+  if (!questionGroups && !usageContexts && !tips) return entity;
+  const blocks = [asHtml(entity.body ?? "")];
+  for (const group of (questionGroups ?? []) as Group[]) {
+    blocks.push("<h2>" + paragraph(group.title) + "</h2>");
+    if (group.prompt) blocks.push("<p>" + paragraph(group.prompt) + "</p>");
+    blocks.push(
+      list(
+        group.questions.map((q) =>
+          typeof q === "string"
+            ? q
+            : q.text + (q.rulerSkill ? " (" + q.rulerSkill + ")" : ""),
+        ),
+      ),
+    );
+  }
+  if (usageContexts?.length)
+    blocks.push(
+      "<h2>Használat</h2>",
+      list(
+        usageContexts.map((c: Context) =>
+          typeof c === "string"
+            ? c
+            : [c.context, c.purpose].filter(Boolean).join(" – "),
+        ),
+      ),
+    );
+  if (tips?.length) blocks.push("<h2>Tippek</h2>", list(tips));
+  const body = blocks.filter(Boolean).join("\n");
+  return { ...rest, ...(body ? { body } : {}) } as T;
 }
 
 type Resource = { url?: string; title?: string; visibility?: string };
 export function ResourceLinks({ resources }: { resources: Resource[] }) {
-  const scope = document.getElementById("curriculum-app")?.dataset.mode === "editor" ? "preview" : readingScope(window.location.search);
+  const scope = toolScope();
   return (
     <ul className="grid gap-2">
       {resources.map(({ url, title, visibility }, i) => {

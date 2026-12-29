@@ -1,94 +1,85 @@
 import { Button, Field, Input, RichTextEditor, Textarea } from "@bps/ui/react";
 import { useContext, useState, type ReactNode } from "react";
-import { marked } from "marked";
+import { base } from "./router";
 import { csrf } from "./api";
 import { FormattedTextContext } from "./SchemaForm";
 import {
   cleanHtml,
+  asHtml,
   isHtml,
-  Questions,
   ResourceLinks,
   ToolHtml,
 } from "./ToolContent";
 
-function Description({
+function Body({
   value,
   disabled,
   change,
-  legacy,
 }: {
   value: string;
   disabled: boolean;
   change: (v: string) => void;
-  legacy: ReactNode;
 }) {
-  const [mode, setMode] = useState<
-    "source" | "visual" | "preview" | "markdown"
-  >(!value || isHtml(value) ? "preview" : "markdown");
-  if (mode === "markdown")
-    return (
-      <>
-        {legacy}
-        <Button
-          type="button"
-          disabled={disabled}
-          onClick={() => {
-            change(cleanHtml(marked.parse(value, { async: false })));
-            setMode("preview");
-          }}
-        >
-          Átalakítás HTML-re
-        </Button>
-      </>
-    );
+  const { code } = useContext(FormattedTextContext);
+  const [mode, setMode] = useState<"visual" | "preview" | "source">("preview");
+  const html = value;
+  // Tiptap drops unsupported blocks on the first keystroke.
+  const sourceOnly = /<(table|figure|details|pre|hr|h[1456]|sub|sup)\b/i.test(
+    html,
+  );
   return (
-    <div className="grid gap-3">
-      <div className="flex flex-wrap gap-2">
-        {(["visual", "source", "preview"] as const).map((m) => (
+    <section className="grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2>Tartalom</h2>
+        <div className="flex gap-2">
           <Button
-            key={m}
             type="button"
-            variant={mode === m ? "default" : "outline"}
-            aria-pressed={mode === m}
-            onClick={() => setMode(m)}
-          >
-            {
-              {
-                visual: value ? "Szerkesztés" : "Leírás hozzáadása",
-                source: "HTML-forrás",
-                preview: "Előnézet",
-              }[m]
+            variant="outline"
+            disabled={disabled}
+            onClick={() =>
+              setMode(
+                mode === "preview"
+                  ? sourceOnly
+                    ? "source"
+                    : "visual"
+                  : "preview",
+              )
             }
+          >
+            {mode === "preview" ? "Szerkesztés" : "Előnézet"}
           </Button>
-        ))}
+          {mode !== "preview" && !sourceOnly && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setMode(mode === "source" ? "visual" : "source")}
+            >
+              {mode === "source" ? "Vizuális nézet" : "HTML-forrás"}
+            </Button>
+          )}
+        </div>
       </div>
       {mode === "source" ? (
         <Field>
           HTML-forrás
           <Textarea
-            rows={14}
-            value={value}
+            rows={16}
             disabled={disabled}
+            value={value}
             onChange={(e) => change(e.target.value)}
           />
         </Field>
-      ) : mode === "preview" ? (
-        <ToolHtml value={value} />
+      ) : mode === "visual" ? (
+        <RichTextEditor
+          label="Tartalom"
+          value={cleanHtml(html)}
+          disabled={disabled}
+          onChange={change}
+        />
       ) : (
-        <>
-          <RichTextEditor
-            label="Az eszköz leírása"
-            value={cleanHtml(value)}
-            disabled={disabled}
-            onChange={change}
-          />
-          <small>
-            Összetett HTML, például táblázat szerkesztéséhez használd a
-            HTML-forrást. A vizuális szerkesztő egyszerűsítheti a formázást.
-          </small>
-        </>
+        <ToolHtml value={html} href={base(code, true)} />
       )}
-    </div>
+    </section>
   );
 }
 
@@ -181,50 +172,39 @@ export function ToolEditor({
   onUploading?: (busy: boolean) => void;
   append: (resource: object) => void;
 }) {
-  const [edit, setEdit] = useState(false);
+  const [legacy, setLegacy] = useState(
+    Boolean(draft.body && !isHtml(draft.body)),
+  );
   return (
     <div className="grid gap-6">
       <section>
         {field("name")}
         {field("summary")}
       </section>
-      <section className="grid gap-3">
-        <h2>Leírás</h2>
-        <Description
-          value={draft.body ?? ""}
-          legacy={field("body")}
-          disabled={disabled}
-          change={(v) => change("body", v)}
-        />
-      </section>
-      <section className="grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2>Kérdések</h2>
+      {legacy && draft.body && !isHtml(draft.body) ? (
+        <section>
+          {field("body")}
           <Button
             type="button"
             variant="outline"
-            onClick={() => setEdit(!edit)}
+            disabled={disabled}
+            onClick={() => {
+              change("body", asHtml(draft.body));
+              setLegacy(false);
+            }}
           >
-            {edit
-              ? "Lista megtekintése"
-              : draft.questionGroups?.length
-                ? "Kérdések szerkesztése"
-                : "Kérdéscsoport hozzáadása"}
+            Átalakítás HTML-re
           </Button>
-        </div>
-        {edit ? (
-          field("questionGroups")
-        ) : (
-          <Questions groups={draft.questionGroups ?? []} />
-        )}
-      </section>
+        </section>
+      ) : (
+        <Body
+          value={draft.body ?? ""}
+          disabled={disabled}
+          change={(v) => change("body", v)}
+        />
+      )}
       <section className="grid gap-3">
-        <h2>Használat</h2>
-        {field("usageContexts")}
-        {field("tips")}
-      </section>
-      <section className="grid gap-3">
-        <h2>Csatolmányok és segédanyagok</h2>
+        <h2>Csatolmányok</h2>
         <ResourceLinks resources={draft.resources ?? []} />
         <Upload disabled={disabled} append={append} onUploading={onUploading} />
         <details>

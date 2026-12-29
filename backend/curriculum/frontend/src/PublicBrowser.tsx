@@ -1,4 +1,4 @@
-import { isHtml, ResourceLinks, ToolHtml } from "./ToolContent";
+import { isHtml, toolDocument, ResourceLinks, ToolHtml } from "./ToolContent";
 import { lazy, Suspense, useEffect, useMemo, type MouseEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Markdown from "./ScopedMarkdown";
@@ -971,7 +971,7 @@ export function PublicModules({
 }
 
 export function PublicArticle({
-  entity: e,
+  entity,
   fragment = "",
   data,
   backlinks = [],
@@ -987,6 +987,7 @@ export function PublicArticle({
   code: string;
   search: string;
 }) {
+  const e = useMemo(() => toolDocument(entity), [entity]);
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1));
     if (id)
@@ -1280,7 +1281,7 @@ export function PublicArticle({
                   className="public-introduction"
                   id={e.type === "strand" ? "vision" : undefined}
                 >
-                  {e.type === "tool" && e.body && isHtml(e.body) ? <ToolHtml value={e.body} /> : <Markdown>
+                  {e.type === "tool" && e.body && isHtml(e.body) ? <ToolHtml value={e.body} href={linkHref} title={linkTitle} /> : <Markdown>
                     {wikiLinks(
                       text(e.body || e.description),
                       linkHref,

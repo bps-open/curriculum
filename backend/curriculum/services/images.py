@@ -1,6 +1,7 @@
 """Local curriculum image references and the public URLs visible at a revision."""
 
 import re
+from html.parser import HTMLParser
 
 from django.conf import settings
 from django.core.cache import cache
@@ -14,9 +15,23 @@ IMAGE_ORIGIN = getattr(
 ).rstrip("/")
 
 
+class _BodyImages(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.urls = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "img" and (src := dict(attrs).get("src")):
+            self.urls.append(src)
+
+
 def image_urls(value):
     if isinstance(value, str):
         yield from (match[2] for match in IMAGE.finditer(value))
+        if "<img" in value.lower():
+            images = _BodyImages()
+            images.feed(value)
+            yield from images.urls
     elif isinstance(value, dict):
         for item in value.values():
             yield from image_urls(item)

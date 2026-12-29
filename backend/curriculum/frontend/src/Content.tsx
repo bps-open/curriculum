@@ -1,4 +1,4 @@
-import { isHtml, Questions, ResourceLinks, ToolHtml } from "./ToolContent";
+import { isHtml, toolDocument, ResourceLinks, ToolHtml } from "./ToolContent";
 import { Button, Field, Select, Textarea, Input } from "@bps/ui/react";
 import {
   createContext,
@@ -118,7 +118,7 @@ export function Content({
       )}
       <EntityDocument
         key={kind + "/" + slug}
-        initial={query.data.data.entity}
+        initial={toolDocument(query.data.data.entity)}
         revision={query.data.revision}
         code={code}
         editing={editing}
@@ -246,7 +246,7 @@ function EntityDocument({
     from = latest.current.original,
     local = latest.current.draft,
   ) {
-    const saved = next.data.entity;
+    const saved = toolDocument(next.data.entity);
     const merged = mergeFields(from, local, saved);
     const arrived = Object.keys({ ...from, ...saved }).filter(
       (key) =>
@@ -328,7 +328,7 @@ function EntityDocument({
         const merged = rebase(next, from, value);
         if (merged.conflicts.length) return;
         value = merged.result;
-        from = next.data.entity;
+        from = toolDocument(next.data.entity);
         at = next.revision;
       }
       setOriginal(structuredClone(value));
@@ -365,8 +365,8 @@ function EntityDocument({
   }
   async function updateFromServer() {
     const current = await read<Envelope<{ entity: any }>>(path, true);
-    history.reset(current.data.entity);
-    setOriginal(current.data.entity);
+    history.reset(toolDocument(current.data.entity));
+    setOriginal(toolDocument(current.data.entity));
     setRevision(current.revision);
     setConflicts([]);
     await client.invalidateQueries({ queryKey: ["curriculum", code] });
@@ -426,8 +426,8 @@ function EntityDocument({
         code + "/entities/" + draft.type + "/" + draft.id + "/",
         true,
       );
-      history.reset(current.data.entity);
-      setOriginal(current.data.entity);
+      history.reset(toolDocument(current.data.entity));
+      setOriginal(toolDocument(current.data.entity));
       setRevision(current.revision);
     } catch (e) {
       setError(e as Error);
@@ -913,7 +913,7 @@ export function ReadEntity({ entity, code }: { entity: any; code: string }) {
       {entity.body && (
         <>
           <Provenance compact entity={entity} field="body" />
-          {entity.type === "tool" && isHtml(entity.body) ? <ToolHtml value={entity.body} /> :
+          {entity.type === "tool" && isHtml(entity.body) ? <ToolHtml value={entity.body} href={readerBase} title={title} /> :
             <Markdown>{wikiLinks(entity.body, readerBase, title)}</Markdown>}
         </>
       )}
@@ -948,8 +948,6 @@ function Value({
   const title = useContext(LinkTitleContext);
   const href = useContext(LinkHrefContext);
   if (value === null || value === undefined) return null;
-  if (field === "questionGroups" && Array.isArray(value))
-    return <Questions groups={value} />;
   if (field === "rubric" && Array.isArray(value))
     return value.length ? (
       <RubricTable

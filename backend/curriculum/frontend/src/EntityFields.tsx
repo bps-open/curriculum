@@ -247,7 +247,7 @@ export function EntityFields({
       <div className="object-property" key={key}>
         <Provenance compact entity={original} field={key} />
         <SchemaField
-          label={fieldLabel(key, properties[key])}
+          label={tool && key === "name" ? "Cím" : tool && key === "summary" ? "Rövid leírás" : fieldLabel(key, properties[key])}
           field={key}
           schema={properties[key]}
           defs={defs}
