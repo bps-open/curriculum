@@ -436,9 +436,11 @@ def publication_dependencies(live, old, new, selected, pending, unpublished):
         required.update(dependencies)
 
 
-def publication_candidate(cur, references, visibility):
-    live = documents.raw_document(cur)
-    draft = editing_document(cur)
+def publication_candidate(cur, references, visibility, *, live=None):
+    if live is None:
+        live = documents.raw_document(cur)
+    pending = pending_revisions(cur)
+    draft = overlay(live, {key: value.content for key, value in pending.items()})
     old, new = objects(live), objects(draft)
     selected = set(references)
     if not selected or any(key not in new for key in selected):
@@ -452,9 +454,7 @@ def publication_candidate(cur, references, visibility):
             has_unpublished_changes=True,
         ).values_list("kind", "slug")
     }
-    required = publication_dependencies(
-        live, old, new, selected, pending_revisions(cur), unpublished
-    )
+    required = publication_dependencies(live, old, new, selected, pending, unpublished)
     changes = {
         key: copy.deepcopy(value) for key, value in new.items() if key in selected | required
     }
@@ -484,15 +484,14 @@ def publication_candidate(cur, references, visibility):
 @transaction.atomic
 def publish(cur, *, base_revision, references, visibility, author, message="", dry_run=False):
     cur = lock_draft(cur, base_revision)
-    candidate, result = publication_candidate(cur, references, visibility)
-    try:
-        warnings = documents.validate_document(candidate)
-    except ValidationError as exc:
-        if not dry_run:
-            raise
-        result["errors"] = exc.messages
-        warnings = []
+    live = documents.raw_document(cur)
+    candidate, result = publication_candidate(cur, references, visibility, live=live)
     if dry_run:
+        try:
+            warnings = documents.validate_document(candidate)
+        except ValidationError as exc:
+            result["errors"] = exc.messages
+            warnings = []
         return cur, result, warnings
     cur, warnings = documents.commit_document(
         candidate,
@@ -501,6 +500,7 @@ def publish(cur, *, base_revision, references, visibility, author, message="", d
         origin="publish",
         message=message,
         publish_keys=result["references"],
+        locked_before=live,
     )
     return cur, result, warnings
 

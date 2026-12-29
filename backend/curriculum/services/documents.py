@@ -108,8 +108,9 @@ def public_document(document, extra_hidden=frozenset(), *, include_internal=Fals
     return result
 
 
-def live_document(cur, *, internal=False):
-    document = raw_document(cur)
+def live_document(cur, *, internal=False, document=None):
+    if document is None:
+        document = raw_document(cur)
     hidden = set(
         m.CurriculumEntity.objects.filter(curriculum=cur, live=False).values_list("kind", "slug")
     )
@@ -495,6 +496,61 @@ def reopen_changed_reviews(cur, document, entity_ids=None):
                     pending.append(review.field_name)
 
 
+def write_publication_rows(cur, document, before, publish_keys):
+    graph = validate_graph(document)
+    # Existing unaffected graph rows already satisfy validation and keep their identities.
+    graph_unchanged = (
+        publish_keys is not None
+        and before is not None
+        and before["curriculum"].get(GRAPH_KEY, {"version": 1, "relations": [], "placements": []})
+        == graph
+    )
+    # Removed placements must not hold a deleted pedagogical stage.
+    if not graph_unchanged:
+        LearningPlacement.objects.filter(outcome__curriculum=cur).exclude(
+            pk__in=[p["id"] for p in graph["placements"] if p.get("id")]
+        ).delete()
+    cur = DocumentRows(document).write()
+    if not graph_unchanged:
+        write_graph(cur, graph)
+    from .responsibilities import bind_people
+
+    bind_people(cur)
+    return cur
+
+
+def refresh_publication_projections(cur, changed_keys, publish_keys, unpublish_keys, author):
+    from . import revisions
+    from .tasks import refresh_tasks
+
+    # Share the persisted snapshot between editorial and public projections.
+    persisted = raw_document(cur)
+    draft = revisions.overlay(
+        persisted, {key: value.content for key, value in revisions.pending_revisions(cur).items()}
+    )
+    task_keys = changed_keys | set(publish_keys or ()) | set(unpublish_keys)
+    if publish_keys is not None and task_keys.isdisjoint(revisions.METADATA):
+        # Task rules depend on the owning entity and root metadata, not on unrelated
+        # entities. Include explicit publication keys even when their values match.
+        draft["entities"] = [
+            entity
+            for entity in draft["entities"]
+            if f'{entity["type"]}/{entity["id"]}' in task_keys
+        ]
+        refresh_tasks(cur, draft, entity_ids={identity(cur.code, key) for key in task_keys})
+    else:
+        refresh_tasks(cur, draft)
+    from curriculum.models import PublicationText
+
+    from .publications import schedule_publications
+
+    if (
+        cur.code == "BPS-JOLLET"
+        or PublicationText.objects.filter(curriculum=cur, automatic=True).exists()
+    ):
+        schedule_publications(cur, live_document(cur, document=persisted), requested_by=author)
+
+
 @transaction.atomic
 def commit_document(
     document,
@@ -505,6 +561,7 @@ def commit_document(
     message="",
     publish_keys=None,
     unpublish_keys=(),
+    locked_before=None,
 ):
     from . import revisions
 
@@ -522,23 +579,16 @@ def commit_document(
     revision = cur.revision
     if type(base_revision) is not int or base_revision != revision:
         raise RevisionConflict(revision)
-    before = None if created else export_document(cur, internal=True)
+    # Publication already read the live snapshot while holding the same row lock.
+    before = locked_before
+    if before is None and not created:
+        before = export_document(cur, internal=True)
     validate_retired_outcomes(cur, document, origin)
     if before != document:
         reopen_changed_reviews(cur, document)
     if publish_keys is None:
         revisions.ensure_no_draft_collision(cur, before, document)
-    graph = validate_graph(document)
-    # Removed placements must not hold a deleted pedagogical stage.
-    if cur:
-        LearningPlacement.objects.filter(outcome__curriculum=cur).exclude(
-            pk__in=[p["id"] for p in graph["placements"] if p.get("id")]
-        ).delete()
-    cur = DocumentRows(document).write()
-    write_graph(cur, graph)
-    from .responsibilities import bind_people
-
-    bind_people(cur)
+    cur = write_publication_rows(cur, document, before, publish_keys)
     revision += 1
     now = timezone.now()
     cur.revision, cur.updated_at = revision, now
@@ -617,18 +667,7 @@ def commit_document(
         publish_keys=publish_keys,
         unpublish_keys=unpublish_keys,
     )
-    from .tasks import refresh_tasks
-
-    refresh_tasks(cur, revisions.editing_document(cur))
-    from curriculum.models import PublicationText
-
-    from .publications import schedule_publications
-
-    if (
-        cur.code == "BPS-JOLLET"
-        or PublicationText.objects.filter(curriculum=cur, automatic=True).exists()
-    ):
-        schedule_publications(cur, export_document(cur), requested_by=author)
+    refresh_publication_projections(cur, changed_keys, publish_keys, unpublish_keys, author)
     return cur, warnings
 
 

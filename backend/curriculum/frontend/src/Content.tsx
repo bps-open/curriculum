@@ -369,7 +369,9 @@ function EntityDocument({
     setOriginal(toolDocument(current.data.entity));
     setRevision(current.revision);
     setConflicts([]);
-    await client.invalidateQueries({ queryKey: ["curriculum", code] });
+    // The entity and revision are already current. Refresh other projections without
+    // holding the publication dialog open until the entire curriculum reloads.
+    void client.invalidateQueries({ queryKey: ["curriculum", code] });
     await onSaved?.();
   }
   async function changePublication(action: "discard" | "unpublish") {
