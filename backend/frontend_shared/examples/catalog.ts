@@ -55,7 +55,7 @@ export const catalog: { group: string; entries: CatalogEntry[] }[] = [
       { id: "file-list-field", adminPreview: true, title: "FileListField", description: "Űrlaphoz csatolt fájlok listája. A darabszámot, a típust és a méretet a hívó és a szerver ellenőrzi." },
       { id: "read-only-field", title: "ReadOnlyField", description: "Látható és másolható, de nem szerkeszthető érték. Ne tiltott inputot használj helyette." },
       { id: "save-bar", adminPreview: true, title: "SaveBar", description: "Az űrlapoldal alján tapadó mentősáv. A Mentés csak valódi változásnál aktív. Magától mentődő piszkozathoz PublishBar kell." },
-      { id: "publish-bar", adminPreview: true, title: "PublishBar", description: "Magától mentődő piszkozat állapota és közzététele az oldal alján. A példa mind a hat állapotot mutatja. A megerősítő párbeszédet az alkalmazás adja." },
+      { id: "publish-bar", adminPreview: true, title: "PublishBar", sources: ["publish-bar", "save-status"], description: "Magától mentődő piszkozat közzététele az oldal alján: mit látnak az olvasók, és mit lehet tenni. A mentést külön, az oldal tetején a SaveStatus jelzi. A példa mind a hat állapotot mutatja. A megerősítő párbeszédet az alkalmazás adja." },
     ],
   },
   {
@@ -100,7 +100,7 @@ export const catalog: { group: string; entries: CatalogEntry[] }[] = [
       { id: "page-header", adminPreview: true, title: "PageHeader", description: "Önálló képernyőcím felülcímmel, alcímmel és műveletekkel. Page-en belül a Page.Header kell." },
       { id: "app-frame", title: "AppFrame", framed: true, description: "Az alkalmazás kerete: fő navigáció, oldalsáv, tartalom és részletpanel. Az alkalmazás a `tabTitleSuffix` értékével adhatja meg, mi kerüljön a Page címe után a böngészőfülön." },
       { id: "admin-form-page", adminPreview: true, title: "AdminFormPage", framed: true, description: "Munkatársi űrlapoldal: fejléc, mezőoszlop, oldalpanel és mentősáv." },
-      { id: "draft-and-publish", adminPreview: true, title: "Piszkozat és közzététel", framed: true, sources: ["publish-bar", "split-button", "use-autosave", "admin-form-page"], description: "Teljes oldalminta: a piszkozat magától mentődik, a közzététel külön, megerősített döntés. A `useAutosave` időzíti a mentést. A Kipróbálás résznél hibát és ütközést is kérhetsz." },
+      { id: "draft-and-publish", adminPreview: true, title: "Piszkozat és közzététel", framed: true, sources: ["publish-bar", "save-status", "split-button", "use-autosave", "admin-form-page"], description: "Teljes oldalminta: a piszkozat magától mentődik, ezt fent mindig jelzi a SaveStatus. A közzététel külön, megerősített döntés az alsó sávban. A `useAutosave` időzíti a mentést. A Kipróbálás résznél hibát és ütközést is kérhetsz." },
     ],
   },
 ];

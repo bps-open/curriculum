@@ -41,6 +41,7 @@ export * from "./read-only-field";
 export * from "./save-bar";
 export * from "./split-button";
 export * from "./publish-bar";
+export { SaveStatus, SaveStatusSlot } from "./save-status";
 export * from "./use-autosave";
 export * from "./status-badge";
 export * from "./date-time-field";

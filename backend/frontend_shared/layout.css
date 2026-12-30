@@ -34,6 +34,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 16px;
     font-size: 13px;
   }
   .bps-main-column {
@@ -99,6 +100,8 @@
       overflow: hidden;
     }
     .bps-workspace-content {
+      /* Keeps hidden (sr-only) text inside, or it makes the whole page scroll. */
+      position: relative;
       min-height: 0;
       overflow-y: auto;
       overscroll-behavior-y: contain;
@@ -149,6 +152,18 @@
     }
     .bps-workspace-bar {
       padding: 10px 16px;
+    }
+    /* Here the window scrolls, not the content: the save status must stay in sight. */
+    .bps-main-column:has(.bps-save-status) {
+      --sticky-top: 48px;
+    }
+    .bps-workspace-bar:has(.bps-save-status) {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      min-height: 48px;
+      padding-block: 0;
+      background: var(--background);
     }
     .bps-workspace-content {
       padding: 20px 16px;

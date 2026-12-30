@@ -3,12 +3,15 @@ import {
   ActionDialog,
   AdminFormPage,
   AdminPageHeader,
+  AppFrame,
   Button,
   Field,
   FormSection,
   HistoryList,
   Input,
   PublishBar,
+  SaveStatus,
+  SaveStatusSlot,
   Select,
   Sheet,
   SheetBody,
@@ -19,6 +22,7 @@ import {
   StatusBadge,
   Textarea,
   useAutosave,
+  useDensity,
   useLabels,
   type HistoryEntry,
 } from "../../src";
@@ -28,7 +32,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 function texts(en: boolean) {
   return en
     ? {
-        module: "Module", form: "Edit module", basics: "Basics", name: "Name", description: "Description",
+        programme: "Example programme", module: "Module", form: "Edit module", basics: "Basics", name: "Name", description: "Description",
         history: "History", demo: "Try it out", nextSave: "The next save", ok: "Succeeds", fail: "Fails", conflict: "Conflicts",
         initial: { name: "Example Emotions", description: "We name what we feel." },
         other: { name: "Example Emotions", description: "Changed by Demo Anna." },
@@ -42,7 +46,7 @@ function texts(en: boolean) {
         conflictText: "Demo Anna has changed this module. Which version should we keep?", mine: "Keep mine", theirs: "Load the other",
       }
     : {
-        module: "Modul", form: "Modul szerkesztése", basics: "Alapadatok", name: "Név", description: "Leírás",
+        programme: "Test tanterv", module: "Modul", form: "Modul szerkesztése", basics: "Alapadatok", name: "Név", description: "Leírás",
         history: "Előzmények", demo: "Kipróbálás", nextSave: "A következő mentés", ok: "Sikerül", fail: "Nem sikerül", conflict: "Ütközik",
         initial: { name: "Test Érzelmek", description: "Megnevezzük, amit érzünk." },
         other: { name: "Test Érzelmek", description: "Test Anna átírta." },
@@ -66,11 +70,14 @@ export default function DraftAndPublishExample() {
   const [dialog, setDialog] = useState<"publish" | "audience" | "discard" | "unpublish" | "preview" | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([{ id: 1, title: `${t.created} · ${t.internal}`, meta: t.who }]);
   const [nextSave, setNextSave] = useState("ok");
+  const [opened] = useState(() => new Date(Date.now() - 3 * 60_000));
   // What the pretend server holds; a real application sends the draft to its API.
   const stored = useRef(draft);
 
-  const { status, flush, markSaved } = useAutosave({
+  const { status, savedAt, flush, markSaved } = useAutosave({
     value: draft,
+    // From the server: the page knows when it was last saved before any typing.
+    savedAt: opened,
     save: async (value) => {
       await new Promise((resolve) => setTimeout(resolve, 600));
       if (nextSave !== "ok") {
@@ -122,7 +129,21 @@ export default function DraftAndPublishExample() {
   };
 
   return (
-    <main className="flex min-h-dvh flex-col px-[var(--screen-padding)] pt-6">
+    <AppFrame
+      layout="workspace"
+      // A real application has its navigation here.
+      primaryNavigation={null}
+      className="grid-cols-1"
+      density={useDensity()}
+      contentClassName="flex flex-col px-[var(--screen-padding)] pb-0 md:[--screen-padding:28px]"
+      header={
+        <>
+          <span className="min-w-0 truncate">{t.programme} / {t.module}</span>
+          <SaveStatusSlot />
+        </>
+      }
+    >
+      <SaveStatus status={status} savedAt={savedAt} />
       <AdminFormPage
         className="flex-1"
         header={
@@ -163,10 +184,6 @@ export default function DraftAndPublishExample() {
           <PublishBar
             state={state}
             hasPublished={published !== null}
-            changedFields={[
-              ...(draft.name !== stored.current.name ? [t.name] : []),
-              ...(draft.description !== stored.current.description ? [t.description] : []),
-            ]}
             message={
               state === "paused" && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -243,6 +260,6 @@ export default function DraftAndPublishExample() {
           <SheetBody>{draft.description}</SheetBody>
         </SheetContent>
       </Sheet>
-    </main>
+    </AppFrame>
   );
 }

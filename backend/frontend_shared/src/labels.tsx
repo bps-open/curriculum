@@ -135,13 +135,17 @@ const hu = {
   },
   publishBar: {
     allPublished: "Minden módosítás közzétéve", published: "Közzétéve",
-    draftSaved: "Piszkozat mentve · még nincs közzétéve", publish: "Közzététel…",
-    paused: "A mentés szünetel", notSaved: "Nincs elmentve",
+    unpublished: "Közzé nem tett módosítások", readersSee: "az olvasók a korábbi változatot látják",
+    neverPublished: "Még nincs közzétéve", publish: "Közzététel…",
     pausedHelp: "Közben máshol is módosították ezt a tartalmat. A szöveged ezen a lapon megmaradt, de most nem mentjük, hogy ne írja felül a másikat.",
     failedHelp: "Nem sikerült a mentés. A szöveged ezen a lapon megmaradt, hamarosan újra megpróbáljuk.",
     preview: "Előnézet", discardDraft: "Piszkozat elvetése…",
     changeAudience: "Közönség módosítása…", unpublish: "Közzététel visszavonása…",
     moreActions: "További közzétételi műveletek",
+  },
+  saveStatus: {
+    saved: "Mentve", paused: "A mentés szünetel", notSaved: "Nincs elmentve",
+    now: "most", minutesAgo: "perce", hoursAgo: "órája", lastSaved: "Utolsó mentés",
   },
   entityShortcut: "[[ vagy @",
 } as const;
@@ -262,13 +266,17 @@ const en = {
   },
   publishBar: {
     allPublished: "All changes published", published: "Published",
-    draftSaved: "Draft saved · not published yet", publish: "Publish…",
-    paused: "Saving is paused", notSaved: "Not saved",
+    unpublished: "Unpublished changes", readersSee: "readers see the previous version",
+    neverPublished: "Not published yet", publish: "Publish…",
     pausedHelp: "This content was also changed elsewhere. Your text is still on this page, but it is not being saved so it does not overwrite the other version.",
     failedHelp: "Saving failed. Your text is still on this page and we will try again shortly.",
     preview: "Preview", discardDraft: "Discard draft…",
     changeAudience: "Change audience…", unpublish: "Unpublish…",
     moreActions: "More publishing actions",
+  },
+  saveStatus: {
+    saved: "Saved", paused: "Saving is paused", notSaved: "Not saved",
+    now: "just now", minutesAgo: "min ago", hoursAgo: "h ago", lastSaved: "Last saved",
   },
   entityShortcut: "[[ or @",
 } as const satisfies {

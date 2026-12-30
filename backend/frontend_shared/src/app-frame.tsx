@@ -3,6 +3,7 @@ import { useLabels } from "./labels";
 import type { ComponentProps, ReactNode } from "react";
 import { DensityContext, useScreenDensity } from "./density";
 import { X } from "lucide-react";
+import { SaveStatusProvider } from "./save-status";
 import { Button } from "./button";
 import { cn } from "./utils";
 
@@ -53,26 +54,11 @@ export function ContextSidebar({
   );
 }
 
-/** Slots are rendered UI, never routes, viewers or feature state. */
-export function AppFrame({
-  layout = "app",
-  primaryNavigation,
-  context,
-  header,
-  mobileHeader,
-  bottomNavigation,
-  inspector,
-  mainId,
-  tabTitleSuffix = "",
-  contentClassName,
-  width = "default",
-  density: requestedDensity,
-  className,
-  children,
-}: {
+type AppFrameProps = {
   layout?: Layout;
   primaryNavigation: ReactNode;
   context?: ReactNode;
+  /** The breadcrumb bar; put a SaveStatusSlot in it where drafts save themselves. */
   header?: ReactNode;
   mobileHeader?: ReactNode;
   bottomNavigation?: ReactNode;
@@ -94,7 +80,33 @@ export function AppFrame({
   density?: "comfortable" | "compact" | "admin";
   className?: string;
   children: ReactNode;
-}) {
+};
+
+/** Slots are rendered UI, never routes, viewers or feature state. */
+export function AppFrame(props: AppFrameProps) {
+  return (
+    <SaveStatusProvider>
+      <Frame {...props} />
+    </SaveStatusProvider>
+  );
+}
+
+function Frame({
+  layout = "app",
+  primaryNavigation,
+  context,
+  header,
+  mobileHeader,
+  bottomNavigation,
+  inspector,
+  mainId,
+  tabTitleSuffix = "",
+  contentClassName,
+  width = "default",
+  density: requestedDensity,
+  className,
+  children,
+}: AppFrameProps) {
   const density = useScreenDensity(requestedDensity);
   // Only the content takes the route's density (and the portals opened from
   // it, through DensityContext). The navigation and the breadcrumb bar stay

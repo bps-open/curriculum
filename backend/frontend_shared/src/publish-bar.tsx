@@ -12,12 +12,13 @@ import { cn } from "./utils";
  * - `saving`: typing or saving; `draft`: the draft is on the server.
  * - `paused`: a conflict (or the application) stopped saving.
  * - `failed`: the last save failed, the text is only on this page.
+ * SaveStatus tells these apart; the bar only says what readers see.
  */
 export type PublishState = "published" | "saving" | "draft" | "paused" | "failed";
 
 /**
- * The sticky bar of a page whose draft saves itself: the state of the editor's
- * work on the left, publishing on the right. There is no save button. Every
+ * The sticky bar of a page whose draft saves itself: what readers see
+ * on the left, publishing on the right. SaveStatus shows the saving itself. There is no save button. Every
  * "…" action only asks for a dialog; the application confirms and performs it.
  * Actions without a handler are not shown.
  */
@@ -25,7 +26,6 @@ export function PublishBar({
   state,
   hasPublished,
   item,
-  changedFields = [],
   message,
   onPublish,
   onPreview,
@@ -39,12 +39,13 @@ export function PublishBar({
   className,
 }: {
   state: PublishState;
-  /** A published version exists: only then can a draft be discarded or the page unpublished. */
-  hasPublished: boolean;
+  /**
+   * A published version exists: only then can a draft be discarded or the page
+   * unpublished. Undefined while it is not known: the bar says nothing yet.
+   */
+  hasPublished: boolean | undefined;
   /** Names the edited item when the page has several. */
   item?: ReactNode;
-  /** Labels of the fields being saved, shown after "Mentés…". */
-  changedFields?: string[];
   /** Replaces the built-in explanation above the bar in `paused` and `failed`. */
   message?: ReactNode;
   /** Save the draft first (useAutosave's flush), then open the dialog. */
@@ -63,13 +64,11 @@ export function PublishBar({
   const text = labels.publishBar;
   const published = state === "published";
   const stopped = state === "paused" || state === "failed";
-  const status = {
-    published: text.allPublished,
-    saving: [labels.saving, changedFields.join(", ")].filter(Boolean).join(" · "),
-    draft: text.draftSaved,
-    paused: text.paused,
-    failed: text.notSaved,
-  }[state];
+  const status = published
+    ? text.allPublished
+    : hasPublished
+      ? `${text.unpublished} · ${text.readersSee}`
+      : hasPublished === false && text.neverPublished;
 
   const safe = published
     ? { label: text.changeAudience, run: onChangeAudience }
@@ -101,7 +100,7 @@ export function PublishBar({
         <Alert role="alert" variant={state === "failed" ? "destructive" : "warning"}>
           {state === "failed" ? <CircleAlert aria-hidden /> : <TriangleAlert aria-hidden />}
           <AlertDescription>
-            {message ?? (state === "failed" ? text.failedHelp : text.pausedHelp)}
+            {message || (state === "failed" ? text.failedHelp : text.pausedHelp)}
           </AlertDescription>
         </Alert>
       )}
@@ -110,7 +109,7 @@ export function PublishBar({
           role="status"
           className="min-w-0 text-center text-sm break-words text-muted-foreground md:mr-auto md:text-left"
         >
-          {item && <span className="font-semibold text-foreground">{item} · </span>}
+          {item && <span className="font-semibold text-foreground">{item}{status && " · "}</span>}
           {status}
         </p>
         <div className="flex shrink-0 gap-2">

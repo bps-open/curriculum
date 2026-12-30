@@ -3,9 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AdminFormPage,
+  AppFrame,
   DropdownMenuItem,
   LabelsProvider,
   PublishBar,
+  SaveStatus,
+  SaveStatusSlot,
   SplitButton,
   useAutosave,
   type PublishState,
@@ -22,17 +25,18 @@ const arrow = () => screen.getByRole("button", { name: "További közzétételi 
 
 describe("PublishBar", () => {
   const draftMenu = ["Előnézet", "Piszkozat elvetése…", "Közzététel visszavonása…"];
+  const waiting = "Közzé nem tett módosítások · az olvasók a korábbi változatot látják";
   it.each<[PublishState, boolean, string, string, boolean, string[]]>([
     ["published", true, "Minden módosítás közzétéve", "Közzétéve", false, ["Közönség módosítása…", "Közzététel visszavonása…"]],
-    ["saving", true, "Mentés… · Név, Leírás", "Közzététel…", true, draftMenu],
-    ["draft", true, "Piszkozat mentve · még nincs közzétéve", "Közzététel…", true, draftMenu],
-    ["draft", false, "Piszkozat mentve · még nincs közzétéve", "Közzététel…", true, ["Előnézet"]],
-    ["paused", true, "A mentés szünetel", "Közzététel…", false, draftMenu],
-    ["failed", true, "Nincs elmentve", "Közzététel…", false, draftMenu],
+    ["saving", true, waiting, "Közzététel…", true, draftMenu],
+    ["draft", true, waiting, "Közzététel…", true, draftMenu],
+    ["draft", false, "Még nincs közzétéve", "Közzététel…", true, ["Előnézet"]],
+    ["paused", true, waiting, "Közzététel…", false, draftMenu],
+    ["failed", true, waiting, "Közzététel…", false, draftMenu],
   ])("%s (published before: %s)", async (state, hasPublished, status, main, enabled, menu) => {
     const on = handlers();
     render(
-      <PublishBar state={state} hasPublished={hasPublished} changedFields={["Név", "Leírás"]} {...on} />,
+      <PublishBar state={state} hasPublished={hasPublished} {...on} />,
     );
     expect(screen.getByRole("status").textContent).toBe(status);
     const button = screen.getByRole("button", { name: main });
@@ -75,7 +79,7 @@ describe("PublishBar", () => {
       </AdminFormPage>,
     );
     expect(screen.queryByRole("button", { name: "További közzétételi műveletek" })).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent("Test modul · Nincs elmentve");
+    expect(screen.getByRole("status")).toHaveTextContent("Test modul · Közzé nem tett módosítások");
     expect(screen.getByRole("alert")).toHaveTextContent("Nincs internet.");
     await userEvent.click(screen.getByRole("button", { name: "Vond vissza" }));
     expect(undo).toHaveBeenCalledOnce();
@@ -88,8 +92,62 @@ describe("PublishBar", () => {
         <PublishBar state="draft" hasPublished onPublish={() => {}} />
       </LabelsProvider>,
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Draft saved · not published yet");
+    expect(screen.getByRole("status")).toHaveTextContent("Unpublished changes · readers see the previous version");
     expect(screen.getByRole("button", { name: "Publish…" })).toBeEnabled();
+  });
+});
+
+describe("SaveStatus", () => {
+  const now = new Date(2026, 11, 29, 14, 0);
+  beforeEach(() => vi.useFakeTimers({ now }));
+  afterEach(() => vi.useRealTimers());
+  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+
+  it.each([
+    [-1, "· most"],
+    [0.9, "· most"],
+    [3, "· 3 perce"],
+    [59, "· 59 perce"],
+    [125, "· 2 órája"],
+    [24 * 60 - 2, "· 23 órája"],
+    [24 * 60, "· dec. 28., 14:00"],
+    [365 * 24 * 60, "· 2025. dec. 29., 14:00"],
+  ])("saved %s minutes ago: %s", (minutes, text) => {
+    render(<SaveStatus status="saved" savedAt={ago(minutes)} />);
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/^Mentve$/);
+  });
+
+  it("keeps the time fresh without announcing it", () => {
+    render(<SaveStatus status="saved" savedAt={now} />);
+    act(() => vi.advanceTimersByTime(3 * 60_000));
+    const time = screen.getByText("· 3 perce");
+    expect(screen.getByRole("status")).not.toContainElement(time);
+    expect(screen.getByTitle("Utolsó mentés: 2026. dec. 29., 14:00")).toBeInTheDocument();
+  });
+
+  it("claims a save only when there is one", () => {
+    const { rerender } = render(<SaveStatus status="saving" savedAt={now} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Mentés…");
+    rerender(<SaveStatus status="paused" savedAt={now} />);
+    expect(screen.getByRole("status")).toHaveTextContent("A mentés szünetel");
+    rerender(<SaveStatus status="failed" savedAt={now} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Nincs elmentve");
+    expect(screen.queryByText(/most|Utolsó mentés/)).toBeNull();
+    rerender(<SaveStatus status="saved" savedAt={null} />);
+    expect(screen.getByRole("status").parentElement).toHaveTextContent(/^Mentve$/);
+  });
+
+  it("stands in the header of the frame, in English too", () => {
+    render(
+      <LabelsProvider language="en">
+        <AppFrame layout="workspace" primaryNavigation={null} header={<SaveStatusSlot />}>
+          <SaveStatus status="saved" savedAt={ago(5)} />
+        </AppFrame>
+      </LabelsProvider>,
+    );
+    expect(screen.getByRole("banner")).toHaveTextContent("Saved· 5 min ago");
+    expect(screen.getByRole("main")).toBeEmptyDOMElement();
   });
 });
 
@@ -141,6 +199,24 @@ describe("useAutosave", () => {
     expect(calls.map(({ value }) => value)).toEqual(["abc"]);
     await settle(0, "ok");
     expect(result.current).toMatchObject({ status: "saved", dirty: false });
+  });
+
+  it("knows when the draft was last saved", async () => {
+    const { calls, settle, rerender, result } = setup();
+    expect(result.current.savedAt).toBeNull();
+    const save = () => Promise.resolve();
+    const opened = renderHook(() =>
+      useAutosave({ value: "a", save, savedAt: "2026-12-28T13:02:00Z" }),
+    );
+    expect(opened.result.current.savedAt).toEqual(new Date("2026-12-28T13:02:00Z"));
+    rerender({ value: "b" });
+    await pass(1500);
+    await settle(0, "fail");
+    expect(result.current.savedAt).toBeNull();
+    await pass(3000);
+    expect(calls).toHaveLength(2);
+    await settle(1, "ok");
+    expect(result.current.savedAt).toEqual(new Date());
   });
 
   it("runs one save at a time and saves later changes after it", async () => {

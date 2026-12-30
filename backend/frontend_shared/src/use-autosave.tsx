@@ -14,6 +14,7 @@ export function useAutosave<T>({
   save,
   isConflict,
   paused = false,
+  savedAt,
   delay = 1500,
 }: {
   /** The draft, JSON-serialisable. Its first value counts as saved. */
@@ -24,6 +25,8 @@ export function useAutosave<T>({
   isConflict?: (error: unknown) => boolean;
   /** The application's own reason not to save now. */
   paused?: boolean;
+  /** The last save the server knows of, from anyone; an ISO text or a Date. */
+  savedAt?: string | Date | null;
   delay?: number;
 }) {
   const json = useMemo(() => JSON.stringify(value), [value]);
@@ -36,6 +39,7 @@ export function useAutosave<T>({
     conflict: false,
     failures: 0,
     retryAt: 0,
+    savedAt: 0,
   });
   const [version, changed] = useReducer((count: number) => count + 1, 0);
 
@@ -55,6 +59,7 @@ export function useAutosave<T>({
         () => {
           now.saved = json;
           now.failures = 0;
+          now.savedAt = Date.now();
           return true;
         },
         (error: unknown) => {
@@ -122,6 +127,7 @@ export function useAutosave<T>({
 
   const status: AutosaveStatus =
     paused || conflict ? "paused" : !dirty ? "saved" : failures ? "failed" : "saving";
+  const known = Math.max(progress.current.savedAt, savedAt ? new Date(savedAt).getTime() : 0);
   /** `dirty` drives the application's warning before leaving the page. */
-  return { status, dirty, flush, markSaved };
+  return { status, dirty, savedAt: known ? new Date(known) : null, flush, markSaved };
 }

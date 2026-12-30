@@ -694,7 +694,14 @@ const assert = require("node:assert/strict");
 async function checkDraftAndPublish(page, artifacts) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("http://ui.test/index.html?example=draft-and-publish&density=admin");
-  const bar = page.getByRole("status");
+  const bar = page.getByRole("main").getByRole("status");
+  const saved = page.getByRole("banner").getByRole("status");
+  const waiting = "Közzé nem tett módosítások · az olvasók a korábbi változatot látják";
+  /** On the screen, not only in the document. */
+  const inSight = async () => {
+    const box = await saved.boundingBox();
+    assert.ok(box.y >= 0 && box.y < 64, "the save status stays at the top");
+  };
   const arrow = page.getByRole("button", { name: "További közzétételi műveletek" });
   const publish = page.getByRole("button", { name: "Közzététel…" });
   const name = page.getByRole("textbox", { name: "Név" });
@@ -707,11 +714,16 @@ async function checkDraftAndPublish(page, artifacts) {
   await bar.getByText("Minden módosítás közzétéve").waitFor();
   assert.ok(await page.getByRole("button", { name: "Közzétéve", exact: true }).isDisabled());
   await atBottom();
+  await saved.getByText("Mentve").waitFor();
+  await page.getByText("· 3 perce").waitFor();
+  await inSight();
   await shot("publish-published.png");
 
   await name.fill("Test Kapcsolatok");
-  await bar.getByText("Mentés… · Név").waitFor();
-  await bar.getByText("Piszkozat mentve · még nincs közzétéve").waitFor();
+  await saved.getByText("Mentés…").waitFor();
+  await saved.getByText("Mentve").waitFor();
+  await page.getByText("· most").waitFor();
+  await bar.getByText(waiting).waitFor();
   const arrowTop = (await arrow.boundingBox()).y;
   await arrow.focus();
   await page.keyboard.press("Enter");
@@ -738,7 +750,7 @@ async function checkDraftAndPublish(page, artifacts) {
   // Publishing saves first; saving by keyboard never publishes.
   await name.fill("Test Barátság");
   await page.keyboard.press("ControlOrMeta+s");
-  await bar.getByText("Piszkozat mentve · még nincs közzétéve").waitFor();
+  await bar.getByText(waiting).waitFor();
   assert.equal(await page.getByRole("dialog").count(), 0);
   await name.fill("Test Barátságok");
   await publish.click();
@@ -748,20 +760,26 @@ async function checkDraftAndPublish(page, artifacts) {
   const nextSave = page.getByRole("combobox", { name: "A következő mentés" });
   await nextSave.selectOption("fail");
   await name.fill("Test Hiba");
-  await bar.getByText("Nincs elmentve").waitFor();
+  await saved.getByText("Nincs elmentve").waitFor();
   assert.ok(await publish.isDisabled());
+  await page.getByRole("alert").getByText("Nem sikerült a mentés.").waitFor();
   await shot("publish-failed.png");
-  await bar.getByText("Piszkozat mentve · még nincs közzétéve").waitFor();
+  await saved.getByText("Mentve").waitFor();
+  await bar.getByText(waiting).waitFor();
   await nextSave.selectOption("conflict");
   await name.fill("Test Ütközés");
-  await bar.getByText("A mentés szünetel").waitFor();
+  await saved.getByText("A mentés szünetel").waitFor();
   await shot("publish-conflict.png");
   await page.setViewportSize({ width: 375, height: 812 });
   await atBottom();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  assert.ok(await page.evaluate(() => scrollY > 0));
+  await inSight();
   await shot("publish-conflict-mobile.png");
   await page.getByRole("button", { name: "Az enyém maradjon" }).click();
-  await bar.getByText("Piszkozat mentve · még nincs közzétéve").waitFor();
+  await saved.getByText("Mentve").waitFor();
+  await bar.getByText(waiting).waitFor();
   assert.equal(await name.inputValue(), "Test Ütközés");
   assert.ok((await arrow.boundingBox()).height >= 44);
   await arrow.click();
