@@ -1,5 +1,5 @@
 import { useLabels } from "./labels";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   EditorContent,
   useEditor,
@@ -262,7 +262,8 @@ export default function MarkdownEditorContent({
   const choose = (item: MenuItem) => {
     if (editor && trigger) item.run(editor, trigger);
   };
-  useEffect(() => {
+  // In the same step as the menu appears: a quick key must meet its new items.
+  useLayoutEffect(() => {
     onKey.current = (event) => {
       const selection = editor?.state.selection;
       if (

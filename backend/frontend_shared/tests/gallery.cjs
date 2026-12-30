@@ -694,29 +694,28 @@ const assert = require("node:assert/strict");
 async function checkDraftAndPublish(page, artifacts) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("http://ui.test/index.html?example=draft-and-publish&density=admin");
-  const bar = page.getByRole("main").getByRole("status");
-  const saved = page.getByRole("banner").getByRole("status");
-  const waiting = "Közzé nem tett módosítások · az olvasók a korábbi változatot látják";
-  /** On the screen, not only in the document. */
-  const inSight = async () => {
-    const box = await saved.boundingBox();
-    assert.ok(box.y >= 0 && box.y < 64, "the save status stays at the top");
-  };
+  const bar = page.getByRole("banner");
+  const saved = bar.getByRole("status");
+  const waiting = "Közzé nem tett módosítások";
+  const published = bar.getByRole("button", { name: "Közzétéve", exact: true });
   const arrow = page.getByRole("button", { name: "További közzétételi műveletek" });
   const publish = page.getByRole("button", { name: "Közzététel…" });
   const name = page.getByRole("textbox", { name: "Név" });
   const shot = (file) => page.screenshot({ path: path.join(artifacts, file) });
-  const atBottom = async () => {
-    const box = await arrow.boundingBox();
-    const height = page.viewportSize().height;
-    assert.ok(box.y + box.height <= height && box.y > height - 80, "the bar sits at the bottom");
+  /** The save status and the button are on the screen, in the bar at the top. */
+  const atTop = async () => {
+    for (const part of [saved, arrow]) {
+      const box = await part.boundingBox();
+      assert.ok(box.y >= 0 && box.y + box.height <= 64, "the bar stays at the top");
+      assert.ok(box.x >= 0 && box.x + box.width <= page.viewportSize().width);
+    }
   };
-  await bar.getByText("Minden módosítás közzétéve").waitFor();
-  assert.ok(await page.getByRole("button", { name: "Közzétéve", exact: true }).isDisabled());
-  await atBottom();
+  await published.waitFor();
+  assert.ok(await published.isDisabled());
+  assert.equal(await page.getByText(waiting).filter({ visible: true }).count(), 0);
   await saved.getByText("Mentve").waitFor();
   await page.getByText("· 3 perce").waitFor();
-  await inSight();
+  await atTop();
   await shot("publish-published.png");
 
   await name.fill("Test Kapcsolatok");
@@ -724,12 +723,13 @@ async function checkDraftAndPublish(page, artifacts) {
   await saved.getByText("Mentve").waitFor();
   await page.getByText("· most").waitFor();
   await bar.getByText(waiting).waitFor();
+  assert.equal(await page.getByText(waiting).filter({ visible: true }).count(), 1);
   const arrowTop = (await arrow.boundingBox()).y;
   await arrow.focus();
   await page.keyboard.press("Enter");
   const menu = page.getByRole("menu");
   await menu.waitFor();
-  assert.ok((await menu.boundingBox()).y < arrowTop, "the menu opens upwards");
+  assert.ok((await menu.boundingBox()).y > arrowTop, "the menu opens downwards");
   await shot("publish-draft-menu.png");
   // Radix moves the focus between items in a timeout.
   const focused = (text) =>
@@ -744,7 +744,7 @@ async function checkDraftAndPublish(page, artifacts) {
   await page.keyboard.press("Enter");
   await page.getByRole("menuitem", { name: "Piszkozat elvetése…" }).press("Enter");
   await page.getByRole("dialog").getByRole("button", { name: "Piszkozat elvetése" }).click();
-  await bar.getByText("Minden módosítás közzétéve").waitFor();
+  await published.waitFor();
   assert.equal(await name.inputValue(), "Test Érzelmek");
 
   // Publishing saves first; saving by keyboard never publishes.
@@ -755,7 +755,7 @@ async function checkDraftAndPublish(page, artifacts) {
   await name.fill("Test Barátságok");
   await publish.click();
   await page.getByRole("dialog").getByRole("button", { name: "Közzététel" }).click();
-  await bar.getByText("Minden módosítás közzétéve").waitFor();
+  await published.waitFor();
 
   const nextSave = page.getByRole("combobox", { name: "A következő mentés" });
   await nextSave.selectOption("fail");
@@ -770,16 +770,23 @@ async function checkDraftAndPublish(page, artifacts) {
   await name.fill("Test Ütközés");
   await saved.getByText("A mentés szünetel").waitFor();
   await shot("publish-conflict.png");
-  await page.setViewportSize({ width: 375, height: 812 });
-  await atBottom();
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  for (const width of [900, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    await atTop();
+    // There is no room for it in the bar: it stands beside the title.
+    await page.getByRole("main").getByText(waiting).waitFor();
+    assert.equal(await page.getByText(waiting).filter({ visible: true }).count(), 1);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await shot(`publish-conflict-${width}.png`);
+  }
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   assert.ok(await page.evaluate(() => scrollY > 0));
-  await inSight();
+  await atTop();
+  await page.getByRole("alert").waitFor();
   await shot("publish-conflict-mobile.png");
   await page.getByRole("button", { name: "Az enyém maradjon" }).click();
   await saved.getByText("Mentve").waitFor();
-  await bar.getByText(waiting).waitFor();
+  await page.getByRole("main").getByText(waiting).waitFor();
   assert.equal(await name.inputValue(), "Test Ütközés");
   assert.ok((await arrow.boundingBox()).height >= 44);
   await arrow.click();

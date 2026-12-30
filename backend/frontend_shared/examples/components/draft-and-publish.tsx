@@ -10,8 +10,7 @@ import {
   HistoryList,
   Input,
   PublishBar,
-  SaveStatus,
-  SaveStatusSlot,
+  PublishBarSlot,
   Select,
   Sheet,
   SheetBody,
@@ -135,17 +134,41 @@ export default function DraftAndPublishExample() {
       primaryNavigation={null}
       className="grid-cols-1"
       density={useDensity()}
-      contentClassName="flex flex-col px-[var(--screen-padding)] pb-0 md:[--screen-padding:28px]"
+      contentClassName="md:px-7"
       header={
         <>
-          <span className="min-w-0 truncate">{t.programme} / {t.module}</span>
-          <SaveStatusSlot />
+          <span>{t.programme} / {t.module}</span>
+          <PublishBarSlot />
         </>
       }
     >
-      <SaveStatus status={status} savedAt={savedAt} />
+      <PublishBar
+        state={state}
+        savedAt={savedAt}
+        hasPublished={published !== null}
+        message={
+          state === "paused" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-auto">{t.conflictText}</span>
+              <Button type="button" variant="outline" size="xs" onClick={() => keep(draft)}>{t.mine}</Button>
+              <Button type="button" variant="outline" size="xs" onClick={() => keep(t.other)}>{t.theirs}</Button>
+            </div>
+          )
+        }
+        onPublish={() => void openSaved("publish")}
+        onPreview={() => void openSaved("preview")}
+        onDiscard={async () => {
+          // No save may still be running when the draft goes away.
+          await flush();
+          setDialog("discard");
+        }}
+        onChangeAudience={() => {
+          setNextAudience(audience);
+          setDialog("audience");
+        }}
+        onUnpublish={() => setDialog("unpublish")}
+      />
       <AdminFormPage
-        className="flex-1"
         header={
           <AdminPageHeader
             eyebrow={t.module}
@@ -156,7 +179,8 @@ export default function DraftAndPublishExample() {
               ) : (
                 <>
                   <StatusBadge tone="success">{t.published} · {audience}</StatusBadge>
-                  {changed && <StatusBadge tone="warning">{t.changed}</StatusBadge>}
+                  {/* On a wide page the bar shows it. */}
+                  {changed && <StatusBadge tone="warning" className="xl:hidden">{t.changed}</StatusBadge>}
                 </>
               )
             }
@@ -179,33 +203,6 @@ export default function DraftAndPublishExample() {
               </Field>
             </section>
           </>
-        }
-        saveBar={
-          <PublishBar
-            state={state}
-            hasPublished={published !== null}
-            message={
-              state === "paused" && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="mr-auto">{t.conflictText}</span>
-                  <Button type="button" variant="outline" size="xs" onClick={() => keep(draft)}>{t.mine}</Button>
-                  <Button type="button" variant="outline" size="xs" onClick={() => keep(t.other)}>{t.theirs}</Button>
-                </div>
-              )
-            }
-            onPublish={() => void openSaved("publish")}
-            onPreview={() => void openSaved("preview")}
-            onDiscard={async () => {
-              // No save may still be running when the draft goes away.
-              await flush();
-              setDialog("discard");
-            }}
-            onChangeAudience={() => {
-              setNextAudience(audience);
-              setDialog("audience");
-            }}
-            onUnpublish={() => setDialog("unpublish")}
-          />
         }
       >
         <form

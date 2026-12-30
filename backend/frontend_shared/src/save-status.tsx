@@ -1,13 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useReducer,
-  useState,
-  type ReactNode,
-} from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { createLucideIcon, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useLabels } from "./labels";
 import type { AutosaveStatus } from "./use-autosave";
@@ -19,35 +10,27 @@ const CloudCheck = createLucideIcon("CloudCheck", [
   ["path", { d: "m9 14.5 2 2 4-4", key: "check" }],
 ]);
 
-const Slot = createContext<{
-  element: HTMLElement | null;
-  setElement: (element: HTMLElement | null) => void;
-}>({ element: null, setElement: () => {} });
-
-/** AppFrame provides it: the slot sits in the header, the status in the page. */
-export function SaveStatusProvider({ children }: { children: ReactNode }) {
-  const [element, setElement] = useState<HTMLElement | null>(null);
-  const value = useMemo(() => ({ element, setElement }), [element]);
-  return <Slot.Provider value={value}>{children}</Slot.Provider>;
-}
-
-/** Marks the place of the page's SaveStatus in the header, after the breadcrumb. */
-export function SaveStatusSlot({ className }: { className?: string }) {
-  return (
-    <span
-      ref={useContext(Slot).setElement}
-      className={cn("mr-auto inline-flex shrink-0", className)}
-    />
-  );
+/** A quick save still shows "saving" long enough to be read. */
+const READABLE = 600;
+function useReadable(status: AutosaveStatus) {
+  const [shown, setShown] = useState(status);
+  const since = useRef(0);
+  useEffect(() => {
+    if (status === "saving") since.current = Date.now();
+    const wait = status === "saved" ? since.current + READABLE - Date.now() : 0;
+    const timer = window.setTimeout(() => setShown(status), Math.max(0, wait));
+    return () => window.clearTimeout(timer);
+  }, [status]);
+  // Only the good news waits.
+  return status === "saved" && shown === "saving" ? shown : status;
 }
 
 /**
- * Whether the editor's work is on the server, always visible: it moves into
- * the header's SaveStatusSlot, without one it stays where it is rendered.
- * Render one at a time, for the item being edited. Publishing is PublishBar's.
+ * Whether the editor's work is on the server, always visible. PublishBar
+ * contains it; alone it suits a page that saves itself without publishing.
  */
 export function SaveStatus({
-  status,
+  status: current,
   savedAt,
   className,
 }: {
@@ -59,7 +42,7 @@ export function SaveStatus({
 }) {
   const labels = useLabels();
   const text = labels.saveStatus;
-  const { element } = useContext(Slot);
+  const status = useReadable(current);
   const [, tick] = useReducer((count: number) => count + 1, 0);
   useEffect(() => {
     const timer = window.setInterval(tick, 30_000);
@@ -70,7 +53,7 @@ export function SaveStatus({
   const Icon = stopped ? TriangleAlert : status === "saving" ? LoaderCircle : CloudCheck;
   const time = status === "saved" && savedAt ? savedAt : null;
   const exact = time && `${text.lastSaved}: ${exactTime(time, labels.language, true)}`;
-  const content = (
+  return (
     <span
       title={exact ?? undefined}
       className={cn(
@@ -97,7 +80,6 @@ export function SaveStatus({
       )}
     </span>
   );
-  return element ? createPortal(content, element) : content;
 }
 
 function savedAgo(

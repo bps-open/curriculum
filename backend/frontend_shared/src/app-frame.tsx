@@ -3,7 +3,7 @@ import { useLabels } from "./labels";
 import type { ComponentProps, ReactNode } from "react";
 import { DensityContext, useScreenDensity } from "./density";
 import { X } from "lucide-react";
-import { SaveStatusProvider } from "./save-status";
+import { PublishBarProvider } from "./publish-bar";
 import { Button } from "./button";
 import { cn } from "./utils";
 
@@ -58,7 +58,7 @@ type AppFrameProps = {
   layout?: Layout;
   primaryNavigation: ReactNode;
   context?: ReactNode;
-  /** The breadcrumb bar; put a SaveStatusSlot in it where drafts save themselves. */
+  /** The breadcrumb bar; put a PublishBarSlot in it where drafts save themselves. */
   header?: ReactNode;
   mobileHeader?: ReactNode;
   bottomNavigation?: ReactNode;
@@ -85,9 +85,9 @@ type AppFrameProps = {
 /** Slots are rendered UI, never routes, viewers or feature state. */
 export function AppFrame(props: AppFrameProps) {
   return (
-    <SaveStatusProvider>
+    <PublishBarProvider>
       <Frame {...props} />
-    </SaveStatusProvider>
+    </PublishBarProvider>
   );
 }
 

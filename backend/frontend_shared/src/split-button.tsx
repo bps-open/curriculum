@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Button, type ButtonProps } from "./button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./dropdown-menu";
 import { useLabels } from "./labels";
@@ -12,7 +12,6 @@ import { cn } from "./utils";
 export function SplitButton({
   menu,
   menuLabel,
-  menuSide = "bottom",
   variant = "default",
   disabled,
   className,
@@ -22,11 +21,8 @@ export function SplitButton({
   menu?: ReactNode;
   /** The arrow's accessible name. */
   menuLabel?: string;
-  /** "top" in a bar at the bottom of the page. */
-  menuSide?: "top" | "bottom";
 }) {
   const labels = useLabels();
-  const Arrow = menuSide === "top" ? ChevronUp : ChevronDown;
   return (
     <div className={cn("inline-flex", className)}>
       <Button
@@ -46,10 +42,10 @@ export function SplitButton({
               aria-label={menuLabel ?? labels.moreActions}
               className="ml-px rounded-l-none focus-visible:z-10"
             >
-              <Arrow aria-hidden />
+              <ChevronDown aria-hidden />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side={menuSide}>{menu}</DropdownMenuContent>
+          <DropdownMenuContent>{menu}</DropdownMenuContent>
         </DropdownMenu>
       )}
     </div>

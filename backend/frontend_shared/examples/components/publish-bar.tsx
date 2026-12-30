@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from "react";
-import { PublishBar, SaveStatus, useLabels } from "../../src";
+import { PublishBar, useLabels } from "../../src";
 
 export default function PublishBarExample() {
   const en = useLabels().language === "en";
@@ -28,18 +28,13 @@ export default function PublishBarExample() {
   return (
     <div className="flex flex-col gap-6">
       {states.map(([title, props]) => (
-        <section key={title} aria-label={title} className="flex min-w-0 flex-col gap-2">
+        <div key={title} className="flex min-w-0 flex-col gap-2">
           <h3 className="text-sm font-semibold">{title}</h3>
           {/* On a page it stands in the header, see "Piszkozat és közzététel". */}
-          <p className="text-sm">
-            <SaveStatus
-              status={props.state === "published" || props.state === "draft" ? "saved" : props.state}
-              savedAt={props.state === "published" ? longAgo : justNow}
-            />
-          </p>
-          {/* On a page the bar sticks to the bottom; here six of them stand in a list. */}
           <PublishBar
             className="static border"
+            label={title}
+            savedAt={props.state === "published" ? longAgo : justNow}
             onPublish={say("Közzététel…", "Publish…")}
             onPreview={say("Előnézet", "Preview")}
             onDiscard={say("Piszkozat elvetése…", "Discard draft…")}
@@ -47,7 +42,7 @@ export default function PublishBarExample() {
             onUnpublish={say("Közzététel visszavonása…", "Unpublish…")}
             {...props}
           />
-        </section>
+        </div>
       ))}
       <p className="text-sm text-muted-foreground">
         {en ? "Last action: " : "Utolsó művelet: "}{message || "–"}

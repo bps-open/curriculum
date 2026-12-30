@@ -134,8 +134,7 @@ const hu = {
     outside: "Csoporton kívül", remove: "Törlés",
   },
   publishBar: {
-    allPublished: "Minden módosítás közzétéve", published: "Közzétéve",
-    unpublished: "Közzé nem tett módosítások", readersSee: "az olvasók a korábbi változatot látják",
+    label: "Mentés és közzététel", published: "Közzétéve", unpublished: "Közzé nem tett módosítások",
     neverPublished: "Még nincs közzétéve", publish: "Közzététel…",
     pausedHelp: "Közben máshol is módosították ezt a tartalmat. A szöveged ezen a lapon megmaradt, de most nem mentjük, hogy ne írja felül a másikat.",
     failedHelp: "Nem sikerült a mentés. A szöveged ezen a lapon megmaradt, hamarosan újra megpróbáljuk.",
@@ -265,8 +264,7 @@ const en = {
     outside: "Outside groups", remove: "Delete",
   },
   publishBar: {
-    allPublished: "All changes published", published: "Published",
-    unpublished: "Unpublished changes", readersSee: "readers see the previous version",
+    label: "Saving and publishing", published: "Published", unpublished: "Unpublished changes",
     neverPublished: "Not published yet", publish: "Publish…",
     pausedHelp: "This content was also changed elsewhere. Your text is still on this page, but it is not being saved so it does not overwrite the other version.",
     failedHelp: "Saving failed. Your text is still on this page and we will try again shortly.",

@@ -2,13 +2,12 @@ import { act, fireEvent, render, renderHook, screen } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  AdminFormPage,
   AppFrame,
   DropdownMenuItem,
   LabelsProvider,
   PublishBar,
+  PublishBarSlot,
   SaveStatus,
-  SaveStatusSlot,
   SplitButton,
   useAutosave,
   type PublishState,
@@ -25,20 +24,21 @@ const arrow = () => screen.getByRole("button", { name: "További közzétételi 
 
 describe("PublishBar", () => {
   const draftMenu = ["Előnézet", "Piszkozat elvetése…", "Közzététel visszavonása…"];
-  const waiting = "Közzé nem tett módosítások · az olvasók a korábbi változatot látják";
-  it.each<[PublishState, boolean, string, string, boolean, string[]]>([
-    ["published", true, "Minden módosítás közzétéve", "Közzétéve", false, ["Közönség módosítása…", "Közzététel visszavonása…"]],
-    ["saving", true, waiting, "Közzététel…", true, draftMenu],
-    ["draft", true, waiting, "Közzététel…", true, draftMenu],
-    ["draft", false, "Még nincs közzétéve", "Közzététel…", true, ["Előnézet"]],
-    ["paused", true, waiting, "Közzététel…", false, draftMenu],
-    ["failed", true, waiting, "Közzététel…", false, draftMenu],
-  ])("%s (published before: %s)", async (state, hasPublished, status, main, enabled, menu) => {
+  const waiting = "Közzé nem tett módosítások";
+  it.each<[PublishState, boolean, string, string | null, string, boolean, string[]]>([
+    ["published", true, "Mentve", null, "Közzétéve", false, ["Közönség módosítása…", "Közzététel visszavonása…"]],
+    ["saving", true, "Mentés…", waiting, "Közzététel…", true, draftMenu],
+    ["draft", true, "Mentve", waiting, "Közzététel…", true, draftMenu],
+    ["draft", false, "Mentve", "Még nincs közzétéve", "Közzététel…", true, ["Előnézet"]],
+    ["paused", true, "A mentés szünetel", waiting, "Közzététel…", false, draftMenu],
+    ["failed", true, "Nincs elmentve", waiting, "Közzététel…", false, draftMenu],
+  ])("%s (published before: %s)", async (state, hasPublished, saving, badge, main, enabled, menu) => {
     const on = handlers();
     render(
       <PublishBar state={state} hasPublished={hasPublished} {...on} />,
     );
-    expect(screen.getByRole("status").textContent).toBe(status);
+    expect(screen.getByRole("status").textContent).toBe(saving);
+    expect(screen.queryByText(/^(Közzé nem tett|Még nincs)/)?.textContent ?? null).toBe(badge);
     const button = screen.getByRole("button", { name: main });
     await userEvent.click(button);
     expect(on.onPublish).toHaveBeenCalledTimes(enabled ? 1 : 0);
@@ -68,31 +68,30 @@ describe("PublishBar", () => {
   it("shows only what the application handles", async () => {
     const undo = vi.fn();
     render(
-      <AdminFormPage
-        header={<h1>Test modul</h1>}
-        saveBar={
-          <PublishBar state="failed" hasPublished item="Test modul" message="Nincs internet."
-            onPublish={() => {}} onUndo={undo} onRedo={() => {}} canRedo={false} />
-        }
-      >
-        <p>Mezők</p>
-      </AdminFormPage>,
+      <PublishBar state="failed" hasPublished={undefined} item="Test foglalkozás" message="Nincs internet."
+        notice="Test Anna is megnyitotta" onPublish={() => {}} onUndo={undo} onRedo={() => {}} canRedo={false} />,
     );
     expect(screen.queryByRole("button", { name: "További közzétételi műveletek" })).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent("Test modul · Közzé nem tett módosítások");
+    const bar = screen.getByRole("region", { name: "Mentés és közzététel" });
+    expect(bar).toHaveTextContent(/^Test foglalkozásNincs elmentveKözzététel…/);
+    expect(screen.getByText("Test Anna is megnyitotta")).toHaveRole("status");
     expect(screen.getByRole("alert")).toHaveTextContent("Nincs internet.");
     await userEvent.click(screen.getByRole("button", { name: "Vond vissza" }));
     expect(undo).toHaveBeenCalledOnce();
     expect(screen.getByRole("button", { name: "Állítsd vissza" })).toBeDisabled();
   });
 
-  it("speaks English", () => {
+  it("stands in the header of the frame, in English too", () => {
     render(
       <LabelsProvider language="en">
-        <PublishBar state="draft" hasPublished onPublish={() => {}} />
+        <AppFrame layout="workspace" primaryNavigation={null} header={<PublishBarSlot />}>
+          <PublishBar state="draft" hasPublished onPublish={() => {}}
+            savedAt={new Date(Date.now() - 5 * 60_000)} />
+        </AppFrame>
       </LabelsProvider>,
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Unpublished changes · readers see the previous version");
+    expect(screen.getByRole("banner")).toHaveTextContent(/Saved· 5 min ago.*Unpublished changes/);
+    expect(screen.getByRole("main")).toBeEmptyDOMElement();
     expect(screen.getByRole("button", { name: "Publish…" })).toBeEnabled();
   });
 });
@@ -135,19 +134,24 @@ describe("SaveStatus", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Nincs elmentve");
     expect(screen.queryByText(/most|Utolsó mentés/)).toBeNull();
     rerender(<SaveStatus status="saved" savedAt={null} />);
+    act(() => vi.advanceTimersByTime(600));
     expect(screen.getByRole("status").parentElement).toHaveTextContent(/^Mentve$/);
   });
 
-  it("stands in the header of the frame, in English too", () => {
-    render(
-      <LabelsProvider language="en">
-        <AppFrame layout="workspace" primaryNavigation={null} header={<SaveStatusSlot />}>
-          <SaveStatus status="saved" savedAt={ago(5)} />
-        </AppFrame>
-      </LabelsProvider>,
-    );
-    expect(screen.getByRole("banner")).toHaveTextContent("Saved· 5 min ago");
-    expect(screen.getByRole("main")).toBeEmptyDOMElement();
+  it("shows a quick save long enough to be read, a failure at once", () => {
+    const { rerender } = render(<SaveStatus status="saved" />);
+    const status = screen.getByRole("status");
+    rerender(<SaveStatus status="saving" />);
+    act(() => vi.advanceTimersByTime(100));
+    rerender(<SaveStatus status="saved" />);
+    act(() => vi.advanceTimersByTime(499));
+    expect(status).toHaveTextContent("Mentés…");
+    act(() => vi.advanceTimersByTime(1));
+    expect(status).toHaveTextContent("Mentve");
+    rerender(<SaveStatus status="saving" />);
+    act(() => vi.advanceTimersByTime(100));
+    rerender(<SaveStatus status="failed" />);
+    expect(status).toHaveTextContent("Nincs elmentve");
   });
 });
 
