@@ -42,7 +42,7 @@ export const editors: CatalogEntry[] = [
     keywords: "szerkeszthető lista sorrend csoport húzás feladatlista célok",
     description: "Szerkeszthető lista. Az Enter új sort nyit az aktuális alatt, az üres sorból az Escape kilép. A hat ponttal egy elemet vagy egy egész csoportot mozgathatsz. A feladatlista és a fejezetes célok ugyanazt a komponenst használják.",
     use: ["Rövid tételek gyors felvétele, átírása, átrendezése: feladatok, célok, lépések.", "Egyszintű csoportok (`groups`), amelyek között a tételek áthúzhatók."],
-    avoid: ["Csak olvasható lista: {list}.", "Sok oszlopos adat: {data-table}.", "Összefüggő szöveg: {markdown-editor}."],
+    avoid: ["Csak olvasható lista: {list}.", "Sok oszlopos adat: {data-grid}.", "Összefüggő szöveg: {markdown-editor}."],
     interaction: "A sor eszközei fölé állva és fókuszban jelennek meg, érintőképernyőn mindig látszanak.",
     responsive: ["Telefonon a sor alatt nyílnak a részletek, a mozgatás a menüből is megy."],
     keyboard: [["Enter", "Menti a sort, és újat nyit alatta."], ["Esc", "Elveti a félkész sort."], ["Ctrl + Alt + ↑/↓, ⌘ + ⌥ + ↑/↓", "Mozgatja az elemet."]],

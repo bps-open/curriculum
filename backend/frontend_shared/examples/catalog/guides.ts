@@ -104,11 +104,12 @@ export const guides = {
     description: "Az dönt, hogy mit csinálnak az adattal: összevetik, végigfutják, vagy egyetlen elemet olvasnak.",
     comparisons: [
       {
-        title: "Table, DataTable, List vagy Card",
+        title: "Table, DataTable, DataGrid, List vagy Card",
         problem: "Több elem: hány adatot kell soronként összevetni?",
         options: [
           { id: "table", when: "Kevés sor, amelynek az oszlopait összevetik.", example: "Alkalmak száma területenként és hetente.", tradeoff: "Nincs rendezés és lapozás. Telefonon oldalra görög." },
           { id: "data-table", when: "Hosszú munkatársi lista: rendezés, lapozás, betöltési és üres állapot kell.", example: "Jelentkezők, modulok, számlák.", tradeoff: "A telefonos kártya tartalmát külön meg kell adni." },
+          { id: "data-grid", when: "Összegek csoportokkal és részösszegekkel, vagy cellánkénti szerkesztés.", example: "Költségvetés, költségek területenként.", tradeoff: "Nincs lapozás és telefonos kártyanézet. 500 sor fölött lassul." },
           { id: "list", when: "Soronként egy cím és egy-két adat, főleg telefonon.", example: "A diák mai feladatai.", tradeoff: "Oszlopok nélkül nehéz összevetni a sorokat." },
           { id: "card", when: "Egy kiemelt, önálló dolog, saját művelettel.", example: "A következő teendő a nyitóoldalon.", tradeoff: "Sok kártya egymás mellett lassan olvasható." },
         ],

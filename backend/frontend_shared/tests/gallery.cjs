@@ -3,6 +3,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const { readFile, mkdir, writeFile } = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
+const checkDataGrid = require("./data-grid.cjs");
 (async () => {
   const roots = {
     "ui.test": path.resolve(__dirname, "../gallery-dist"),
@@ -583,6 +584,8 @@ const assert = require("node:assert/strict");
     await checkIconAlignment(page);
     await checkListEditor(page);
     await checkDraftAndPublish(page, artifacts);
+    await page.goto("http://ui.test/gallery.html?example=data-grid");
+    await checkDataGrid(page);
 
     // Every component example, in Hungarian on desktop and in English on a phone.
     const fits = (page) =>
