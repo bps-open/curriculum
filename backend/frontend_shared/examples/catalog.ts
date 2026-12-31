@@ -62,6 +62,7 @@ export const storyTitle = (entry: CatalogEntry) => {
 /** Pages that are not catalogue entries: the .mdx files' titles and ids. */
 export const pages: { id: string; address: string; menu: string; title: string; guide?: Guide }[] = [
   { id: "intro", address: "bevezetés", menu: `${HOME}/Bevezetés`, title: "Bevezetés" },
+  { id: "gallery", address: "gallery", menu: `${HOME}/Komponensgaléria`, title: "Komponensgaléria" },
   { id: "install", address: "install", menu: `${HOME}/${DEVELOPERS}/Telepítés`, title: "Telepítés" },
   { id: "agents", address: "agents", menu: `${HOME}/${DEVELOPERS}/AI-ügynököknek`, title: "AI-ügynököknek" },
   { id: "contributing", address: "contributing", menu: `${HOME}/${DEVELOPERS}/Közreműködés`, title: "Közreműködés" },
