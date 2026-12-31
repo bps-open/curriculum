@@ -853,6 +853,10 @@ async function checkLabels(page, artifacts) {
   await page.getByRole("button", { name: "Open calendar" }).last().click();
   await page.getByRole("button", { name: "December 13, 2026" }).click();
   await page.keyboard.press("Escape");
+  // Radix returns the focus in a timeout; it would take it from the slider.
+  await page.waitForFunction(
+    () => document.activeElement.getAttribute("aria-label") === "Open calendar",
+  );
   assert.equal(await start.inputValue(), "2026-12-13 10:00");
   const thumb = page.getByRole("slider");
   assert.equal(await page.getByRole("slider", { name: "Capacity" }).count(), 1);

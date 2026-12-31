@@ -1,13 +1,5 @@
 /// <reference types="vite/client" />
-import readme from "../README.md?raw";
-
-/** The README's own section, so the rules live in one place. */
-export const rules = readme
-  .split("\n## Piszkozat és közzététel\n")[1]
-  .split("\n## ")[0]
-  // The last line points here.
-  .split("\nKattintható oldalminta")[0]
-  .trim();
+export { default as rules } from "./draft-and-publish.rules.md?raw";
 
 export const principles = `## Elvek
 
