@@ -70,6 +70,6 @@ export const templates: CatalogEntry[] = [
     accessibility: ["A fa, a tartalom és a panel külön, elnevezett régió."],
     mistakes: ["Az oldal és a tartalom is görgethető. A munkaterület maga kezeli a görgetést; ne tedd görgethető elembe."],
     parts: ["app-frame", "navigation-tree", "publish-bar", "field", "list-editor", "status-badge"],
-    related: ["draft-and-publish"],
+    related: ["draft-and-publish", "curriculum-editor"],
   },
 ];

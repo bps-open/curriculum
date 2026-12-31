@@ -650,7 +650,7 @@ const assert = require("node:assert/strict");
       }
       const { file } = files.find((item) => item.id === id);
       const doc = await readFile(path.join(storybook, file), "utf8");
-      assert.ok(doc.includes('"@bps/ui/react"') || id === "tokens", id);
+      assert.ok(doc.includes('"@bps/ui/react"') || file.startsWith("foundations/"), id);
       assert.ok(!doc.includes("../../src"), id);
     };
     // Each worker takes the next example, in its own tab.

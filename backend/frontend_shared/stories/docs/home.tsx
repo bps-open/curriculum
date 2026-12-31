@@ -61,7 +61,8 @@ export function Home() {
           <h1 className="text-3xl font-extrabold tracking-tight">BPS UI</h1>
           <p className="max-w-[65ch]">
             A Budapest School közös felülete: tervezési alapok, komponensek és kipróbálható minták. A MyBPS Next és a
-            kurikulumszerkesztő is ebből épül.
+            kurikulumszerkesztő is ebből épül. Minden képernyő ugyanazokból a{" "}
+            <PageLink to="principles">tervezési alapelvekből</PageLink> következik.
           </p>
         </header>
         <ul className="grid grid-cols-1 gap-x-8 gap-y-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

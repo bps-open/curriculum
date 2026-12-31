@@ -277,10 +277,10 @@ function Today({ example, retry }: { example: string; retry: () => void }) {
   );
 }
 
-export default function TodayExample() {
+export default function TodayExample({ state = "todo" }: { state?: string }) {
   const en = useLabels().language === "en";
   const { examples } = getExamples(en);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => examples.findIndex(({ id }) => id === state));
   return (
     <div data-density="comfortable" className="mx-auto max-w-[360px]">
       <header

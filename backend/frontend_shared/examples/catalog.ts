@@ -7,7 +7,7 @@ import { data } from "./catalog/data.ts";
 import { editors } from "./catalog/editors.ts";
 import { experiences } from "./catalog/experiences.ts";
 import { feedback } from "./catalog/feedback.ts";
-import { foundations } from "./catalog/foundations.ts";
+import { foundations, principles } from "./catalog/foundations.ts";
 import { guides } from "./catalog/guides.ts";
 import { developers } from "./catalog/home.ts";
 import { inputs } from "./catalog/inputs.ts";
@@ -31,6 +31,7 @@ const PATTERNS = "03 Minták";
 
 /** The menu, in order. */
 export const catalog: Category[] = [
+  { section: HOME, kind: "foundation", entries: principles },
   { section: HOME, group: DEVELOPERS, kind: "component", entries: developers },
   { section: "01 Alapok", kind: "foundation", entries: foundations },
   { section: COMPONENTS, group: "Műveletek", kind: "component", guide: guides.actions, entries: actions },
@@ -82,6 +83,7 @@ export const docsPaths = Object.fromEntries([
 
 /** Pages that were split up or moved: the old #/<id> hash and the old story id. */
 export const oldHashes: Record<string, string> = {
+  tokens: docsPaths.colors,
   "admin-layout": docsPaths["detail-page"],
 };
 export const movedStories: Record<string, string> = {
@@ -101,8 +103,8 @@ export const menuOrder = (() => {
     if (!Array.isArray(level[index + 1])) level.splice(index + 1, 0, []);
     add(level[index + 1] as Order, rest);
   };
-  const home = pages.filter(({ guide }) => !guide);
-  for (const { menu } of home) add(order, menu.split("/"));
+  const [intro, ...home] = pages.filter(({ guide }) => !guide).map(({ menu }) => menu);
+  for (const title of [intro, ...principles.map(storyTitle), ...home]) add(order, title.split("/"));
   for (const { guide, entries } of catalog) {
     // The choice comes first in its group.
     if (guide) add(order, pages.find(({ id }) => id === guide.id)!.menu.split("/"));

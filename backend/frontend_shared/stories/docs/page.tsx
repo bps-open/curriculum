@@ -21,6 +21,8 @@ export function EntryPage() {
   // `screen`: what differs on that width can only be seen in a frame of its own.
   const screenOf = (story: typeof primary) => story.parameters.screen as Screen | undefined;
   const playground = states.find((story) => Object.keys(story.initialArgs).length > 0 && !screenOf(story));
+  // Phone screens fit next to each other.
+  const pairs = entry.framed && entry.screen === "phone" && states.every((story) => screenOf(story) !== "desktop");
   return (
     <Unstyled>
       <article className="flex flex-col gap-10 text-foreground [overflow-wrap:anywhere]" lang="hu">
@@ -39,11 +41,11 @@ export function EntryPage() {
         {states.length > 0 && (
           <section className="flex min-w-0 flex-col gap-6">
             <Heading>Változatok és állapotok</Heading>
-            <div className={entry.wide || entry.framed ? "flex flex-col gap-8" : "grid gap-x-6 gap-y-8 lg:grid-cols-2"}>
+            <div className={(entry.wide || entry.framed) && !pairs ? "flex flex-col gap-8" : "grid gap-x-6 gap-y-8 lg:grid-cols-2"}>
             {states.map((story) => (
               <div
                 key={story.id}
-                className={`flex min-w-0 flex-col gap-2 ${screenOf(story) ? "lg:col-span-full" : ""}`}
+                className={`flex min-w-0 flex-col gap-2 ${screenOf(story) && !pairs ? "lg:col-span-full" : ""}`}
               >
                 <h3 className="text-base font-semibold">{story.name}</h3>
                 {story.parameters.docs?.description?.story && (
