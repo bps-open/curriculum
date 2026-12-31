@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineMain } from "@storybook/react-vite/node";
 import type { Plugin } from "vite";
-import { entryMarkdown, llmsIndex, markdownPath } from "../examples/agent-docs.ts";
+import { entryMarkdown, guideMarkdown, guidePath, guides, llmsIndex, markdownPath } from "../examples/agent-docs.ts";
 import { docsPaths, entries, menuOrder, movedStories, oldHashes } from "../examples/catalog.ts";
 
 const read = (path: string) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8");
@@ -13,6 +13,8 @@ const agentDocs: Plugin = {
   apply: "build",
   generateBundle() {
     this.emitFile({ type: "asset", fileName: "llms.txt", source: llmsIndex() });
+    for (const guide of guides)
+      this.emitFile({ type: "asset", fileName: guidePath(guide), source: guideMarkdown(guide) });
     for (const entry of entries)
       this.emitFile({
         type: "asset",

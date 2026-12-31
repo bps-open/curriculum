@@ -1,5 +1,5 @@
 /** One order and one wording for the Storybook pages and the Markdown files. */
-import { entries, kindOf, pages, type CatalogEntry } from "./catalog.ts";
+import { entries, pages, type CatalogEntry, type Comparison } from "./catalog.ts";
 
 export type Section = { title: string; body: string };
 
@@ -22,9 +22,9 @@ export const usedIn = (entry: CatalogEntry) =>
 const links = (ids: string[]) =>
   bullets(
     ids.map((id) => {
-      const entry = entries.find((item) => item.id === id);
+      const page = entries.find((item) => item.id === id) ?? pages.find((item) => item.id === id)?.guide;
       // The first sentence says enough to choose.
-      const text = entry?.description.match(/^.*?[.:](?= |$)/)?.[0].replace(/:$/, ".") ?? "";
+      const text = page?.description.match(/^.*?[.:](?= |$)/)?.[0].replace(/:$/, ".") ?? "";
       return `{${id}}: ${text}`;
     }),
   );
@@ -43,6 +43,19 @@ export const introOf = (entry: CatalogEntry): Section[] =>
     ...section("Miért ilyen sűrű?", entry.goal && entry.density),
     ...section("Próbáld ki", entry.steps && steps(entry.steps)),
   ];
+
+/** A decision in the Markdown files; Storybook lays the same data out in columns. */
+export const comparisonMarkdown = ({ title, problem, options }: Comparison) =>
+  [
+    `## ${title}`,
+    problem,
+    options
+      .map(
+        ({ id, when, example, tradeoff }) =>
+          `- **{${id}}**: ${when}\n  - Például: ${example}\n  - Cserébe: ${tradeoff}`,
+      )
+      .join("\n"),
+  ].join("\n\n");
 
 /** Next to each other in Storybook. */
 export const choiceOf = (entry: CatalogEntry): Section[] => [

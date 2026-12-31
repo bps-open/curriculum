@@ -6,7 +6,7 @@ export const actions: CatalogEntry[] = [
     address: "műveletek-button",
     title: "Button",
     keywords: "gomb művelet cta link",
-    description: "Gomb. Egy képernyőn egy piros fő gomb legyen. Űrlapon belül a nem mentő gomb kapjon `type=\"button\"`-t; linkhez `asChild` kell.",
+    description: "Műveletet indító gomb. Egy képernyőn egy piros fő gomb legyen. Űrlapon belül a nem mentő gomb kapjon `type=\"button\"`-t; linkhez `asChild` kell.",
     use: [
       "A felhasználó elindít valamit: ment, elküld, megnyit egy párbeszédablakot.",
       "A képernyő legfontosabb következő lépéséhez a piros `default` változat, minden más mellé `outline` vagy `secondary`.",
@@ -28,6 +28,7 @@ export const actions: CatalogEntry[] = [
   },
   {
     id: "dropdown-menu",
+    screen: "phone",
     address: "műveletek-dropdownmenu",
     title: "DropdownMenu",
     keywords: "menü további műveletek három pont lenyíló",

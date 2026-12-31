@@ -46,3 +46,9 @@ it("keeps every published address", () => {
   ]);
   expect(published.filter((address) => !current.has(movedStories[address] ?? address))).toEqual([]);
 });
+
+it("explains every state of the publish bar", () => {
+  const rules = read("draft-and-publish.rules.md");
+  for (const state of ["published", "saving", "draft", "paused", "failed"])
+    expect(rules).toContain(`| \`${state}\` |`);
+});

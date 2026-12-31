@@ -1,10 +1,11 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Controls, DocsContext, Source, Story } from "@storybook/addon-docs/blocks";
+import { useEffect, useRef, useState, type ContextType, type ReactNode } from "react";
+import { Controls, Source, Story, type DocsContext } from "@storybook/addon-docs/blocks";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { Button, Collapsible, CollapsibleContent, CollapsibleTrigger } from "../../src";
+import { useToolbar } from "./globals";
 
 export type Screen = "phone" | "tablet" | "desktop";
-type Prepared = ReturnType<React.ContextType<typeof DocsContext>["storyById"]>;
+type Prepared = ReturnType<ContextType<typeof DocsContext>["storyById"]>;
 
 const screens: Record<Screen, { label: string; width: number; height: number }> = {
   phone: { label: "Telefon", width: 375, height: 720 },
@@ -12,32 +13,10 @@ const screens: Record<Screen, { label: string; width: number; height: number }> 
   desktop: { label: "Asztali", width: 1320, height: 820 },
 };
 
-/** The toolbar's language and density, for the frames too. */
-function useGlobals(story: Prepared) {
-  const context = useContext(DocsContext);
-  const [globals, setGlobals] = useState(() => context.getStoryContext(story).globals);
-  useEffect(() => {
-    const update = (event: { globals: typeof globals }) => setGlobals(event.globals);
-    context.channel.on("globalsUpdated", update);
-    return () => context.channel.off("globalsUpdated", update);
-  }, [context.channel]);
-  return globals;
-}
-
-export function useStoryUrl(story: Prepared) {
-  const { density, language } = useGlobals(story);
-  return `iframe.html?${new URLSearchParams({
-    id: story.id,
-    viewMode: "story",
-    globals: `density:${density};language:${language}`,
-  })}`;
-}
-
 /** A story in its own page, scaled down when the chosen screen is wider than the space. */
-export function ScreenFrame({ story, screen, title }: { story: Prepared; screen: Screen; title: string }) {
-  const { width, height: full } = screens[screen];
-  // A single component would leave most of the screen empty.
-  const height = (story.parameters.frameHeight as number | undefined) ?? full;
+export function ScreenFrame({ story, screen, title, height = screens[screen].height, className = "" }: { story: string; screen: Screen; title: string; height?: number; className?: string }) {
+  const { width } = screens[screen];
+  const { density, language } = useToolbar();
   const space = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   useEffect(() => {
@@ -47,11 +26,16 @@ export function ScreenFrame({ story, screen, title }: { story: Prepared; screen:
     observer.observe(space.current!);
     return () => observer.disconnect();
   }, [width]);
+  const query = new URLSearchParams({
+    id: story,
+    viewMode: "story",
+    globals: `density:${density};language:${language}`,
+  });
   return (
-    <div ref={space} className="overflow-hidden bg-muted" style={{ height: height * scale }}>
+    <div ref={space} className={`overflow-hidden bg-muted ${className}`} style={{ height: height * scale }}>
       <iframe
         title={title}
-        src={useStoryUrl(story)}
+        src={`iframe.html?${query}`}
         loading="lazy"
         className="mx-auto block border-0 bg-background"
         style={{
@@ -65,8 +49,22 @@ export function ScreenFrame({ story, screen, title }: { story: Prepared; screen:
 }
 
 /** A live story, for a whole page with a screen width to choose, and its code. */
-export function StoryPreview({ story, framed, screen = "desktop", playground }: { story: Prepared; framed?: boolean; screen?: Screen; /** Its props can be changed here. */ playground?: boolean }) {
-  const [current, setCurrent] = useState<Screen>(screen);
+export function StoryPreview({
+  story,
+  framed,
+  screen,
+  playground,
+}: {
+  story: Prepared;
+  framed?: boolean;
+  screen?: Screen;
+  /** Its props can be changed here. */
+  playground?: boolean;
+}) {
+  const [current, setCurrent] = useState<Screen>(
+    // A desktop page scaled down to a phone cannot be read.
+    () => screen ?? (window.matchMedia("(max-width: 599px)").matches ? "phone" : "desktop"),
+  );
   return (
     <div className="docs-story min-w-0 rounded-lg border">
       {framed && (
@@ -92,7 +90,13 @@ export function StoryPreview({ story, framed, screen = "desktop", playground }: 
         </div>
       )}
       {framed ? (
-        <ScreenFrame story={story} screen={current} title={`${story.name}: ${screens[current].label}`} />
+        <ScreenFrame
+          story={story.id}
+          screen={current}
+          title={`${story.name}: ${screens[current].label}`}
+          // A single component would leave most of the screen empty.
+          height={story.parameters.frameHeight as number | undefined}
+        />
       ) : (
         <div className="p-5">
           <Story of={story.moduleExport} />

@@ -8,16 +8,17 @@ import { editors } from "./catalog/editors.ts";
 import { experiences } from "./catalog/experiences.ts";
 import { feedback } from "./catalog/feedback.ts";
 import { foundations } from "./catalog/foundations.ts";
+import { guides } from "./catalog/guides.ts";
 import { developers } from "./catalog/home.ts";
 import { inputs } from "./catalog/inputs.ts";
 import { layout } from "./catalog/layout.ts";
 import { navigation } from "./catalog/navigation.ts";
 import { overlays } from "./catalog/overlays.ts";
-import { patterns, saving, searching } from "./catalog/patterns.ts";
+import { forms, patterns, saving, searching } from "./catalog/patterns.ts";
 import { templates } from "./catalog/templates.ts";
-import type { CatalogEntry, Category, EntryKind } from "./catalog/types.ts";
+import type { CatalogEntry, Category, Comparison, EntryKind, Guide } from "./catalog/types.ts";
 
-export type { CatalogEntry, Category, EntryKind };
+export type { CatalogEntry, Category, Comparison, EntryKind, Guide };
 
 export const SITE_URL = "https://bps-open.github.io/curriculum/ui/";
 export const SOURCE_URL =
@@ -32,14 +33,15 @@ const PATTERNS = "03 Minták";
 export const catalog: Category[] = [
   { section: HOME, group: DEVELOPERS, kind: "component", entries: developers },
   { section: "01 Alapok", kind: "foundation", entries: foundations },
-  { section: COMPONENTS, group: "Műveletek", kind: "component", entries: actions },
-  { section: COMPONENTS, group: "Adatbevitel", kind: "component", entries: inputs },
-  { section: COMPONENTS, group: "Szerkesztők és média", kind: "component", entries: editors },
-  { section: COMPONENTS, group: "Adatmegjelenítés", kind: "component", entries: data },
-  { section: COMPONENTS, group: "Navigáció és keresés", kind: "component", entries: navigation },
-  { section: COMPONENTS, group: "Visszajelzés", kind: "component", entries: feedback },
-  { section: COMPONENTS, group: "Felugró felületek", kind: "component", entries: overlays },
-  { section: COMPONENTS, group: "Elrendezés", kind: "component", entries: layout },
+  { section: COMPONENTS, group: "Műveletek", kind: "component", guide: guides.actions, entries: actions },
+  { section: COMPONENTS, group: "Adatbevitel", kind: "component", guide: guides.inputs, entries: inputs },
+  { section: COMPONENTS, group: "Szerkesztők és média", kind: "component", guide: guides.editors, entries: editors },
+  { section: COMPONENTS, group: "Adatmegjelenítés", kind: "component", guide: guides.data, entries: data },
+  { section: COMPONENTS, group: "Navigáció és keresés", kind: "component", guide: guides.navigation, entries: navigation },
+  { section: COMPONENTS, group: "Visszajelzés", kind: "component", guide: guides.feedback, entries: feedback },
+  { section: COMPONENTS, group: "Felugró felületek", kind: "component", guide: guides.overlays, entries: overlays },
+  { section: COMPONENTS, group: "Elrendezés", kind: "component", guide: guides.layout, entries: layout },
+  { section: PATTERNS, kind: "pattern", entries: forms },
   { section: PATTERNS, group: "Mentés és közzététel", kind: "pattern", entries: saving },
   { section: PATTERNS, group: "Keresés és szűrés", kind: "pattern", entries: searching },
   { section: PATTERNS, kind: "pattern", entries: patterns },
@@ -58,11 +60,16 @@ export const storyTitle = (entry: CatalogEntry) => {
 };
 
 /** Pages that are not catalogue entries: the .mdx files' titles and ids. */
-export const pages: { id: string; address: string; menu: string; title: string }[] = [
+export const pages: { id: string; address: string; menu: string; title: string; guide?: Guide }[] = [
   { id: "intro", address: "bevezetés", menu: `${HOME}/Bevezetés`, title: "Bevezetés" },
   { id: "install", address: "install", menu: `${HOME}/${DEVELOPERS}/Telepítés`, title: "Telepítés" },
   { id: "agents", address: "agents", menu: `${HOME}/${DEVELOPERS}/AI-ügynököknek`, title: "AI-ügynököknek" },
   { id: "contributing", address: "contributing", menu: `${HOME}/${DEVELOPERS}/Közreműködés`, title: "Közreműködés" },
+  ...catalog.flatMap(({ section, group, guide }) =>
+    guide
+      ? [{ id: guide.id, address: guide.id, menu: `${section}/${group}/Melyiket válasszam?`, title: guide.title, guide }]
+      : [],
+  ),
 ];
 
 const docsPath = (address: string) => `?path=/docs/${address}--docs`;
@@ -93,8 +100,13 @@ export const menuOrder = (() => {
     if (!Array.isArray(level[index + 1])) level.splice(index + 1, 0, []);
     add(level[index + 1] as Order, rest);
   };
-  for (const { menu } of pages) add(order, menu.split("/"));
-  for (const entry of entries) add(order, storyTitle(entry).split("/"));
+  const home = pages.filter(({ guide }) => !guide);
+  for (const { menu } of home) add(order, menu.split("/"));
+  for (const { guide, entries } of catalog) {
+    // The choice comes first in its group.
+    if (guide) add(order, pages.find(({ id }) => id === guide.id)!.menu.split("/"));
+    for (const entry of entries) add(order, storyTitle(entry).split("/"));
+  }
   return order;
 })();
 

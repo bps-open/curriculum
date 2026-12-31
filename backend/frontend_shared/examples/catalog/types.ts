@@ -17,7 +17,7 @@ export type CatalogEntry = {
   sources?: string[];
   /** A whole page: the example runs in its own frame, at a chosen screen width. */
   framed?: boolean;
-  /** The frame's first width; desktop unless the page is made for phones. */
+  /** The frame's first width; desktop unless the page is made for phones. Also the gallery's for `preview`. */
   screen?: "phone" | "desktop";
   /** The states need the page's whole width; otherwise two stand side by side. */
   wide?: boolean;
@@ -26,6 +26,8 @@ export type CatalogEntry = {
   /** Other words people search for. */
   keywords?: string;
 
+  /** Which of two similar solutions this page is for. */
+  comparison?: Comparison;
   use?: string[];
   /** The situation, then the better choice. */
   avoid?: string[];
@@ -51,10 +53,30 @@ export type CatalogEntry = {
   details?: string;
 };
 
+/** One decision: a problem and the components that can solve it. */
+export type Comparison = {
+  /** As a question or as the names to choose from. */
+  title: string;
+  /** The question that settles it. */
+  problem: string;
+  options: {
+    /** The page with the working example. */
+    id: string;
+    when: string;
+    /** From a real screen. */
+    example: string;
+    tradeoff: string;
+  }[];
+};
+
+/** A group's first page in the menu: which of its components to choose. */
+export type Guide = { id: string; title: string; description: string; comparisons: Comparison[] };
+
 export type Category = {
   section: string;
   /** The folder in the menu; without it the pages stand directly under the section. */
   group?: string;
   kind: EntryKind;
+  guide?: Guide;
   entries: CatalogEntry[];
 };

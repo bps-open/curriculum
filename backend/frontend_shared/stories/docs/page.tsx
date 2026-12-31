@@ -3,6 +3,7 @@ import { useContext } from "react";
 import { ArgTypes, DocsContext, Unstyled, useOf } from "@storybook/addon-docs/blocks";
 import { SOURCE_URL, addressOf, entries, kindOf, sourcesOf } from "../../examples/catalog";
 import { choiceOf, detailsOf, introOf } from "../../examples/sections";
+import { ComparisonTable } from "./guide";
 import { StoryPreview, type Screen } from "./preview-frame";
 import { Heading, Sections, Text, linkClass } from "./text";
 
@@ -29,6 +30,7 @@ export function EntryPage() {
         </header>
         <Sections sections={introOf(entry)} />
         <StoryPreview story={primary} framed={entry.framed} screen={entry.screen} />
+        {entry.comparison && <ComparisonTable {...entry.comparison} />}
         {choice.length > 0 && (
           <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
             <Sections sections={choice} />
@@ -61,7 +63,7 @@ export function EntryPage() {
         {entry.details && <Text>{details[`../${entry.details}`]}</Text>}
         <Sections sections={detailsOf(entry)} />
         <section className="flex min-w-0 flex-col gap-3">
-          <Heading>{preparedMeta.component ? "React API" : "Kód"}</Heading>
+          {preparedMeta.component && <Heading>React API</Heading>}
           {preparedMeta.component && <ArgTypes of={preparedMeta.component} />}
           <p className="text-sm text-muted-foreground">
             {sourcesOf(entry).length > 0 && "Forrás: "}

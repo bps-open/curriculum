@@ -51,6 +51,7 @@ export const data: CatalogEntry[] = [
   },
   {
     id: "card",
+    wide: true,
     address: "tartalom-card",
     title: "Card",
     keywords: "kártya doboz teendő",

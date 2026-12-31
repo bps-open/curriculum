@@ -1,16 +1,20 @@
-A mentés a szerkesztőknek szól, a közzététel az olvasóknak. A piszkozat magától
-mentődik, ezért nincs Mentés gomb. A közzététel mindig külön döntés, amelyet
-párbeszédablak erősít meg.
+## Elvek
 
-- **`PublishBar`**: hosszabban szerkesztett tartalomhoz, amelynek piszkozata és
-  közzétett változata is van (modul, cikk). Felül, a fejlécsávban áll.
-- **`SaveBar`**: egyszerű adatlaphoz, ahol a mentés rögtön érvényes (nyílt nap,
-  beállítás). Az `AdminFormPage` `saveBar` helyére kerül, az oldal aljára.
+- **A mentés a szerkesztőké, a közzététel az olvasóké.** A kettő külön látszik,
+  és külön történik.
+- **Egy közös piszkozat van.** Minden szerkesztő ugyanazt folytatja, nincs
+  személyes változat.
+- **A közzététel tudatos döntés.** Gépelés, ⌘S vagy oldalváltás soha nem tesz
+  közzé. Amíg a piszkozat nincs közzétéve, az olvasók a korábbi közzétett
+  változatot látják. Ha még nem volt ilyen, semmit.
+- **Az állapot és a közönség külön adat.** Az állapot azt mondja meg, közzé van-e
+  téve a tartalom, a közönség azt, hogy kinek: „Belső” vagy „Nyilvános”.
+- **Semmi nem vész el.** Hiba és ütközés után is megmarad a szöveg a lapon. Az
+  elvetés megerősítést kér, és csak a piszkozatot törli.
 
-Az `AdminFormPage` `wide` értéke listás vagy táblázatos űrlapnál a mezőknek is a
-teljes szélességet adja.
+## Állapotok és bekötés
 
-A `PublishBar` egy helyen mutatja a mentést és a közzétételt, a morzsamenü
+A {publish-bar} egy helyen mutatja a mentést és a közzétételt, a morzsamenü
 mellett, jobbra. Sorrendben:
 
 1. **A mentés állapota** (`SaveStatus`), mindig: „Mentés…”, „Mentve · 3 perce”,

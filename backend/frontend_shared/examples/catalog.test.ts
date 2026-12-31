@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { entryMarkdown, llmsIndex, markdownPath } from "./agent-docs";
+import { entryMarkdown, guideMarkdown, guidePath, guides, llmsIndex, markdownPath } from "./agent-docs";
 import { docsPaths, entries, sourcesOf } from "./catalog";
 
 const root = join(import.meta.dirname, "..");
@@ -37,4 +37,12 @@ it("links only to existing pages and tells when to use a component", () => {
 it("lists every page's Markdown file in llms.txt", () => {
   const index = llmsIndex();
   for (const entry of entries) expect(index).toContain(`/${markdownPath(entry)})`);
+  for (const guide of guides) expect(index).toContain(`/${guidePath(guide)})`);
+});
+
+it("compares only components that have a working example", () => {
+  const compared = [...guides.flatMap(({ comparisons }) => comparisons), ...entries.flatMap(({ comparison }) => comparison ?? [])];
+  for (const { title, options } of compared)
+    for (const { id } of options) expect(entries.map((entry) => entry.id), title).toContain(id);
+  for (const guide of guides) expect(guideMarkdown(guide)).toContain(`# ${guide.title}`);
 });

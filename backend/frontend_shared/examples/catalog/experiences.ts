@@ -17,6 +17,6 @@ export const experiences: CatalogEntry[] = [
     responsive: ["Telefonra készült, széles képernyőn középen marad egy hasábban."],
     accessibility: ["Az állapotot szó, ikon és szöveg is jelzi, nem csak a kártya színe.", "Az állapotváltás `aria-live` régióban történik."],
     parts: ["card", "badge", "progress", "list", "sheet", "skeleton", "empty-state"],
-    related: ["mobile-data"],
+    related: ["loading-states", "mobile-data"],
   },
 ];

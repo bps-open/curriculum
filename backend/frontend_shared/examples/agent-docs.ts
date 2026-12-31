@@ -10,19 +10,25 @@ import {
   kindOf,
   sourcesOf,
   usage,
+  pages,
   type CatalogEntry,
+  type Guide,
 } from "./catalog.ts";
-import { choiceOf, detailsOf, expand, introOf } from "./sections.ts";
+import { choiceOf, comparisonMarkdown, detailsOf, expand, introOf } from "./sections.ts";
 
 /** Reads a file under backend/frontend_shared. */
 type Read = (path: string) => string;
 
 export const markdownPath = (entry: CatalogEntry) => `${kindOf(entry)}s/${entry.id}.md`;
+export const guidePath = (guide: Guide) => `guides/${guide.id}.md`;
+export const guides = pages.flatMap(({ guide }) => guide ?? []);
 const pageUrl = (id: string) => `${SITE_URL}${encodeURI(docsPaths[id])}`;
 /** Agents read the Markdown; only pages without a file link to Storybook. */
 const link = (id: string) => {
   const entry = entries.find((item) => item.id === id);
-  return entry ? `${SITE_URL}${markdownPath(entry)}` : pageUrl(id);
+  const guide = guides.find((item) => item.id === id);
+  if (entry) return `${SITE_URL}${markdownPath(entry)}`;
+  return guide ? `${SITE_URL}${guidePath(guide)}` : pageUrl(id);
 };
 const text = (markdown: string) => expand(markdown, link);
 const code = (source: string) => `\`\`\`tsx\n${source.trim()}\n\`\`\``;
@@ -49,6 +55,7 @@ export function entryMarkdown(entry: CatalogEntry, read: Read) {
       text(entry.description),
       `Élő példa: ${pageUrl(entry.id)}`,
       ...introOf(entry).map(section),
+      entry.comparison && text(comparisonMarkdown(entry.comparison)),
       ...choiceOf(entry).map(section),
       `## Példa\n\n${code(consumerCode(read(`examples/components/${entry.id}.tsx`)))}`,
       states.length > 0 &&
@@ -58,7 +65,7 @@ export function entryMarkdown(entry: CatalogEntry, read: Read) {
             return `- [${title}](${url})${description ? `: ${description}` : ""}`;
           })
           .join("\n")}`,
-      entry.details && read(`stories/${entry.details}`).trim(),
+      entry.details && text(read(`stories/${entry.details}`).trim()),
       ...detailsOf(entry).map(section),
       ...sourcesOf(entry).map(
         (name) => `## Propok és forrás: src/${name}.tsx\n\n${code(read(`src/${name}.tsx`))}`,
@@ -68,6 +75,14 @@ export function entryMarkdown(entry: CatalogEntry, read: Read) {
       .join("\n\n") + "\n"
   );
 }
+
+export const guideMarkdown = (guide: Guide) =>
+  `${[
+    `# ${guide.title}`,
+    text(guide.description),
+    `Storybook: ${pageUrl(guide.id)}`,
+    ...guide.comparisons.map((comparison) => text(comparisonMarkdown(comparison))),
+  ].join("\n\n")}\n`;
 
 export const agentPrompt = `A felülethez a BPS UI könyvtárat használd (@bps/ui/react). A komponensek listája: ${SITE_URL}llms.txt
 Mielőtt egy komponenst használsz, olvasd el a hozzá tartozó .md fájlt. Ne írj saját változatot olyanból, ami már van a könyvtárban.`;
@@ -81,10 +96,15 @@ export function llmsIndex() {
       `\`\`\`tsx\n${usage}\n\`\`\``,
       "Az alábbi fájlokban a leírás, egy működő példa és a TypeScript-propokat tartalmazó forrás van.",
       ...catalog.map(
-        ({ section, group, entries }) =>
-          `## ${[section, group].filter(Boolean).join(" / ")}\n\n${entries
-            .map((entry) => `- [${entry.title}](${SITE_URL}${markdownPath(entry)}): ${entry.description}`)
-            .join("\n")}`,
+        ({ section, group, guide, entries }) =>
+          `## ${[section, group].filter(Boolean).join(" / ")}\n\n${[
+            ...(guide
+              ? [`- [Melyiket válasszam?](${SITE_URL}${guidePath(guide)}): ${guide.comparisons.map(({ title }) => title).join("; ")}.`]
+              : []),
+            ...entries.map(
+              (entry) => `- [${entry.title}](${SITE_URL}${markdownPath(entry)}): ${text(entry.description)}`,
+            ),
+          ].join("\n")}`,
       ),
     ].join("\n\n") + "\n"
   );

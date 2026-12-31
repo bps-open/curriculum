@@ -3,6 +3,8 @@ import type { CatalogEntry } from "./types.ts";
 export const layout: CatalogEntry[] = [
   {
     id: "app-frame",
+    preview: "example",
+    screen: "desktop",
     address: "navigáció-és-oldal-appframe",
     title: "AppFrame",
     framed: true,
@@ -18,6 +20,7 @@ export const layout: CatalogEntry[] = [
   },
   {
     id: "page",
+    wide: true,
     address: "navigáció-és-oldal-page",
     title: "Page",
     framed: true,

@@ -162,6 +162,7 @@ export const inputs: CatalogEntry[] = [
   },
   {
     id: "date-time-field",
+    wide: true,
     address: "űrlap-datetimefield",
     title: "DateTimeField",
     keywords: "dátum idő naptár határidő",

@@ -32,7 +32,7 @@ export const templates: CatalogEntry[] = [
     responsive: ["768 px-től az adatok két hasábban állnak, a műveletek a címmel egy sorban.", "Telefonon egy hasáb, a műveletek a cím alatt. A sorrend ugyanaz."],
     accessibility: ["Egy `h1`, alatta szakaszonként `h2`."],
     parts: ["admin-page-header", "admin-section", "description-list", "history-list", "empty-state", "status-badge", "action-dialog"],
-    related: ["list-detail", "admin-form-page"],
+    related: ["list-detail", "admin-form-page", "confirm-delete"],
   },
   {
     id: "admin-form-page",
@@ -48,10 +48,10 @@ export const templates: CatalogEntry[] = [
     rules: ["A mezők FormSection szakaszokban állnak, a rövid párok FieldRow sorban.", "A fő művelet a mentősávban van, a fejlécben nincs még egy.", "Az oldalpanelre a ritkán módosított beállítások és az előzmények kerülnek."],
     responsive: ["Ha a tartalomnak legalább 1144 px jut, az oldalpanel a mezők mellett áll. Keskenyebb helyen alájuk kerül.", "Telefonon a mentősáv a képernyő aljára tapad, a két gomb osztozik a soron.", "A `wide` táblázatos űrlapnál a teljes szélességet a mezőknek adja."],
     keyboard: [["Enter egy mezőben", "Elküldi az űrlapot, ha van módosítás."]],
-    accessibility: ["Az űrlapnak saját `aria-label` neve van.."],
+    accessibility: ["Az űrlapnak saját `aria-label` neve van. Hibánál a fókusz az első hibás mezőre kerül, lásd {forms}."],
     mistakes: ["Oldalelhagyáskor nincs figyelmeztetés a mentetlen adatokra. A `dirty` alapján az alkalmazás kérdezzen rá."],
     parts: ["admin-page-header", "field", "input", "select", "textarea", "save-bar", "history-list"],
-    related: ["draft-and-publish", "detail-page"],
+    related: ["forms", "draft-and-publish", "detail-page"],
   },
   {
     id: "editor-workspace",
