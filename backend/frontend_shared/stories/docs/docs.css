@@ -1,0 +1,12 @@
+/* Storybook's own frame around the pages: more room, and the site's own font. */
+#storybook-docs .sbdocs-content {
+  max-width: 1040px;
+}
+#storybook-docs .sbdocs-wrapper {
+  padding: 48px 24px 96px;
+}
+@media (max-width: 599px) {
+  #storybook-docs .sbdocs-wrapper {
+    padding: 24px 16px 64px;
+  }
+}

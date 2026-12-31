@@ -1,15 +1,23 @@
+import { FormGallery } from "../examples/form-gallery";
 import preview, { describe } from "../.storybook/preview";
 import AdminFormPageExample from "../examples/components/admin-form-page";
-import { AdminFormPage } from "../src";
+import { AdminFormPage, FieldRow, FormSection } from "../src";
 
 const meta = preview.meta({
-  title: "Navigáció és oldal/AdminFormPage",
+  title: "04 Oldalsablonok/AdminFormPage",
+  id: "navigáció-és-oldal-adminformpage",
   component: AdminFormPage,
-  parameters: {
-    ...describe("admin-form-page"),
-    layout: "fullscreen",
-  },
+  subcomponents: { FormSection, FieldRow },
+  parameters: { ...describe("admin-form-page"), layout: "fullscreen" },
 });
 
-// The gallery's own example: the state and the handlers live there.
-export const Example = meta.story({ name: "Példa", render: () => <AdminFormPageExample /> });
+export const Example = meta.story({ name: "Modul szerkesztése", render: () => <AdminFormPageExample /> });
+/** Teljes adatlap minden mezőfajtával: szakaszok, dátum, kép, sablonválasztó és hibás befejezési időpont. */
+export const ManyFields = meta.story({ name: "Sok mezős adatlap", render: () => <FormGallery /> });
+/** A mentősáv a képernyő aljára tapad, az oldalpanel a mezők alá kerül. */
+export const Phone = meta.story({
+  name: "Telefonon",
+  parameters: { screen: "phone" },
+  render: () => <AdminFormPageExample />,
+  globals: { viewport: { value: "mobile1" } },
+});

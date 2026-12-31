@@ -1,0 +1,25 @@
+import { Meta, Source } from "@storybook/addon-docs/blocks";
+import { SOURCE_URL, usage } from "../examples/catalog";
+import { PageLink } from "./docs/text";
+
+<Meta title="Kezdőlap/Fejlesztőknek és AI-ügynököknek/Telepítés" id="install" />
+
+# Telepítés
+
+React 19 és Tailwind CSS 4 kell hozzá, az ikonok a lucide-react csomagból jönnek. A könyvtár nincs fent az npm-en: a BPS repójában helyi `file:` függőség, a <a href={SOURCE_URL}>forrása nyilvános</a>.
+
+<Source code={usage} language="tsx" />
+
+## Az alkalmazás gyökerében
+
+- **ToastProvider**: egyszer kell, különben a `useToast` hibát dob. Lásd <PageLink to="toast">Toast</PageLink>.
+- **AppFrame**: a keret, és a `density` értékkel az oldalak sűrűsége. Lásd <PageLink to="app-frame">AppFrame</PageLink>.
+- **LabelsProvider**: csak akkor, ha az alkalmazás angolul is használható. Lásd <PageLink to="labels">LabelsProvider</PageLink>.
+
+## Frissítés
+
+A csomag a `dist` mappából töltődik, ezért a forrás módosítása után építsd újra.
+
+<Source code={`cd backend/frontend_shared
+npm ci
+npm run build`} language="bash" />

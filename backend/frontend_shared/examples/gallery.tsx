@@ -410,6 +410,8 @@ export function WorkspaceGallery() {
           <h2>Munkanézetek</h2>
           <NavigationTree
             current="terulet"
+            // The Storybook page around the example would scroll too.
+            scrollToCurrent={false}
             onSelect={(_, event) => event.preventDefault()}
             nodes={[
               {

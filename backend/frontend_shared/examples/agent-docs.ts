@@ -1,0 +1,91 @@
+/** llms.txt and the Markdown files, from the same texts as the Storybook pages. */
+import {
+  SITE_URL,
+  SOURCE_URL,
+  addressOf,
+  catalog,
+  consumerCode,
+  docsPaths,
+  entries,
+  kindOf,
+  sourcesOf,
+  usage,
+  type CatalogEntry,
+} from "./catalog.ts";
+import { choiceOf, detailsOf, expand, introOf } from "./sections.ts";
+
+/** Reads a file under backend/frontend_shared. */
+type Read = (path: string) => string;
+
+export const markdownPath = (entry: CatalogEntry) => `${kindOf(entry)}s/${entry.id}.md`;
+const pageUrl = (id: string) => `${SITE_URL}${encodeURI(docsPaths[id])}`;
+/** Agents read the Markdown; only pages without a file link to Storybook. */
+const link = (id: string) => {
+  const entry = entries.find((item) => item.id === id);
+  return entry ? `${SITE_URL}${markdownPath(entry)}` : pageUrl(id);
+};
+const text = (markdown: string) => expand(markdown, link);
+const code = (source: string) => `\`\`\`tsx\n${source.trim()}\n\`\`\``;
+
+/** The stories of a file: Storybook derives their ids from the export names. */
+export const storiesOf = (source: string) =>
+  [
+    ...source.matchAll(/(?:\/\*\* ([^\n]*?) \*\/\n)?export const (\w+) = meta\.story\(\{\s*name: "([^"]+)"/g),
+  ].map(([, description, name, title]) => ({
+    title,
+    description,
+    id: name
+      .replaceAll(/([a-z\d])([A-Z])/g, "$1-$2")
+      .replaceAll(/([a-zA-Z])(\d)/g, "$1-$2")
+      .toLowerCase(),
+  }));
+
+export function entryMarkdown(entry: CatalogEntry, read: Read) {
+  const [, ...states] = storiesOf(read(`stories/${entry.id}.stories.tsx`));
+  const section = ({ title, body }: { title: string; body: string }) => `## ${title}\n\n${text(body)}`;
+  return (
+    [
+      `# ${entry.title}`,
+      text(entry.description),
+      `Élő példa: ${pageUrl(entry.id)}`,
+      ...introOf(entry).map(section),
+      ...choiceOf(entry).map(section),
+      `## Példa\n\n${code(consumerCode(read(`examples/components/${entry.id}.tsx`)))}`,
+      states.length > 0 &&
+        `## Változatok és állapotok\n\n${states
+          .map(({ title, description, id }) => {
+            const url = `${SITE_URL}?path=/story/${encodeURI(addressOf(entry))}--${id}`;
+            return `- [${title}](${url})${description ? `: ${description}` : ""}`;
+          })
+          .join("\n")}`,
+      entry.details && read(`stories/${entry.details}`).trim(),
+      ...detailsOf(entry).map(section),
+      ...sourcesOf(entry).map(
+        (name) => `## Propok és forrás: src/${name}.tsx\n\n${code(read(`src/${name}.tsx`))}`,
+      ),
+    ]
+      .filter(Boolean)
+      .join("\n\n") + "\n"
+  );
+}
+
+export const agentPrompt = `A felülethez a BPS UI könyvtárat használd (@bps/ui/react). A komponensek listája: ${SITE_URL}llms.txt
+Mielőtt egy komponenst használsz, olvasd el a hozzá tartozó .md fájlt. Ne írj saját változatot olyanból, ami már van a könyvtárban.`;
+
+export function llmsIndex() {
+  return (
+    [
+      "# BPS UI (@bps/ui)",
+      "> A Budapest School közös React 19 és Tailwind CSS 4 komponenskönyvtára. A MyBPS Next és a kurikulumszerkesztő is ezt használja.",
+      `A csomag nincs fent az npm-en: a bps-platform repóban helyi \`file:\` függőség, a nyilvános forrása: ${SOURCE_URL}`,
+      `\`\`\`tsx\n${usage}\n\`\`\``,
+      "Az alábbi fájlokban a leírás, egy működő példa és a TypeScript-propokat tartalmazó forrás van.",
+      ...catalog.map(
+        ({ section, group, entries }) =>
+          `## ${[section, group].filter(Boolean).join(" / ")}\n\n${entries
+            .map((entry) => `- [${entry.title}](${SITE_URL}${markdownPath(entry)}): ${entry.description}`)
+            .join("\n")}`,
+      ),
+    ].join("\n\n") + "\n"
+  );
+}

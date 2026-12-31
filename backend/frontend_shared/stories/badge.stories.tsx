@@ -3,7 +3,8 @@ import BadgeExample from "../examples/components/badge";
 import { Badge } from "../src";
 
 const meta = preview.meta({
-  title: "Visszajelzés/Badge",
+  title: "02 Komponensek/Adatmegjelenítés/Badge",
+  id: "visszajelzés-badge",
   component: Badge,
   parameters: describe("badge"),
   args: { children: "Tervezet" },
@@ -15,6 +16,7 @@ const meta = preview.meta({
   },
 });
 
+export const Example = meta.story({ name: "Besorolások", render: () => <BadgeExample /> });
 export const Default = meta.story({ name: "Alap" });
 export const Success = meta.story({
   name: "Siker",
@@ -24,6 +26,14 @@ export const Warning = meta.story({
   name: "Figyelmet kér",
   args: { variant: "warning", children: "Nyitott" },
 });
-
-// The gallery's own example: the state and the handlers live there.
-export const Example = meta.story({ name: "Példa", render: () => <BadgeExample /> });
+/** Admin módban a háttér halvány, a jelentést kis jel is segíti. */
+export const Admin = meta.story({
+  name: "Admin módban",
+  render: () => (
+    <div data-density="admin" className="flex flex-wrap gap-3">
+      <Badge>Tervezet</Badge>
+      <Badge variant="success">Ellenőrzött</Badge>
+      <Badge variant="warning">Nyitott</Badge>
+    </div>
+  ),
+});

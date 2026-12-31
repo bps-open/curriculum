@@ -2,14 +2,14 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { entries, sourcesOf } from "./catalog";
+import { entryMarkdown, llmsIndex, markdownPath } from "./agent-docs";
+import { docsPaths, entries, sourcesOf } from "./catalog";
 
 const root = join(import.meta.dirname, "..");
+const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 it("shows every public component module on the site", () => {
-  const exported = [
-    ...readFileSync(join(root, "src/index.ts"), "utf8").matchAll(/from "\.\/([^"]+)"/g),
-  ].map((match) => match[1]);
+  const exported = [...read("src/index.ts").matchAll(/from "\.\/([^"]+)"/g)].map((match) => match[1]);
   const shown = new Set(entries.flatMap(sourcesOf));
   expect(exported.filter((name) => name !== "utils" && !shown.has(name))).toEqual([]);
   for (const name of shown) expect(existsSync(join(root, `src/${name}.tsx`)), name).toBe(true);
@@ -18,4 +18,23 @@ it("shows every public component module on the site", () => {
 it("has exactly one example file for every page", () => {
   const files = readdirSync(join(root, "examples/components")).map((f) => f.replace(".tsx", ""));
   expect(files.sort()).toEqual(entries.map(({ id }) => id).sort());
+});
+
+it("links only to existing pages and tells when to use a component", () => {
+  for (const entry of entries) {
+    // An unknown {id} in a text throws.
+    expect(entryMarkdown(entry, read), entry.id).toContain(`# ${entry.title}`);
+    for (const id of [...(entry.related ?? []), ...(entry.parts ?? [])])
+      expect(docsPaths[id], `${entry.id} → ${id}`).toBeDefined();
+    expect(entry.related, `${entry.id} links to itself`).not.toContain(entry.id);
+    if (markdownPath(entry).startsWith("components/")) {
+      expect(entry.use?.length, `${entry.id}: when to use it`).toBeGreaterThan(0);
+      expect(entry.avoid?.length, `${entry.id}: when to choose something else`).toBeGreaterThan(0);
+    }
+  }
+});
+
+it("lists every page's Markdown file in llms.txt", () => {
+  const index = llmsIndex();
+  for (const entry of entries) expect(index).toContain(`/${markdownPath(entry)})`);
 });

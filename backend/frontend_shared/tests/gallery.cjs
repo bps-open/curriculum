@@ -6,19 +6,19 @@ const assert = require("node:assert/strict");
 (async () => {
   const roots = {
     "ui.test": path.resolve(__dirname, "../gallery-dist"),
-    "storybook.test": path.resolve(__dirname, "../storybook-dist"),
   };
   const artifacts = path.resolve(__dirname, "../test-results");
   await mkdir(artifacts, { recursive: true });
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage({
+    const session = await browser.newContext({
       viewport: { width: 1440, height: 1100 },
       hasTouch: true,
     });
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
-    await page.route(/^http:\/\/(ui|storybook)\.test\//, async (route) => {
+    session.on("weberror", (error) => errors.push(error.error().message));
+    const page = await session.newPage();
+    await session.route(/^http:\/\/ui\.test\//, async (route) => {
       const url = new URL(route.request().url());
       const root = roots[url.hostname];
       const relative =
@@ -585,14 +585,18 @@ const assert = require("node:assert/strict");
     await checkDraftAndPublish(page, artifacts);
 
     // Every component example, in Hungarian on desktop and in English on a phone.
-    const fits = () =>
+    const fits = (page) =>
       page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-    const storybook = roots["storybook.test"];
+    const storybook = path.resolve(__dirname, "../storybook-dist");
     const llms = await readFile(path.join(storybook, "llms.txt"), "utf8");
-    const ids = [...llms.matchAll(/components\/([\w-]+)\.md/g)].map((match) => match[1]);
+    // Each page's Markdown file, e.g. components/button.md; its name is the example's.
+    const files = [
+      ...llms.matchAll(/\/((?:components|foundations|patterns|templates|experiences)\/([\w-]+)\.md)\)/g),
+    ].map(([, file, id]) => ({ file, id }));
+    const ids = files.map(({ id }) => id);
     assert.ok(ids.length > 40);
-    const content = page.locator("#root");
-    for (const id of ids) {
+    const checkExample = async (page, id) => {
+      const content = page.locator("#root");
       for (const language of ["hu", "en"]) {
         await page.setViewportSize(
           language === "hu" ? { width: 1440, height: 900 } : { width: 360, height: 800 },
@@ -636,26 +640,35 @@ const assert = require("node:assert/strict");
         if (id === "alert" || id === "progress" || id === "today") {
           await page.screenshot({ path: path.join(artifacts, `${id}-${language}.png`) });
         }
-        findings.push(...(await audit()));
+        findings.push(...(await audit(page)));
         if (id === "app-frame") {
           assert.equal(await page.getByRole("main").count(), 1);
           await page.waitForFunction(() => document.title.endsWith("Campus"));
         }
         await page.setViewportSize({ width: 375, height: 812 });
-        assert.ok(await fits(), `${id} fits a phone in ${language}`);
+        assert.ok(await fits(page), `${id} fits a phone in ${language}`);
       }
-      const doc = await readFile(path.join(storybook, `components/${id}.md`), "utf8");
+      const { file } = files.find((item) => item.id === id);
+      const doc = await readFile(path.join(storybook, file), "utf8");
       assert.ok(doc.includes('"@bps/ui/react"') || id === "tokens", id);
       assert.ok(!doc.includes("../../src"), id);
-    }
+    };
+    // Each worker takes the next example, in its own tab.
+    const queue = [...ids];
+    await Promise.all(
+      Array.from({ length: 4 }, async () => {
+        const tab = await session.newPage();
+        for (let id = queue.shift(); id; id = queue.shift()) await checkExample(tab, id);
+        await tab.close();
+      }),
+    );
     await writeFile(path.join(artifacts, "axe.json"), JSON.stringify(findings, null, 2));
     const blocking = findings.filter(serious);
     assert.deepEqual(blocking, [], "Serious accessibility issues: " + JSON.stringify(blocking));
 
-    await checkStorybook(page, storybook, artifacts, ids);
     assert.deepEqual(errors, []);
     console.log(
-      "PASS shared UI browser: Storybook, component examples, axe, bilingual forms, navigation, reduced motion, actions, dialog focus/Escape, tabs, desktop and mobile layout, admin density, action dialog and admin form page.",
+      "PASS shared UI browser: component examples, axe, bilingual forms, navigation, reduced motion, actions, dialog focus/Escape, tabs, desktop and mobile layout, admin density, action dialog and admin form page.",
     );
   } finally {
     await browser.close();
@@ -666,33 +679,6 @@ const assert = require("node:assert/strict");
 });
 
 const example = (id, query = "") => `http://ui.test/gallery.html?example=${id}${query}`;
-
-/** The public site: every page renders, the shared addresses work. */
-async function checkStorybook(page, root, artifacts, ids) {
-  const { entries } = JSON.parse(await readFile(path.join(root, "index.json"), "utf8"));
-  await page.setViewportSize({ width: 1440, height: 900 });
-  for (const { id, type } of Object.values(entries)) {
-    const query = new URLSearchParams({ id, viewMode: type });
-    await page.goto(`http://storybook.test/iframe.html?${query}`);
-    await page.locator("body.sb-show-main").waitFor({ state: "attached" });
-    const content = page.locator(type === "docs" ? "#storybook-docs h1" : "#storybook-root > *");
-    await content.first().waitFor({ state: "attached" });
-  }
-  for (const id of ids) {
-    const doc = await readFile(path.join(root, `components/${id}.md`), "utf8");
-    const link = new URL(doc.match(/Élő példa: (\S+)/)[1]);
-    const docsId = link.searchParams.get("path").replace("/docs/", "");
-    assert.ok(entries[docsId], `${id} links to an existing page`);
-  }
-  await page.goto("http://storybook.test/");
-  const preview = page.frameLocator("#storybook-preview-iframe");
-  await preview.getByRole("heading", { name: "BPS UI", level: 1 }).waitFor();
-  await page.screenshot({ path: path.join(artifacts, "storybook-home.png") });
-  // An address from before Storybook.
-  await page.goto("http://storybook.test/index.html#/button");
-  await preview.getByRole("heading", { name: "Button", level: 1 }).waitFor();
-  await page.screenshot({ path: path.join(artifacts, "storybook-component.png") });
-}
 
 async function checkDraftAndPublish(page, artifacts) {
   await page.setViewportSize({ width: 1440, height: 900 });

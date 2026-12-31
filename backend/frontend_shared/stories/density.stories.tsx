@@ -2,9 +2,9 @@ import preview, { describe } from "../.storybook/preview";
 import DensityExample from "../examples/components/density";
 
 const meta = preview.meta({
-  title: "Alapok/Sűrűség",
+  title: "01 Alapok/Sűrűség",
+  id: "alapok-sűrűség",
   parameters: describe("density"),
 });
 
-// The gallery's own example: the state and the handlers live there.
-export const Example = meta.story({ name: "Példa", render: () => <DensityExample /> });
+export const Example = meta.story({ name: "Levegős, sűrű és admin", render: () => <DensityExample /> });

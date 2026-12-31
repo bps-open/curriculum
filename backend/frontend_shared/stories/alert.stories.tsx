@@ -1,10 +1,11 @@
-import { CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { CheckCircle2, CircleAlert, Info, TriangleAlert } from "lucide-react";
 import preview, { describe } from "../.storybook/preview";
 import AlertExample from "../examples/components/alert";
-import { Alert, AlertDescription, AlertTitle } from "../src";
+import { Alert, AlertDescription, AlertTitle, Button } from "../src";
 
 const meta = preview.meta({
-  title: "Visszajelzés/Alert",
+  title: "02 Komponensek/Visszajelzés/Alert",
+  id: "visszajelzés-alert",
   component: Alert,
   parameters: describe("alert"),
   args: {
@@ -25,7 +26,20 @@ const meta = preview.meta({
   },
 });
 
+export const Example = meta.story({ name: "Tájékoztatás, siker, figyelmeztetés, hiba", render: () => <AlertExample /> });
 export const Information = meta.story({ name: "Tájékoztatás", args: { variant: "info" } });
+export const Success = meta.story({
+  name: "Siker",
+  args: {
+    variant: "success",
+    children: (
+      <>
+        <CheckCircle2 aria-hidden />
+        <AlertTitle>Beadtad a feladatot</AlertTitle>
+      </>
+    ),
+  },
+});
 export const Warning = meta.story({
   name: "Figyelmeztetés",
   args: {
@@ -38,6 +52,7 @@ export const Warning = meta.story({
     ),
   },
 });
+/** A képernyőolvasó azonnal felolvassa. A leírás a teendőt mondja meg. */
 export const Failure = meta.story({
   name: "Hiba",
   args: {
@@ -46,10 +61,26 @@ export const Failure = meta.story({
       <>
         <CircleAlert aria-hidden />
         <AlertTitle>Nem sikerült menteni</AlertTitle>
+        <AlertDescription>Ellenőrizd a kapcsolatot, és próbáld újra.</AlertDescription>
       </>
     ),
   },
 });
-
-// The gallery's own example: the state and the handlers live there.
-export const Example = meta.story({ name: "Példa", render: () => <AlertExample /> });
+/** A gomb a szöveg alatt áll, a teendő így egy helyen van. */
+export const WithAction = meta.story({
+  name: "Művelettel, keskeny helyen",
+  render: () => (
+    <div className="max-w-72">
+      <Alert variant="warning">
+        <TriangleAlert aria-hidden />
+        <AlertTitle>Két diáknak nincs mentora</AlertTitle>
+        <AlertDescription>
+          Az első találkozó hétfőn lesz.
+          <Button size="xs" variant="outline" className="mt-3">
+            Mentor választása
+          </Button>
+        </AlertDescription>
+      </Alert>
+    </div>
+  ),
+});

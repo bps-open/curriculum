@@ -1,0 +1,63 @@
+import { Meta, Source } from "@storybook/addon-docs/blocks";
+import { PageLink } from "./docs/text";
+
+<Meta title="Kezdőlap/Fejlesztőknek és AI-ügynököknek/Közreműködés" id="contributing" />
+
+# Közreműködés
+
+Minden oldal ugyanabból a sablonból készül: a szöveg a katalógusból, a példák a kódból jönnek. A Storybook, az `llms.txt` és a Markdown-fájlok így mindig ugyanazt mondják. Minta: <PageLink to="search-select">SearchSelect</PageLink>.
+
+## Új oldal három fájlból
+
+1. **Szöveg:** `examples/catalog/`, a csoport fájljában egy új bejegyzés. A `{id}` hivatkozás a másik oldalra, a címével.
+2. **Élő példa:** `examples/components/<id>.tsx`. Egy alapértelmezett komponens, magyarul és angolul, kitalált adatokkal. Ezt a kódot másolják ki, ezért magában is működjön.
+3. **Állapotok:** `stories/<id>.stories.tsx`. Az első történet az élő példa, utána az állapotok külön.
+
+<Source
+  language="ts"
+  code={`{
+  id: "switch",
+  title: "Switch",
+  description: "Mentés nélkül, azonnal ható be/ki kapcsoló.",
+  use: ["Beállítás, amelynek a hatása rögtön látszik."],
+  avoid: ["Az űrlappal együtt mentett érték: {checkbox}."],
+  responsive: ["44 px magas érintőfelület, admin módban 768 px-től 36 px."],
+  keyboard: [["Szóköz", "Átkapcsol."]],
+  accessibility: ["A felirat a bekapcsolt állapotot nevezze meg."],
+  mistakes: ["Mentés gombbal együtt használják."],
+  related: ["checkbox", "radio-group"],
+}`}
+/>
+
+<Source
+  language="tsx"
+  code={`const meta = preview.meta({
+  title: "02 Komponensek/Adatbevitel/Switch",
+  id: "switch",
+  component: Switch,
+  parameters: describe("switch"),
+  args: { label: "Tömör nézet" },
+});
+
+export const Example = meta.story({ name: "Azonnal ható nézetváltás", render: () => <SwitchExample /> });
+/** Ez a mondat a történet fölé kerül. */
+export const Disabled = meta.story({ name: "Tiltott", args: { disabled: true } });`}
+/>
+
+## Mely állapotok kellenek?
+
+Azok, amelyeket a komponens tényleg támogat: alap, tiltott, betöltés, üres, hiba, siker, hosszú tartalom és telefon. A hover, a fókusz és a lenyomás leírása az `interaction` értékbe kerül. A történet neve az állapotot mondja ki: „Nincs találat”, nem „Példa 2”.
+
+- Csak telefonon látszó különbség: `parameters: { screen: "phone" }`, ettől a történet telefonnyi keretben jelenik meg.
+- Nyitott ablak vagy menü: `tags: ["!autodocs"]`, mert az oldalba ágyazva elvenné a fókuszt. A galéria ezt mutatja (`preview` a katalógusban).
+
+## Hivatkozások
+
+A menüben elfoglalt helyet a katalógus csoportja adja, a címet az `id`. Áthelyezéskor az `id` maradjon, így a megosztott linkek élnek. A `published-addresses.json` tartja számon a már közzétett címeket, a teszt pedig jelzi, ha egy elveszne.
+
+## Ellenőrzés
+
+<Source code={`npm run check
+npm test
+npm run gallery:build && npm run storybook:build
+npm run test:browser`} language="bash" />
