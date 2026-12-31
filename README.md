@@ -42,11 +42,23 @@ DJANGO_DEBUG=1 python manage.py runserver
 
 `python manage.py test standalone` verifies independent login, editing and publication. Both front-end packages have their own `check`, `test` and `build` scripts.
 
+## UI components in Storybook
+
+The [public Storybook](https://bps-open.github.io/curriculum/ui/) needs no installation. To change a component, run it locally. Node.js 24 is enough; Python and the database are not needed.
+
+```sh
+cd backend/frontend_shared
+npm ci
+npm run storybook
+```
+
+Open http://127.0.0.1:6006. The components live in `src/`, their examples in `examples/components/` and the Storybook pages in `stories/`. Edits show up in the browser on save. Send changes as a pull request; use invented data only.
+
 ## Public website on GitHub Pages
 
 [The CI and Pages workflow](.github/workflows/pages.yml) runs on every push and pull request. Three jobs run in parallel. They check Django, test the shared UI and editor, and build the public website. Playwright uses the runner's preinstalled Chrome to verify the static reader with the synthetic example. npm and pip downloads are cached, and a newer push cancels outdated checks on the same ref.
 
-Only a successful run on `main` can deploy to [the project website](https://bps-open.github.io/curriculum/). The homepage lives in [website/](website/). The [sample curriculum](https://bps-open.github.io/curriculum/browse/) uses the static reader. To publish your own fork, enable **Settings → Pages → Source → GitHub Actions** and keep the project path `/curriculum/`. Editing is available in a separately deployed instance. The [`@bps/ui` component site](https://bps-open.github.io/curriculum/ui/) shows live examples, code and an [`llms.txt`](https://bps-open.github.io/curriculum/ui/llms.txt) for coding agents.
+Only a successful run on `main` can deploy to [the project website](https://bps-open.github.io/curriculum/). The homepage lives in [website/](website/). The [sample curriculum](https://bps-open.github.io/curriculum/browse/) uses the static reader. To publish your own fork, enable **Settings → Pages → Source → GitHub Actions** and keep the project path `/curriculum/`. Editing is available in a separately deployed instance. The [`@bps/ui` Storybook](https://bps-open.github.io/curriculum/ui/) shows live examples, code and an [`llms.txt`](https://bps-open.github.io/curriculum/ui/llms.txt) for coding agents.
 
 To generate the website locally after building and importing the example:
 

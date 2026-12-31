@@ -4,7 +4,10 @@ const { readFile, mkdir, writeFile } = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 (async () => {
-  const root = path.resolve(__dirname, "../gallery-dist");
+  const roots = {
+    "ui.test": path.resolve(__dirname, "../gallery-dist"),
+    "storybook.test": path.resolve(__dirname, "../storybook-dist"),
+  };
   const artifacts = path.resolve(__dirname, "../test-results");
   await mkdir(artifacts, { recursive: true });
   const browser = await chromium.launch({ headless: true });
@@ -15,8 +18,9 @@ const assert = require("node:assert/strict");
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.route("http://ui.test/**", async (route) => {
+    await page.route(/^http:\/\/(ui|storybook)\.test\//, async (route) => {
       const url = new URL(route.request().url());
+      const root = roots[url.hostname];
       const relative =
         url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname.slice(1));
       const file = path.resolve(root, relative);
@@ -27,7 +31,11 @@ const assert = require("node:assert/strict");
           ? "text/css"
           : file.endsWith(".woff2")
             ? "font/woff2"
-            : "text/html";
+            : file.endsWith(".json")
+              ? "application/json"
+              : file.endsWith(".svg")
+                ? "image/svg+xml"
+                : "text/html";
       await route.fulfill({
         status: 200,
         contentType,
@@ -94,7 +102,7 @@ const assert = require("node:assert/strict");
       }
     }
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto("http://ui.test/index.html?example=today");
+    await page.goto("http://ui.test/gallery.html?example=today");
     const state = page.getByRole("combobox", { name: "Állapot", exact: true });
     const next = page.getByRole("button", { name: "Következő állapot" });
     for (const [index, label] of ["Teendő", "Piszkozat", "Beadva", "Javítandó", "Kész"].entries()) {
@@ -576,43 +584,21 @@ const assert = require("node:assert/strict");
     await checkListEditor(page);
     await checkDraftAndPublish(page, artifacts);
 
-    // The component site: every page renders its example, on desktop and phone.
+    // Every component example, in Hungarian on desktop and in English on a phone.
     const fits = () =>
       page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("http://ui.test/");
-    await page.getByRole("heading", { name: "Ügynököknek" }).waitFor();
-    await page.screenshot({ path: path.join(artifacts, "site-home.png") });
-    const links = await page
-      .getByRole("navigation", { name: "Komponensek" })
-      .locator('a[href^="#/"]')
-      .evaluateAll((all) =>
-        all.map((a) => a.getAttribute("href")).filter((href) => href !== "#/"),
-      );
-    assert.ok(links.length > 40);
-    const llms = await readFile(path.join(root, "llms.txt"), "utf8");
-    for (const href of links) {
-      const id = href.slice(2);
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(`http://ui.test/${href}`);
-      await page.locator(`a[href="./components/${id}.md"]`).waitFor();
-      const example = page.getByTestId("example");
-      const framed = !(await example.count());
-      const english = page.getByRole("switch", { name: "Angol példa" });
+    const storybook = roots["storybook.test"];
+    const llms = await readFile(path.join(storybook, "llms.txt"), "utf8");
+    const ids = [...llms.matchAll(/components\/([\w-]+)\.md/g)].map((match) => match[1]);
+    assert.ok(ids.length > 40);
+    const content = page.locator("#root");
+    for (const id of ids) {
       for (const language of ["hu", "en"]) {
-        if (language === "en") {
-          await page.setViewportSize({ width: 360, height: 800 });
-          await english.click();
-          const navigation = page.getByRole("navigation", { name: "Komponensek" });
-          assert.equal(await navigation.getByRole("combobox").inputValue(), id);
-        }
-        const target = framed ? page.frameLocator("iframe") : page;
-        if (framed) {
-          await target.locator(`html[lang="${language}"] #root main`).first().waitFor();
-        } else {
-          await example.locator(`> div[lang="${language}"] > *`).first().waitFor({ state: "attached" });
-        }
-        const content = framed ? target.locator("#root") : example;
+        await page.setViewportSize(
+          language === "hu" ? { width: 1440, height: 900 } : { width: 360, height: 800 },
+        );
+        await page.goto(example(id, `&lang=${language}`));
+        await page.locator(`html[lang="${language}"] #root main`).first().waitFor();
         if (language === "en") {
           const copy = await content.evaluate((root) => [
             root.innerText,
@@ -651,19 +637,14 @@ const assert = require("node:assert/strict");
           await page.screenshot({ path: path.join(artifacts, `${id}-${language}.png`) });
         }
         findings.push(...(await audit()));
-        if (framed) {
-          const frame = page.frame({ url: /[?]example=/ });
-          if (id === "app-frame") {
-            assert.equal(await frame.getByRole("main").count(), 1);
-            await frame.waitForFunction(() => document.title.endsWith("Campus"));
-          }
-          findings.push(...(await audit(frame)));
+        if (id === "app-frame") {
+          assert.equal(await page.getByRole("main").count(), 1);
+          await page.waitForFunction(() => document.title.endsWith("Campus"));
         }
         await page.setViewportSize({ width: 375, height: 812 });
         assert.ok(await fits(), `${id} fits a phone in ${language}`);
       }
-      assert.ok(llms.includes(`components/${id}.md`));
-      const doc = await readFile(path.join(root, `components/${id}.md`), "utf8");
+      const doc = await readFile(path.join(storybook, `components/${id}.md`), "utf8");
       assert.ok(doc.includes('"@bps/ui/react"') || id === "tokens", id);
       assert.ok(!doc.includes("../../src"), id);
     }
@@ -671,17 +652,10 @@ const assert = require("node:assert/strict");
     const blocking = findings.filter(serious);
     assert.deepEqual(blocking, [], "Serious accessibility issues: " + JSON.stringify(blocking));
 
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("http://ui.test/#/button");
-    await page.getByRole("searchbox", { name: "Komponens keresése" }).fill("csúszka");
-    await page.getByRole("link", { name: "Slider", exact: true }).click();
-    await page.getByRole("heading", { name: "Slider", level: 1 }).waitFor();
-    await page.getByText("src/slider.tsx", { exact: true }).waitFor();
-    assert.equal(await page.title(), "Slider · BPS UI");
-    await page.screenshot({ path: path.join(artifacts, "site-component.png") });
+    await checkStorybook(page, storybook, artifacts, ids);
     assert.deepEqual(errors, []);
     console.log(
-      "PASS shared UI browser: component site, axe, bilingual forms, navigation, reduced motion, actions, dialog focus/Escape, tabs, desktop and mobile layout, admin density, action dialog and admin form page.",
+      "PASS shared UI browser: Storybook, component examples, axe, bilingual forms, navigation, reduced motion, actions, dialog focus/Escape, tabs, desktop and mobile layout, admin density, action dialog and admin form page.",
     );
   } finally {
     await browser.close();
@@ -691,9 +665,38 @@ const assert = require("node:assert/strict");
   process.exitCode = 1;
 });
 
+const example = (id, query = "") => `http://ui.test/gallery.html?example=${id}${query}`;
+
+/** The public site: every page renders, the shared addresses work. */
+async function checkStorybook(page, root, artifacts, ids) {
+  const { entries } = JSON.parse(await readFile(path.join(root, "index.json"), "utf8"));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const { id, type } of Object.values(entries)) {
+    const query = new URLSearchParams({ id, viewMode: type });
+    await page.goto(`http://storybook.test/iframe.html?${query}`);
+    await page.locator("body.sb-show-main").waitFor({ state: "attached" });
+    const content = page.locator(type === "docs" ? "#storybook-docs h1" : "#storybook-root > *");
+    await content.first().waitFor({ state: "attached" });
+  }
+  for (const id of ids) {
+    const doc = await readFile(path.join(root, `components/${id}.md`), "utf8");
+    const link = new URL(doc.match(/Élő példa: (\S+)/)[1]);
+    const docsId = link.searchParams.get("path").replace("/docs/", "");
+    assert.ok(entries[docsId], `${id} links to an existing page`);
+  }
+  await page.goto("http://storybook.test/");
+  const preview = page.frameLocator("#storybook-preview-iframe");
+  await preview.getByRole("heading", { name: "BPS UI", level: 1 }).waitFor();
+  await page.screenshot({ path: path.join(artifacts, "storybook-home.png") });
+  // An address from before Storybook.
+  await page.goto("http://storybook.test/index.html#/button");
+  await preview.getByRole("heading", { name: "Button", level: 1 }).waitFor();
+  await page.screenshot({ path: path.join(artifacts, "storybook-component.png") });
+}
+
 async function checkDraftAndPublish(page, artifacts) {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("http://ui.test/index.html?example=draft-and-publish&density=admin");
+  await page.goto("http://ui.test/gallery.html?example=draft-and-publish&density=admin");
   const bar = page.getByRole("banner");
   const saved = bar.getByRole("status");
   const waiting = "Közzé nem tett módosítások";
@@ -942,13 +945,11 @@ async function checkControlContrast(page) {
 
 async function checkDensityExamples(page) {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("http://ui.test/#/density");
-  const demo = page.getByTestId("example");
-  const admin = page.getByRole("switch", { name: "Admin sűrűség" });
+  await page.goto(example("density"));
+  const demo = page.locator("#root");
   const row = demo.getByRole("listitem").first().locator("> div");
   const height = (item) => item.evaluate((element) => element.offsetHeight);
   await row.waitFor();
-  assert.equal(await admin.count(), 0);
   const input = demo.getByRole("textbox");
   await input.fill("Új név");
   for (const [index, size] of [56, 44, 36].entries()) {
@@ -965,7 +966,7 @@ async function checkDensityExamples(page) {
   assert.equal(await height(row), 44);
   assert.equal(await height(input), 44);
 
-  await page.goto("http://ui.test/#/switch");
+  await page.goto(example("switch"));
   const compact = demo.getByRole("switch");
   await compact.waitFor();
   const expanded = await height(demo.getByRole("list"));
@@ -975,7 +976,7 @@ async function checkDensityExamples(page) {
   assert.equal(await height(demo.getByRole("list")), expanded);
 
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("http://ui.test/#/data-table");
+  await page.goto(example("data-table"));
   const tableRow = demo.locator("tbody tr").first();
   const toggle = demo.getByRole("switch");
   await toggle.waitFor();
@@ -986,14 +987,12 @@ async function checkDensityExamples(page) {
   assert.ok((await demo.getByRole("status").innerText()).includes(`${after} px`));
   await toggle.click();
 
-  await page.goto("http://ui.test/#/button");
-  await admin.waitFor();
+  await page.goto(example("button"));
   const save = demo.getByRole("button", { name: "Mentés", exact: true });
   assert.equal(await height(save), 44);
-  await admin.click();
+  await page.goto(example("button", "&density=admin"));
   assert.equal(await height(save), 36);
   await page.setViewportSize({ width: 360, height: 800 });
-  await admin.waitFor({ state: "detached" });
   assert.equal(await height(save), 44);
 }
 
@@ -1004,16 +1003,15 @@ async function checkCentered(icon, control) {
 }
 
 async function checkIconAlignment(page) {
-  const demo = page.getByTestId("example");
-  const admin = page.getByRole("switch", { name: "Admin sűrűség" });
+  const demo = page.locator("#root");
   const input = demo.locator("input").first();
   const slot = input.locator("..");
   const icon = slot.locator("svg");
   await page.setViewportSize({ width: 1280, height: 900 });
   for (const id of ["date-time-field", "search-select"]) {
-    await page.goto(`http://ui.test/#/${id}`);
+    await page.goto(example(id));
     await checkCentered(icon, input);
-    await admin.click();
+    await page.goto(example(id, "&density=admin"));
     await checkCentered(icon, input);
   }
 
@@ -1025,10 +1023,9 @@ async function checkIconAlignment(page) {
   await clear.click();
   assert.equal(await input.inputValue(), "");
   await page.setViewportSize({ width: 360, height: 800 });
-  await admin.waitFor({ state: "detached" });
   await checkCentered(icon, input);
 
-  await page.goto("http://ui.test/#/toast");
+  await page.goto(example("toast"));
   await demo.getByRole("button").first().click();
   const toast = page.getByRole("status");
   await checkCentered(toast.locator("> svg"), toast.getByRole("button"));
@@ -1037,8 +1034,8 @@ async function checkIconAlignment(page) {
 
 async function checkListEditor(page) {
   await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.goto("http://ui.test/#/list-editor");
-  const demo = page.getByTestId("example");
+  await page.goto(example("list-editor"));
+  const demo = page.locator("#root");
   page.setDefaultTimeout(5000);
   const add = demo.getByRole("button", { name: "Új feladat", exact: true });
   const task = demo.getByRole("textbox", { name: "Új feladat", exact: true });

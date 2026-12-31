@@ -1,0 +1,20 @@
+import { Meta, Source } from "@storybook/addon-docs/blocks";
+import { agentPrompt, SOURCE_URL, usage } from "../examples/catalog";
+
+<Meta title="Bevezetés" />
+
+# BPS UI
+
+A Budapest School közös React-komponensei. A MyBPS Next és a kurikulumszerkesztő is ezekből épül. Minden példa kitalált adatokkal működik. A nyelvet és a sűrűséget a felső sávban válthatod.
+
+## Használat
+
+React 19 és Tailwind CSS 4 kell hozzá, az ikonok a lucide-react csomagból jönnek. A könyvtár nincs fent az npm-en: a BPS repójában helyi függőség, a <a href={SOURCE_URL}>forrása nyilvános</a>.
+
+<Source code={usage} language="tsx" />
+
+## Ügynököknek
+
+Add oda ezt a kódoló ügynöködnek. Az <a href="./llms.txt" target="_blank">llms.txt</a> minden komponenshez egy Markdown-fájlra mutat, példával és a propokkal.
+
+<Source code={agentPrompt} language="text" />

@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { createRoot } from "react-dom/client";
+import { useState } from "react";
 import {
   Popover,
   PopoverTrigger,
@@ -21,12 +20,10 @@ import {
   AlertTitle,
   AlertDescription,
   Field,
-  LabelsProvider,
   Slider,
   DateTimeField,
   Skeleton,
   useLabels,
-  type UILanguage,
   FieldMessage,
   Input,
   Textarea,
@@ -75,15 +72,12 @@ import {
   Pagination,
   ReasonField,
   SearchInput,
-  ToastProvider,
   useTableDensity,
   useToast,
   type DataTableSort,
 } from "../src";
 import { MarkdownGallery } from "./markdown-gallery";
-import { FormGallery } from "./form-gallery";
-import "./gallery.css";
-function Gallery() {
+export function Gallery() {
   const [message, setMessage] = useState("");
   const [school, setSchool] = useState<string | null>(null);
   const [managers, setManagers] = useState<string[]>(["1"]);
@@ -400,7 +394,7 @@ function SheetHeaderContent() {
     </div>
   );
 }
-function WorkspaceGallery() {
+export function WorkspaceGallery() {
   const [panel, setPanel] = useState(true);
   return (
     <AppFrame
@@ -481,7 +475,7 @@ const demoDemands: DemoDemand[] = Array.from({ length: 8 }, (_, i) => ({
 }));
 
 /** A dense staff list and detail with test data: the admin page patterns. */
-function AdminGallery() {
+export function AdminGallery() {
   const toast = useToast();
   const [density, setDensity] = useTableDensity("gallery");
   const [query, setQuery] = useState("");
@@ -663,7 +657,7 @@ function AdminGallery() {
   );
 }
 
-function LanguageForm({ toggle }: { toggle: () => void }) {
+export function LanguageForm({ toggle }: { toggle: () => void }) {
   const labels = useLabels();
   const en = labels.language === "en";
   const [school, setSchool] = useState<string | null>(null);
@@ -737,32 +731,3 @@ function LanguageForm({ toggle }: { toggle: () => void }) {
     </Page>
   );
 }
-
-const layout = new URLSearchParams(location.search).get("layout");
-function Examples() {
-  const [language, setLanguage] = useState<UILanguage>(
-    new URLSearchParams(location.search).get("lang") === "en" ? "en" : "hu",
-  );
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
-  return (
-    <LabelsProvider language={language}>
-      {layout === "labels" ? (
-        <LanguageForm toggle={() => setLanguage(language === "en" ? "hu" : "en")} />
-      ) : layout === "workspace" ? (
-        <WorkspaceGallery />
-      ) : layout === "form" ? (
-        <FormGallery />
-      ) : layout === "admin" ? (
-        <ToastProvider>
-          <AdminGallery />
-        </ToastProvider>
-      ) : (
-        <Gallery />
-      )}
-    </LabelsProvider>
-  );
-}
-
-createRoot(document.getElementById("root")!).render(<Examples />);

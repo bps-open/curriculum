@@ -68,8 +68,9 @@ const server = http.createServer((request, response) => {
     await page.getByRole("heading", { name: "Keresési találatok" }).waitFor();
     await page.getByRole("heading", { name: "Visszajelzés", exact: true }).waitFor();
     await page.goto(`${origin}/curriculum/ui/#/button`);
-    await page.getByRole("heading", { name: "Button", level: 1 }).waitFor();
-    await page.getByTestId("example").getByRole("button", { name: "Mentés" }).waitFor();
+    const storybook = page.frameLocator("#storybook-preview-iframe");
+    await storybook.getByRole("heading", { name: "Button", level: 1 }).waitFor();
+    await storybook.getByRole("button", { name: "Mentés" }).first().waitFor();
     assert.equal((await page.request.get(`${origin}/curriculum/ui/llms.txt`)).status(), 200);
     assert.deepEqual(errors, []);
     console.log("Project homepage, static curriculum catalog, article, search and UI component site work without Django.");
