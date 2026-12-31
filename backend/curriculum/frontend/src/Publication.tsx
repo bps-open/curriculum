@@ -1,20 +1,27 @@
 import { useEffect, useState } from "react";
 import {
   ActionDialog,
+  Alert,
+  AlertDescription,
   Badge,
   Button,
   Field,
+  HistoryList,
   Input,
   Select,
   Textarea,
 } from "@bps/ui/react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ApiError,
+  atLatest,
   publishDrafts,
+  readPresence,
   revisionHistory,
   revisionStates,
   write,
   type PublicationAudience,
+  type RevisionRecord,
   type RevisionState,
 } from "./api";
 import { fieldLabel } from "./SchemaForm";
@@ -33,56 +40,164 @@ export function useRevisionStates(code: string, enabled = true) {
 export function PublicationBadge({ state }: { state?: RevisionState }) {
   if (!state) return null;
   return (
-    <span className="inline-flex flex-wrap gap-2">
+    <span className="inline-flex flex-wrap gap-2 text-sm font-normal tracking-normal">
       <Badge variant={state.live ? "success" : "warning"}>
         {state.live
           ? `Közzétéve · ${state.visibility === "public" ? "Nyilvános" : "Belső"}`
           : "Piszkozat"}
       </Badge>
       {state.live && state.has_unpublished_changes && (
-        <Badge variant="warning">Mentett, még nem közzétett módosítások</Badge>
+        // On a wide page the bar in the header shows it.
+        <Badge variant="warning" className="xl:hidden">
+          Közzé nem tett módosítások
+        </Badge>
       )}
     </span>
   );
 }
 
-type Candidate = { reference: string; name: string };
+const audienceNames = { public: "Nyilvános", internal: "Belső" };
+export type Candidate = { reference: string; name: string };
+/** The items with something to publish. */
+export function changedReferences(
+  states: Record<string, RevisionState> | undefined,
+  candidates: Candidate[],
+) {
+  return candidates
+    .map((c) => c.reference)
+    .filter((ref) => states?.[ref]?.has_unpublished_changes);
+}
+/** When any of these items was last saved. */
+export function lastSaved(
+  states: Record<string, RevisionState> | undefined,
+  references: string[],
+) {
+  return references
+    .map((ref) => states?.[ref]?.saved_at)
+    .filter((at) => at != null)
+    .sort()
+    .at(-1);
+}
+const isNew = (state?: RevisionState) =>
+  !!state && !state.live && state.live_revision === null;
+
 export function PublishDialog({
   code,
-  revision,
   initial,
   candidates,
-  audience,
+  main,
+  title = "Közzététel",
   close,
   done,
 }: {
   code: string;
-  revision: number;
   initial: string[];
   candidates: Candidate[];
-  audience: PublicationAudience;
+  /** The item whose own audience can be changed here. */
+  main?: string;
+  title?: string;
   close: () => void;
   done: () => Promise<void>;
 }) {
+  const states = useRevisionStates(code);
   const [selected, setSelected] = useState(initial);
-  const [visibility, setVisibility] = useState(audience);
+  const mainState = main ? states.data?.data[main] : undefined;
+  const [mainChoice, setMainChoice] = useState<PublicationAudience>();
+  const [newChoice, setNewChoice] = useState<PublicationAudience>();
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  // A new item has no audience yet; nothing goes public without a choice.
+  const mainAudience =
+    mainChoice ??
+    (mainState && !isNew(mainState) ? mainState.visibility : null) ??
+    "internal";
+  const newAudience =
+    newChoice ?? (main ? mainAudience : ("internal" as const));
+  const visibilities: Record<string, PublicationAudience> =
+    main && mainChoice && selected.includes(main)
+      ? { [main]: mainChoice }
+      : {};
+  const revision = states.data?.revision;
+  const publish = (dry: boolean) =>
+    atLatest(revision!, (at) =>
+      publishDrafts(
+        code,
+        at,
+        selected,
+        newAudience,
+        visibilities,
+        dry ? "" : message,
+        dry,
+      ),
+    );
   const plan = useQuery({
-    queryKey: ["publish-plan", code, revision, selected, visibility],
-    queryFn: () =>
-      publishDrafts(code, revision, selected, visibility, "", true),
-    enabled: !!selected.length,
+    queryKey: [
+      "publish-plan",
+      code,
+      revision,
+      selected,
+      newAudience,
+      visibilities,
+    ],
+    queryFn: () => publish(true),
+    enabled: !!selected.length && revision !== undefined,
     retry: false,
     staleTime: 0,
   });
+  const presence = useQueries({
+    queries: selected
+      .filter((ref) => ref.includes("/"))
+      .map((ref) => ({
+        queryKey: ["publish-presence", code, ref],
+        queryFn: () => readPresence(code, ref),
+        refetchInterval: 5000,
+        retry: false,
+        staleTime: 0,
+      })),
+  });
   const names = new Map(candidates.map((c) => [c.reference, c.name]));
+  const editing = [
+    ...new Set(
+      presence.flatMap((query) =>
+        (query.data?.editors ?? [])
+          .filter((editor) => editor.dirty)
+          .map((editor) => editor.name),
+      ),
+    ),
+  ];
+  const audiences = new Map(
+    plan.data?.data.audiences.map((item) => [item.reference, item]),
+  );
+  function describe(ref: string) {
+    const planned = audiences.get(ref);
+    const state = states.data?.data[ref];
+    const was = planned ? planned.previous : isNew(state) ? null : state?.visibility;
+    const will = planned?.visibility ?? was;
+    return [
+      // Settings have no audience of their own.
+      ref.includes("/") &&
+        will &&
+        (was && was !== will
+          ? `${audienceNames[was]} → ${audienceNames[will]}`
+          : audienceNames[will]),
+      isNew(state) && "Új",
+      !!state?.changed_by.length &&
+        `Módosította: ${state.changed_by.join(", ")}`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  const going = [...selected, ...(plan.data?.data.dependencies ?? [])];
+  const mainIsNew = isNew(mainState);
+  const otherNew = going.some(
+    (ref) => ref !== main && isNew(states.data?.data[ref]),
+  );
   async function confirm() {
     setPending(true);
     setError("");
     try {
-      await publishDrafts(code, revision, selected, visibility, message, false);
+      await publish(false);
       await done();
       close();
     } catch (e) {
@@ -97,9 +212,9 @@ export function PublishDialog({
       onOpenChange={(open) => {
         if (!open) close();
       }}
-      title="Közzététel"
-      description="A mentett piszkozatok és a szükséges függőségeik egyszerre válnak olvashatóvá."
-      confirmLabel="Közzététel"
+      title={title}
+      description="Az utoljára mentett változatok a szükséges függőségeikkel együtt, egyszerre válnak olvashatóvá."
+      confirmLabel={title}
       pending={pending}
       confirmDisabled={
         !plan.data ||
@@ -108,19 +223,43 @@ export function PublishDialog({
         !!plan.error ||
         !!plan.data.data.errors.length
       }
-      error={error || plan.error?.message}
+      error={error || plan.error?.message || states.error?.message}
       onConfirm={() => void confirm()}
     >
-      <Field>
-        Közönség
-        <Select
-          value={visibility}
-          onChange={(e) => setVisibility(e.target.value as PublicationAudience)}
-        >
-          <option value="internal">Belső közzététel</option>
-          <option value="public">Nyilvános közzététel</option>
-        </Select>
-      </Field>
+      {editing.length > 0 && (
+        <Alert variant="warning">
+          <AlertDescription>
+            {editing.join(", ")} most is szerkeszti. Az utoljára mentett
+            változat kerül ki.
+          </AlertDescription>
+        </Alert>
+      )}
+      {main && selected.includes(main) && (
+        <Field label="Közönség">
+          <Select
+            value={mainAudience}
+            onChange={(e) =>
+              setMainChoice(e.target.value as PublicationAudience)
+            }
+          >
+            <option value="internal">Belső</option>
+            <option value="public">Nyilvános</option>
+          </Select>
+        </Field>
+      )}
+      {otherNew && !(main && mainIsNew) && (
+        <Field label="Az új elemek közönsége">
+          <Select
+            value={newAudience}
+            onChange={(e) =>
+              setNewChoice(e.target.value as PublicationAudience)
+            }
+          >
+            <option value="internal">Belső</option>
+            <option value="public">Nyilvános</option>
+          </Select>
+        </Field>
+      )}
       <h3>Publikálandó elemek</h3>
       {candidates.length > 1 && (
         <Button
@@ -136,6 +275,7 @@ export function PublishDialog({
         <label key={candidate.reference} className="flex items-start gap-2">
           <Input
             type="checkbox"
+            aria-label={candidate.name}
             checked={selected.includes(candidate.reference)}
             onChange={(e) =>
               setSelected((old) =>
@@ -145,7 +285,12 @@ export function PublishDialog({
               )
             }
           />
-          <span>{candidate.name}</span>
+          <span>
+            {candidate.name}
+            <span className="block text-sm text-muted-foreground">
+              {describe(candidate.reference)}
+            </span>
+          </span>
         </label>
       ))}
       {plan.isFetching && <p role="status">Függőségek ellenőrzése…</p>}
@@ -154,7 +299,12 @@ export function PublishDialog({
           <h3>Együtt szükséges közzétenni</h3>
           <ul>
             {plan.data.data.dependencies.map((ref) => (
-              <li key={ref}>{names.get(ref) ?? ref}</li>
+              <li key={ref}>
+                {names.get(ref) ?? ref}
+                <span className="block text-sm text-muted-foreground">
+                  {describe(ref)}
+                </span>
+              </li>
             ))}
           </ul>
         </div>
@@ -179,16 +329,104 @@ export function PublishDialog({
           ))}
         </ul>
       )}
-      <Field>
-        Megjegyzés (opcionális)
+      <Field label="Megjegyzés (opcionális)">
         <Textarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}
         />
       </Field>
       {selected.map((ref) => (
-        <RevisionComparison key={ref} code={code} reference={ref} />
+        <RevisionComparison
+          key={ref}
+          code={code}
+          reference={ref}
+          name={names.get(ref) ?? ref}
+        />
       ))}
+    </ActionDialog>
+  );
+}
+
+/** Returns to the published version, or hides it from readers. */
+export function WithdrawDialog({
+  code,
+  action,
+  items,
+  close,
+  done,
+}: {
+  code: string;
+  action: "discard" | "unpublish";
+  items: Candidate[];
+  close: () => void;
+  done: () => Promise<void>;
+}) {
+  const states = useRevisionStates(code);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const references = items.map((item) => item.reference);
+  const heads = (data?: Record<string, RevisionState>) =>
+    JSON.stringify(references.map((ref) => data?.[ref]?.latest_revision));
+  const authors = [
+    ...new Set(
+      references.flatMap((ref) => states.data?.data[ref]?.changed_by ?? []),
+    ),
+  ];
+  const names = items.map((item) => `„${item.name}”`).join(", ");
+  const title =
+    action === "discard" ? "Piszkozat elvetése" : "Közzététel visszavonása";
+  async function confirm() {
+    if (!states.data) return;
+    setPending(true);
+    setError("");
+    const post = (revision: number) =>
+      write(`${code}/${action}/`, "POST", revision, { references });
+    try {
+      if (action === "unpublish") await atLatest(states.data.revision, post);
+      else
+        await post(states.data.revision).catch(async (e) => {
+          if (!(e instanceof ApiError && e.status === 409)) throw e;
+          // Only a save the dialog has already named may be thrown away.
+          const fresh = await states.refetch();
+          if (!fresh.data || heads(fresh.data.data) !== heads(states.data.data))
+            throw new Error(
+              "Közben új mentés érkezett ebbe a piszkozatba. Nézd meg, kinek a módosítása veszne el, és erősítsd meg újra.",
+            );
+          await post(fresh.data.revision);
+        });
+      await done();
+      close();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <ActionDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+      title={title}
+      description={
+        action === "discard"
+          ? `${names}: visszaáll a közzétett változat.`
+          : `${names}: az olvasók többé nem látják. A mentett piszkozat megmarad.`
+      }
+      confirmLabel={title}
+      variant="destructive"
+      pending={pending}
+      confirmDisabled={!states.data}
+      error={error || states.error?.message}
+      onConfirm={() => void confirm()}
+    >
+      {action === "discard" && authors.length > 0 && (
+        <p>
+          Elvesznek a közzététel óta mentett módosítások. Módosította:{" "}
+          {authors.join(", ")}.
+        </p>
+      )}
     </ActionDialog>
   );
 }
@@ -242,9 +480,11 @@ function FieldComparison({
 function RevisionComparison({
   code,
   reference,
+  name,
 }: {
   code: string;
   reference: string;
+  name: string;
 }) {
   const history = useQuery({
     queryKey: ["curriculum", code, "revisions", reference],
@@ -253,7 +493,7 @@ function RevisionComparison({
   const records = history.data?.data ?? [];
   return (
     <details>
-      <summary>Módosítások: {reference}</summary>
+      <summary>Módosítások: {name}</summary>
       {history.isPending ? (
         <p>Betöltés…</p>
       ) : history.error ? (
@@ -276,15 +516,55 @@ const actionLabels: Record<string, string> = {
   discard: "Piszkozat elvetése",
   initial: "Kezdeti változat",
 };
+const entryTitle = (record: RevisionRecord) =>
+  (actionLabels[record.action] ?? record.action) +
+  (record.saves > 1 ? ` · ${record.saves} mentés` : "");
+const entryMeta = (record: RevisionRecord) =>
+  `${record.author} · ${new Date(record.created_at).toLocaleString("hu-HU")}`;
+
+/** The latest versions beside the form; the dialog has them all. */
+export function HistoryPanel(props: Parameters<typeof RevisionHistory>[0]) {
+  const { code, reference } = props;
+  const history = useQuery({
+    queryKey: ["curriculum", code, "revisions", reference],
+    queryFn: () => revisionHistory(code, reference),
+  });
+  return (
+    <section className="flex flex-col items-start gap-3" aria-label="Előzmények">
+      <h2 className="text-sm font-semibold">Előzmények</h2>
+      {history.error ? (
+        <p role="alert">{history.error.message}</p>
+      ) : history.isPending ? (
+        <p>Betöltés…</p>
+      ) : (
+        <HistoryList
+          className="w-full"
+          entries={history.data.data.slice(0, 4).map((record) => ({
+            id: record.id,
+            title: entryTitle(record),
+            meta: entryMeta(record),
+            reason: record.message || undefined,
+          }))}
+        />
+      )}
+      <RevisionHistory {...props} label="Összes változat és visszaállítás…" />
+    </section>
+  );
+}
 export function RevisionHistory({
   code,
   reference,
   disabled,
+  label = "Előzmények",
+  beforeOpen,
   onUpdated,
 }: {
   code: string;
   reference: string;
   disabled: boolean;
+  label?: string;
+  /** Saves what is still being typed; false keeps the dialog closed. */
+  beforeOpen?: () => Promise<boolean>;
   onUpdated: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -299,19 +579,12 @@ export function RevisionHistory({
   const records = history.data?.data ?? [];
   const revision = records.find((r) => r.id === selected);
   async function restore(id: number) {
-    if (
-      !history.data ||
-      !window.confirm("A kiválasztott változatból új piszkozatot készítesz?")
-    )
-      return;
+    if (!history.data) return;
     setPending(true);
     setError("");
     try {
-      await write(
-        `${code}/revisions/${id}/restore/`,
-        "POST",
-        history.data.revision,
-        {},
+      await atLatest(history.data.revision, (revision) =>
+        write(`${code}/revisions/${id}/restore/`, "POST", revision, {}),
       );
       await onUpdated();
       setSelected(undefined);
@@ -329,14 +602,17 @@ export function RevisionHistory({
         type="button"
         variant="outline"
         disabled={disabled}
-        onClick={() => setOpen(true)}
+        onClick={async () => {
+          if (!beforeOpen || (await beforeOpen())) setOpen(true);
+        }}
       >
-        Előzmények
+        {label}
       </Button>
       <ActionDialog
         open={open}
         onOpenChange={setOpen}
         title="Revíziók"
+        description="A kiválasztott változatból új piszkozat készül. A közzétett tartalom nem változik."
         confirmLabel="Visszaállítás piszkozatként"
         confirmDisabled={!revision?.content || disabled}
         pending={pending}
@@ -355,8 +631,7 @@ export function RevisionHistory({
               checked={selected === r.id}
               onChange={() => setSelected(r.id)}
             />
-            {actionLabels[r.action] ?? r.action} ·{" "}
-            {new Date(r.created_at).toLocaleString("hu-HU")} · {r.author}
+            {entryTitle(r)} · {entryMeta(r)}
             <span className="block text-sm">
               #{r.id} {r.live && <Badge>Élő</Badge>}{" "}
               {r.latest && <Badge>Legutóbbi</Badge>}
@@ -386,7 +661,7 @@ export function PublicationQueue({
   const [onlyDrafts, setOnlyDrafts] = useState(true);
   const [selected, setSelected] = useState<string[]>([]);
   const [dialog, setDialog] = useState(false);
-  const [error, setError] = useState("");
+  const [discarding, setDiscarding] = useState<Candidate>();
   const client = useQueryClient();
   useEffect(() => {
     setSelected([]);
@@ -407,19 +682,6 @@ export function PublicationQueue({
     await client.invalidateQueries({ queryKey: ["curriculum", code] });
     setSelected([]);
   }
-  async function discard(reference: string) {
-    if (!states.data || !window.confirm("Elveted a mentett piszkozatot?"))
-      return;
-    setError("");
-    try {
-      await write(`${code}/discard/`, "POST", states.data.revision, {
-        references: [reference],
-      });
-      await updated();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
   return (
     <section className="space-y-4">
       <h1>Közzé nem tett módosítások</h1>
@@ -434,9 +696,7 @@ export function PublicationQueue({
         />
         Csak közzé nem tett módosítások
       </label>
-      {(error || states.error) && (
-        <p role="alert">{error || states.error?.message}</p>
-      )}
+      {states.error && <p role="alert">{states.error.message}</p>}
       {states.isPending && <p>Betöltés…</p>}
       <Button
         disabled={!selected.length || !states.data}
@@ -479,13 +739,13 @@ export function PublicationQueue({
             disabled={false}
             onUpdated={updated}
           />
-          {states.data?.data[c.reference]?.live_revision &&
+          {states.data?.data[c.reference]?.live &&
             states.data.data[c.reference].has_unpublished_changes && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => void discard(c.reference)}
+                onClick={() => setDiscarding(c)}
               >
                 Piszkozat elvetése
               </Button>
@@ -495,18 +755,19 @@ export function PublicationQueue({
       {dialog && states.data && (
         <PublishDialog
           code={code}
-          revision={states.data.revision}
           initial={selected}
           candidates={candidates}
-          audience={
-            selected.some(
-              (ref) => states.data!.data[ref]?.visibility === "internal",
-            )
-              ? "internal"
-              : "public"
-          }
           done={updated}
           close={() => setDialog(false)}
+        />
+      )}
+      {discarding && (
+        <WithdrawDialog
+          code={code}
+          action="discard"
+          items={[discarding]}
+          done={updated}
+          close={() => setDiscarding(undefined)}
         />
       )}
     </section>

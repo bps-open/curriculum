@@ -128,7 +128,7 @@ describe(
         expect(editor).toHaveTextContent("Test cél");
         expect(editor).toHaveTextContent("tool/nincs");
         // Opening a text is not a change.
-        expect(screen.getByRole("button", { name: "Mentés" })).toBeDisabled();
+        expect(screen.queryByText(/^Mentés…/)).toBeNull();
       },
     );
     it("formats the long texts of a lesson but not its summary", async () => {
@@ -149,7 +149,7 @@ describe(
       );
       expect(screen.getByText("vázlat").tagName).toBe("STRONG");
       expect(screen.getByDisplayValue("Test összefoglaló")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Mentés" })).toBeDisabled();
+      expect(screen.queryByText(/^Mentés…/)).toBeNull();
     });
     it("formats both introduction fields of a programme", async () => {
       open("programme", "Hosszabb **leírás**", {
@@ -160,7 +160,7 @@ describe(
         expect(screen.getByText("leírás").tagName).toBe("STRONG");
         expect(screen.getByText("összefoglaló").tagName).toBe("STRONG");
       });
-      expect(screen.getByRole("button", { name: "Mentés" })).toBeDisabled();
+      expect(screen.queryByText(/^Mentés…/)).toBeNull();
     });
     it("formats the body of a module but keeps rubric cells plain", async () => {
       open("unit", body, { rubric: [{ description: "Test szempont" }] });
@@ -170,7 +170,7 @@ describe(
       );
       expect(document.querySelectorAll(".ProseMirror")).toHaveLength(1);
     });
-    it("links a searched goal and saves Markdown only on Save", async () => {
+    it("links a searched goal and saves Markdown", async () => {
       const { read, write } = open("tool", "Cél: ");
       const user = userEvent.setup();
       const editor = await findEditor();
@@ -183,7 +183,7 @@ describe(
         true,
       );
       expect(write).not.toHaveBeenCalled();
-      await user.click(screen.getByRole("button", { name: "Mentés" }));
+      await user.keyboard("{Control>}s{/Control}");
       await waitFor(() => expect(write).toHaveBeenCalled());
       expect(write.mock.calls[0][3]).toMatchObject({
         entity: { body: expect.stringContaining("[[strand/eq#s-1]]") },

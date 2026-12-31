@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as api from "./api";
@@ -69,6 +70,24 @@ beforeEach(() => {
         : doc,
     ) as any;
   });
+  vi.spyOn(api, "revisionStates").mockImplementation(async () => ({
+    revision: server.revision,
+    data: Object.fromEntries(
+      server.entities.map((e, index) => [
+        `${e.type}/${e.id}`,
+        {
+          live: true,
+          visibility: "public",
+          latest_revision: index,
+          live_revision: index,
+          has_unpublished_changes:
+            JSON.stringify(e) !== JSON.stringify(doc.entities[index]),
+          changed_by: [],
+          saved_at: null,
+        },
+      ]),
+    ),
+  }));
   write = vi
     .spyOn(api, "write")
     .mockImplementation(async (_path, _method, base, body: any) => {
@@ -97,8 +116,7 @@ const cell = (row: number, column: number) =>
   document.querySelector<HTMLElement>(`[data-cell="${row}:${column}"]`)!;
 const saved = (id: string) =>
   server.entities.find((e) => e.id === id).stageOutcomes[0].outcomes;
-const save = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Célok mentése" }));
+const save = () => fireEvent.keyDown(document, { key: "s", ctrlKey: true });
 
 it("edits cells from the keyboard and saves both areas in one request", async () => {
   await open();
@@ -112,11 +130,43 @@ it("edits cells from the keyboard and saves both areas in one request", async ()
   fireEvent.keyDown(cell(2, 1), { key: "3" });
   expect(screen.getAllByText("Javított")).toHaveLength(2);
   save();
-  await screen.findByText(/Piszkozatba mentve/);
+  await waitFor(() => expect(saved("a")[0].text).toBe("Egy javítva"));
   expect(write).toHaveBeenCalledTimes(1);
   expect(saved("a")[0].text).toBe("Egy javítva");
   expect(saved("b")[0]["x-bps-goalType"]).toBe("Practice");
   expect(server.entities.find((e) => e.id === "a")["x-keep"]).toBe("a");
+});
+
+it("publishes only the changed areas and does not ask for an audience", async () => {
+  const publish = vi.spyOn(api, "publishDrafts").mockResolvedValue({
+    revision: 5,
+    data: {
+      references: ["strand/b"],
+      dependencies: [],
+      shared_lessons: [],
+      audiences: [],
+      errors: [],
+    },
+  });
+  vi.spyOn(api, "readPresence").mockRejectedValue(new Error("offline"));
+  vi.spyOn(api, "revisionHistory").mockResolvedValue({ revision: 4, data: [] });
+  await open();
+  await screen.findByRole("button", { name: "Közzétéve" });
+  cell(2, 1).focus();
+  fireEvent.keyDown(cell(2, 1), { key: "3" });
+  fireEvent.click(screen.getByRole("button", { name: "Közzététel…" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(dialog.getAllByRole("checkbox")).toHaveLength(1);
+  expect(dialog.getByRole("checkbox", { name: "Második" })).toBeChecked();
+  expect(dialog.queryByRole("combobox")).toBeNull();
+  await waitFor(() =>
+    expect(publish.mock.calls[0].slice(2, 5)).toEqual([
+      ["strand/b"],
+      "internal",
+      {},
+    ]),
+  );
 });
 
 it("pastes several spreadsheet cells and reports what was left out", async () => {
@@ -148,7 +198,8 @@ it("keeps used goals and drops a new row left empty", async () => {
     key: "Escape",
   });
   expect(screen.getByText(/^0 cél/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Célok mentése" })).toBeDisabled();
+  save();
+  expect(write).not.toHaveBeenCalled();
 });
 
 it("merges another editor's save goal by goal and asks about the same goal", async () => {

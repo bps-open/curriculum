@@ -107,7 +107,7 @@ function setup() {
   const write = vi
     .spyOn(api, "write")
     .mockImplementation(async (path, method, base, body: any) => {
-      if (base !== revision) throw new api.ApiError(409, {});
+      if (base !== revision) throw new api.ApiError(409, { revision });
       data[`${body.entity.type}/${body.entity.id}`] = structuredClone(
         body.entity,
       );
@@ -151,11 +151,16 @@ function setup() {
 }
 const list = () =>
   within(screen.getByRole("region", { name: "Rendezhető foglalkozáslista" }));
-const moduleSave = () =>
-  within(screen.getByRole("region", { name: "Adatlap mentése" })).getByRole(
-    "button",
-    { name: "Mentés" },
-  );
+const moduleBar = () =>
+  within(screen.getByRole("region", { name: "Adatlap mentése" }));
+const lessonBar = () =>
+  within(screen.getByRole("region", { name: "Foglalkozás mentése" }));
+/** ⌘S / Ctrl+S saves at once instead of waiting for the timer. */
+const save = () => fireEvent.keyDown(document, { key: "s", ctrlKey: true });
+const openLessons = () =>
+  fireEvent.mouseDown(screen.getByRole("tab", { name: /^Foglalkozások/ }), {
+    button: 0,
+  });
 const detail = () =>
   within(screen.getByRole("region", { name: "Foglalkozásrészletező" }));
 
@@ -171,47 +176,39 @@ describe("existing EQ module workbench", () => {
   it("keeps a conflicting lesson draft until the editor explicitly chooses a field value", async () => {
     const { data, advanceRevision } = setup();
     await screen.findByDisplayValue("Meglévő EQ-modulváz.");
-    fireEvent.mouseDown(
-      screen.getByRole("tab", { name: "Foglalkozások (3)" }),
-      {
-        button: 0,
-      },
-    );
+    openLessons();
     fireEvent.click(list().getByRole("button", { name: "Érzelmeink" }));
     fireEvent.change(await screen.findByDisplayValue("Érzelmi szókincs"), {
       target: { value: "Saját pontosítás." },
     });
     data["lesson/feelings"].focus = "Kolléga pontosítása.";
     advanceRevision();
-    fireEvent.click(detail().getByRole("button", { name: "Mentés" }));
+    save();
     const keep = await detail().findByRole("button", {
       name: "Ezt tartom meg",
     });
     expect(screen.getByDisplayValue("Saját pontosítás.")).toBeVisible();
-    expect(detail().getByRole("button", { name: "Mentés" })).toBeDisabled();
+    expect(lessonBar().getByRole("alert")).toHaveTextContent(
+      "Ugyanazt más is módosította",
+    );
     fireEvent.click(keep);
-    fireEvent.click(detail().getByRole("button", { name: "Mentés" }));
+    save();
     await waitFor(() =>
       expect(data["lesson/feelings"].focus).toBe("Saját pontosítás."),
     );
   });
 
   it("retries a failed attachment without creating the lesson twice", async () => {
-    const { write, read } = setup();
+    const { write, read, data } = setup();
     await screen.findByDisplayValue("Meglévő EQ-modulváz.");
-    fireEvent.mouseDown(
-      screen.getByRole("tab", { name: "Foglalkozások (3)" }),
-      {
-        button: 0,
-      },
-    );
+    openLessons();
     fireEvent.click(
       list().getByRole("button", { name: "Foglalkozás hozzárendelése" }),
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Új foglalkozás létrehozása" }),
     );
-    fireEvent.change(detail().getByRole("textbox", { name: "Név" }), {
+    fireEvent.change(await detail().findByRole("textbox", { name: "Név" }), {
       target: { value: "Új történet" },
     });
     const readNormally = read.getMockImplementation()!;
@@ -234,25 +231,21 @@ describe("existing EQ module workbench", () => {
       }),
     );
     await screen.findByText(
-      "A foglalkozás létrejött. A hozzárendelést a modul Mentés gombja rögzíti.",
+      "A foglalkozás létrejött, és bekerült a modulba.",
     );
     expect(
       write.mock.calls.filter(([, method]) => method === "POST"),
     ).toHaveLength(1);
-    await waitFor(() => expect(moduleSave()).toBeEnabled());
-    fireEvent.click(moduleSave());
-    await waitFor(() => expect(moduleSave()).toBeDisabled());
+    save();
+    await waitFor(() =>
+      expect(data["unit/city"].lessons).toContain("uj-tortenet"),
+    );
   });
 
-  it("reorders real lessons and placeholders locally, preserves source fields, supports undo and saves explicitly", async () => {
+  it("reorders real lessons and placeholders, preserves source fields and supports undo", async () => {
     const { write, data } = setup();
     await screen.findByDisplayValue("Meglévő EQ-modulváz.");
-    fireEvent.mouseDown(
-      screen.getByRole("tab", { name: "Foglalkozások (3)" }),
-      {
-        button: 0,
-      },
-    );
+    openLessons();
     fireEvent.click(
       list().getByRole("button", {
         name: "Üres foglalkozáshely fel · 2. hely",
@@ -261,10 +254,7 @@ describe("existing EQ module workbench", () => {
     expect(list().getAllByRole("listitem")[0]).toHaveTextContent("EXTRA");
     expect(write).not.toHaveBeenCalled();
     fireEvent.click(
-      within(screen.getByRole("region", { name: "Adatlap mentése" })).getByRole(
-        "button",
-        { name: "Visszavonás" },
-      ),
+      moduleBar().getByRole("button", { name: "Vond vissza" }),
     );
     expect(list().getAllByRole("listitem")[0]).toHaveTextContent("Érzelmeink");
     fireEvent.click(
@@ -272,9 +262,8 @@ describe("existing EQ module workbench", () => {
         name: "Üres foglalkozáshely fel · 2. hely",
       }),
     );
-    await waitFor(() => expect(moduleSave()).toBeEnabled());
-    fireEvent.click(moduleSave());
-    await waitFor(() => expect(moduleSave()).toBeDisabled());
+    save();
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
     expect(data["unit/city"].lessons[0]).toEqual({
       placeholder: true,
       sessionLabel: "EXTRA",
@@ -289,83 +278,82 @@ describe("existing EQ module workbench", () => {
     expect(write).toHaveBeenCalledTimes(1);
   });
 
-  it("requires a saved module before editing a lesson, protects unsaved lesson changes and refreshes the module revision after save", async () => {
-    const { write, read, data } = setup();
+  it("saves the module before opening a lesson and the lesson before leaving it, with one bar at a time", async () => {
+    const { write, data } = setup();
     fireEvent.change(await screen.findByDisplayValue("Meglévő EQ-modulváz."), {
       target: { value: "Módosított modul." },
     });
-    fireEvent.mouseDown(
-      screen.getByRole("tab", { name: "Foglalkozások (3)" }),
-      {
-        button: 0,
-      },
-    );
-    fireEvent.click(list().getByRole("button", { name: "Érzelmeink" }));
-    expect(
-      screen.getByText(
-        "A foglalkozás megnyitása előtt mentsd a modul módosításait.",
-      ),
-    ).toBeVisible();
-    expect(
-      read.mock.calls.some(([path]) => path.includes("entities/lesson/")),
-    ).toBe(false);
-    await waitFor(() => expect(moduleSave()).toBeEnabled());
-    fireEvent.click(moduleSave());
-    await waitFor(() => expect(moduleSave()).toBeDisabled());
+    openLessons();
+    expect(moduleBar().getByText("Mentés…")).toBeVisible();
     fireEvent.click(list().getByRole("button", { name: "Érzelmeink" }));
     fireEvent.change(await screen.findByDisplayValue("Érzelmi szókincs"), {
       target: { value: "Pontosított fókusz." },
     });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    expect(data["unit/city"].summary).toBe("Módosított modul.");
+    expect(lessonBar().getByText("Érzelmeink")).toBeVisible();
+    // One save status, that of the lesson being edited.
+    expect(screen.getByText("Mentés…")).toBeVisible();
+    expect(screen.queryByText("Mentve")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Adatlap mentése" })).toBeNull();
+
+    // Another lesson, then back to the module: nothing is asked, nothing is lost.
+    const confirm = vi.spyOn(window, "confirm");
     fireEvent.click(list().getByRole("button", { name: "Kapcsolódás" }));
-    expect(confirm).toHaveBeenCalledOnce();
-    expect(screen.getByDisplayValue("Pontosított fókusz.")).toBeVisible();
-    fireEvent.click(detail().getByRole("button", { name: "Mentés" }));
-    await waitFor(() =>
-      expect(data["lesson/feelings"].focus).toBe("Pontosított fókusz."),
-    );
-    await waitFor(() =>
-      expect(detail().getByRole("button", { name: "Mentés" })).toBeDisabled(),
-    );
-    await waitFor(() =>
-      expect(
-        detail().getByRole("button", { name: "Részletező bezárása" }),
-      ).toBeEnabled(),
-    );
-    fireEvent.click(
-      detail().getByRole("button", { name: "Részletező bezárása" }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.queryByDisplayValue("Pontosított fókusz."),
-      ).not.toBeInTheDocument(),
-    );
+    await screen.findByDisplayValue("Kapcsolódás");
+    expect(data["lesson/feelings"].focus).toBe("Pontosított fókusz.");
+    fireEvent.change(screen.getByDisplayValue("Kapcsolódás"), {
+      target: { value: "Kapcsolódás körben" },
+    });
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Moduladatlap" }), {
       button: 0,
     });
-    fireEvent.change(screen.getByDisplayValue("Módosított modul."), {
+    fireEvent.change(await screen.findByDisplayValue("Módosított modul."), {
       target: { value: "Második modulmódosítás." },
     });
-    fireEvent.click(moduleSave());
-    await waitFor(() => expect(write).toHaveBeenCalledTimes(3));
-    expect(write.mock.calls.map(([, , revision]) => revision)).toEqual([
-      7, 8, 9,
-    ]);
+    expect(data["lesson/connections"].name).toBe("Kapcsolódás körben");
+    expect(
+      screen.queryByRole("region", { name: "Foglalkozás mentése" }),
+    ).toBeNull();
+    save();
+    await waitFor(() =>
+      expect(data["unit/city"].summary).toBe("Második modulmódosítás."),
+    );
+    expect(confirm).not.toHaveBeenCalled();
+    expect(
+      write.mock.calls.map(([path]) => path.split("/").slice(2, 4).join("/")),
+    ).toEqual(
+      expect.arrayContaining([
+        "unit/city",
+        "lesson/feelings",
+        "lesson/connections",
+      ]),
+    );
     expect(data["lesson/feelings"]["x-source"]).toBe("Megőrzendő");
     expect(data["lesson/feelings"].resources).toEqual([
       { title: "Tanári háttér" },
     ]);
   });
 
+  it("does not leave a lesson that could not be saved without a question", async () => {
+    const { write } = setup();
+    await screen.findByDisplayValue("Meglévő EQ-modulváz.");
+    openLessons();
+    fireEvent.click(list().getByRole("button", { name: "Érzelmeink" }));
+    fireEvent.change(await screen.findByDisplayValue("Érzelmi szókincs"), {
+      target: { value: "Pontosított fókusz." },
+    });
+    write.mockRejectedValue(new Error("Kapcsolati hiba"));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    fireEvent.click(list().getByRole("button", { name: "Kapcsolódás" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+    expect(screen.getByDisplayValue("Pontosított fókusz.")).toBeVisible();
+    expect(lessonBar().getByRole("alert")).toHaveTextContent("Kapcsolati hiba");
+  });
+
   it("fills a placeholder with an existing lesson and removes section membership when removing a lesson from the module", async () => {
     const { data } = setup();
     await screen.findByDisplayValue("Meglévő EQ-modulváz.");
-    fireEvent.mouseDown(
-      screen.getByRole("tab", { name: "Foglalkozások (3)" }),
-      {
-        button: 0,
-      },
-    );
+    openLessons();
     fireEvent.click(
       list().getByRole("button", { name: "Foglalkozás hozzárendelése" }),
     );
@@ -378,7 +366,7 @@ describe("existing EQ module workbench", () => {
     fireEvent.click(
       list().getByRole("button", { name: "Érzelmeink levétele · 1. hely" }),
     );
-    fireEvent.click(moduleSave());
+    save();
     await waitFor(() =>
       expect(data["unit/city"].lessons).toEqual(["extra", "connections"]),
     );
@@ -388,33 +376,27 @@ describe("existing EQ module workbench", () => {
     expect(data["lesson/feelings"].brief).toBe("Meglévő foglalkozásváz.");
   });
 
-  it("creates an internal draft for a missing lesson and attaches it only on explicit module save", async () => {
+  it("creates an internal draft for a missing lesson and attaches it to the module", async () => {
     const { data, write } = setup();
     await screen.findByDisplayValue("Meglévő EQ-modulváz.");
-    fireEvent.mouseDown(
-      screen.getByRole("tab", { name: "Foglalkozások (3)" }),
-      {
-        button: 0,
-      },
-    );
+    openLessons();
     fireEvent.click(
       list().getByRole("button", { name: "Foglalkozás hozzárendelése" }),
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Új foglalkozás létrehozása" }),
     );
-    fireEvent.change(detail().getByRole("textbox", { name: "Név" }), {
+    fireEvent.change(await detail().findByRole("textbox", { name: "Név" }), {
       target: { value: "Érzelmi napló" },
     });
     fireEvent.click(
       detail().getByRole("button", { name: "Létrehozás és listához adás" }),
     );
     await screen.findByText(
-      "A foglalkozás létrejött. A hozzárendelést a modul Mentés gombja rögzíti.",
+      "A foglalkozás létrejött, és bekerült a modulba.",
     );
     expect(data["lesson/erzelmi-naplo"].visibility).toBe("internal");
-    expect(data["unit/city"].lessons[1]).toHaveProperty("placeholder", true);
-    fireEvent.click(moduleSave());
+    save();
     await waitFor(() =>
       expect(data["unit/city"].lessons[1]).toBe("erzelmi-naplo"),
     );

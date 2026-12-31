@@ -399,9 +399,6 @@
 .embedded-lesson .page-heading > button {
   white-space: normal;
 }
-.embedded-lesson .entity-save-bar {
-  box-shadow: none;
-}
 @media (max-width: 1050px) {
   .module-lesson-workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -488,53 +485,34 @@
   flex-wrap: wrap;
   margin: 18px 0;
 }
-.save-bar {
-  border-top: 1px solid var(--border);
-  padding-top: 20px;
-  margin-top: 28px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-  font-size: 13px;
+/* A sticky element keeps the distance of .bps-workspace-content's padding; the
+   text editor's toolbar takes it back. */
+main {
+  --sticky-top: -28px;
 }
-/* Moving up in a long text keeps the cursor below the save bar and the toolbar.
-   Only while the text has the focus: focusing a bar's button must not scroll. */
-main:has(.entity-save-bar):has(.ProseMirror:focus) {
-  scroll-padding-top: calc(var(--sticky-top, 0px) + 80px);
+@media (max-width: 1280px) {
+  main {
+    --sticky-top: -24px;
+  }
 }
-.entity-save-bar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 6px 8px 6px 14px;
-  margin-bottom: 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--background);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
-  font-size: 13px;
+.phone-panel-button {
+  display: none;
 }
-.entity-save-bar[data-dirty="true"] {
-  border-color: var(--primary);
+@media (max-width: 760px) {
+  .bps-workspace-frame:has(.bps-publish-bar) {
+    .bps-workspace-bar > .icon-button {
+      display: none;
+    }
+    .phone-panel-button {
+      display: flex;
+      justify-content: flex-end;
+    }
+  }
 }
-.entity-save-state {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-.entity-save-state p {
-  margin: 2px 0 0;
-}
-.entity-save-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* Moving in a long text keeps the cursor clear of the toolbar.
+   Only while the text has the focus: focusing a button must not scroll. */
+main:has(.ProseMirror:focus) {
+  scroll-padding-top: 80px;
 }
 .curriculum-outcomes th[scope="row"] {
   min-width: 15rem;
@@ -1162,6 +1140,7 @@ main:has(.entity-save-bar):has(.ProseMirror:focus) {
   border: 1px solid transparent;
   border-radius: 6px;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   cursor: text;
 }
 .inline-value:hover:not([aria-disabled]) {

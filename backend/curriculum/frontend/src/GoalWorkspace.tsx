@@ -1,19 +1,35 @@
 import {
   Button,
   Card,
+  PublishBar,
   Select,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
+  useAutosave,
 } from "@bps/ui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Redo2, Undo2 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, type Envelope, read, write } from "./api";
-import { ErrorPanel, useDirty } from "./Content";
+import {
+  ErrorPanel,
+  isSaveConflict,
+  SaveConflict,
+  useDirty,
+  useSavedRefresh,
+} from "./Content";
 import { GoalGrid } from "./GoalGrid";
 import { Provenance } from "./OriginLabels";
+import {
+  changedReferences,
+  lastSaved,
+  PublicationBadge,
+  PublishDialog,
+  useRevisionStates,
+  WithdrawDialog,
+} from "./Publication";
+import { base as rootPath } from "./router";
 import {
   goalTypeName,
   incompleteGoals,
@@ -184,10 +200,20 @@ function Workspace({
   const history = useDraftHistory(initial.strands);
   const strands = history.value;
   const [original, setOriginal] = useState(initial.strands);
-  const [revision, setRevision] = useState(initial.revision);
+  // The next save may start before React renders the result of this one.
+  const server = useRef(initial);
+  const latest = useRef(strands);
+  useEffect(() => {
+    latest.current = strands;
+  });
+  function settle(next: Loaded) {
+    server.current = next;
+    setOriginal(next.strands);
+  }
+  const states = useRevisionStates(code);
+  const [dialog, setDialog] = useState<"publish" | "discard">();
   const [conflicts, setConflicts] = useState<Conflict[]>([]);
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error>();
   const [message, setMessage] = useState("");
   const [tab, setTab] = useState(
@@ -205,9 +231,30 @@ function Workspace({
     strands.find((s) => s.id === area) ??
     strands.find((s) => s.stageOutcomes?.some((g: any) => g.outcomes?.length)) ??
     root;
-  const dirty = !same(strands, original);
-  useDirty(dirty || open);
   const incomplete = strands.some((s) => incompleteGoals(s).length);
+  const undecided = conflicts.length > 0;
+  const pauseReason = undecided
+    ? "Ugyanazt más is módosította. Válassz fent a két változat közül, utána folytatjuk a mentést."
+    : open
+      ? "Fejezd be a megnyitott célt, utána folytatjuk a mentést."
+      : incomplete
+        ? "Van cél, amelynek nincs szövege. Egészítsd ki, utána folytatjuk a mentést."
+        : "";
+  const { status, savedAt, dirty, flush, markSaved } = useAutosave({
+    value: strands,
+    save,
+    savedAt: lastSaved(
+      states.data?.data,
+      strands.map((s) => `strand/${s.id}`),
+    ),
+    isConflict: isSaveConflict,
+    paused: !!pauseReason,
+  });
+  useEffect(() => {
+    if (!undecided) markSaved(server.current.strands);
+  }, [undecided, markSaved]);
+  const leaving = useDirty(dirty || open);
+  const refreshLater = useSavedRefresh(code);
 
   const published = useMemo(
     () =>
@@ -223,7 +270,7 @@ function Workspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the strand ids never change here
     [live],
   );
-  function status(strand: string, goal: Outcome, at: string) {
+  function goalStatus(strand: string, goal: Outcome, at: string) {
     if (!published) return "";
     const before = published.get(strand)?.get(goal.id);
     if (!before) return "Új";
@@ -255,19 +302,16 @@ function Workspace({
     history.change(update);
   }
   /** Puts the unsaved changes on top of a newer saved version, goal by goal. */
-  function rebase(next: Loaded, from: Entity[], value: Entity[]) {
+  function rebase(next: Loaded) {
+    const from = server.current.strands;
     const merge = (list: Entity[]) =>
       list.map((s, index) =>
         mergeStrand(from[index], s, next.strands[index], order),
       );
-    const merged = merge(value);
-    const result = merged.map((m) => m.result);
-    history.rebase(
-      () => result,
-      (step) => merge(step).map((m) => m.result),
-    );
-    setOriginal(next.strands);
-    setRevision(next.revision);
+    const merged = merge(latest.current);
+    const onto = (list: Entity[]) => merge(list).map((m) => m.result);
+    history.rebase(onto, onto);
+    settle(next);
     const found = merged.flatMap((m): Conflict[] => [
       ...m.goalConflicts.map((goal) => ({ strand: m.result.id, goal })),
       ...m.conflicts.map((field) => ({
@@ -276,48 +320,68 @@ function Workspace({
       })),
     ]);
     setConflicts(found);
-    return { result, conflicts: found };
+    return { result: merged.map((m) => m.result), conflicts: found };
   }
-  async function save() {
-    setBusy(true);
-    setError(undefined);
-    setMessage("");
-    let value = strands,
-      from = original,
-      at = revision;
+  /** One automatic save. Rejects unless every goal reached the server. */
+  async function save(value: Entity[]) {
+    if (same(value, server.current.strands)) return;
+    let revision = server.current.revision;
     try {
       for (let attempt = 1; ; attempt++) {
-        const entities = value.filter((s, index) => !same(s, from[index]));
+        const entities = value.filter(
+          (s, index) => !same(s, server.current.strands[index]),
+        );
         // Someone else may have saved the very same change.
         if (!entities.length) break;
         try {
-          const result = await write(code + "/entities/", "PUT", at, {
-            entities,
-          });
-          at = result.revision;
+          const result = await write(
+            code + "/entities/",
+            "PUT",
+            server.current.revision,
+            { entities },
+          );
+          revision = result.revision;
           break;
         } catch (e) {
           if (!(e instanceof ApiError && e.status === 409) || attempt === 4)
             throw e;
         }
         const next = await load();
-        const merged = rebase(next, from, value);
-        if (merged.conflicts.length) return;
+        const merged = rebase(next);
+        if (merged.conflicts.length) throw new SaveConflict();
         value = merged.result;
-        from = next.strands;
-        at = next.revision;
+        revision = next.revision;
       }
-      setOriginal(value);
-      setRevision(at);
-      setMessage(
-        "Piszkozatba mentve. A nyilvános oldalon közzététel után jelenik meg.",
-      );
-      void client.invalidateQueries({ queryKey: ["curriculum", code] });
     } catch (e) {
-      setError(e as Error);
-    } finally {
-      setBusy(false);
+      if (!isSaveConflict(e)) setError(e as Error);
+      throw e;
     }
+    settle({ strands: value, revision });
+    setError(undefined);
+    refreshLater();
+  }
+  // A goal's draft belongs to its strand, so strands are published here.
+  const items = strands.map((s) => ({
+    reference: `strand/${s.id}`,
+    name: s.name,
+  }));
+  const changed = changedReferences(states.data?.data, items);
+  const changedItems = items.filter((item) => changed.includes(item.reference));
+  const isLive = (reference: string) => !!states.data?.data[reference]?.live;
+  async function openDialog(next: "publish" | "discard") {
+    if (!(await flush()) && next !== "discard") return;
+    await states.refetch();
+    setDialog(next);
+  }
+  async function updateFromServer(text: string) {
+    const next = await load();
+    history.reset(next.strands);
+    settle(next);
+    markSaved(next.strands);
+    setConflicts([]);
+    setError(undefined);
+    setMessage(text);
+    void client.invalidateQueries({ queryKey: ["curriculum", code] });
   }
   function decide(conflict: Conflict, theirs: boolean) {
     if (theirs) {
@@ -362,7 +426,7 @@ function Workspace({
       .filter(Boolean)
       .join(" · ");
   }
-  const blocked = busy || conflicts.length > 0;
+  const blocked = undecided || dialog !== undefined;
   return (
     <Tabs
       value={tab}
@@ -378,50 +442,22 @@ function Workspace({
         window.history.replaceState(window.history.state, "", url);
       }}
     >
-      <h2>{root.name}</h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2>{root.name}</h2>
+        <PublicationBadge
+          state={
+            states.data?.data[`strand/${root.id}`] && {
+              ...states.data.data[`strand/${root.id}`],
+              has_unpublished_changes: changed.length > 0,
+            }
+          }
+        />
+      </div>
       {root.summary && <p>{root.summary}</p>}
       <TabsList aria-label="A célok nézete">
         <TabsTrigger value="list">Lista</TabsTrigger>
         <TabsTrigger value="table">Táblázat</TabsTrigger>
       </TabsList>
-      <div className="entity-save-bar" data-dirty={dirty || open}>
-        <p role="status" className="entity-save-state text-sm">
-          {busy
-            ? "Mentés…"
-            : open
-              ? "Előbb fejezd be a megnyitott cél szerkesztését."
-              : incomplete
-                ? "Van cél, amelynek nincs szövege."
-                : message || (dirty ? "Nem mentett módosítások." : "")}
-        </p>
-        <div className="entity-save-actions">
-          <Button
-            type="button"
-            disabled={blocked || open || incomplete || !dirty}
-            onClick={() => void save()}
-          >
-            Célok mentése
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            aria-label="Visszavonás"
-            disabled={blocked || open || !history.canUndo}
-            onClick={history.undo}
-          >
-            <Undo2 size={16} aria-hidden />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            aria-label="Újra"
-            disabled={blocked || open || !history.canRedo}
-            onClick={history.redo}
-          >
-            <Redo2 size={16} aria-hidden />
-          </Button>
-        </div>
-      </div>
       <ErrorPanel error={error} />
       <div className="grid gap-2 sm:grid-cols-2">
         <Select
@@ -502,7 +538,7 @@ function Workspace({
           doc={doc}
           only={stage}
           disabled={blocked}
-          status={status}
+          status={goalStatus}
           onEditingChange={setOpen}
           onChange={(update) =>
             change((old) => old.map((s) => (s.id === shown.id ? update(s) : s)))
@@ -517,11 +553,67 @@ function Workspace({
           area={area}
           stage={stage}
           disabled={blocked}
-          status={status}
+          status={goalStatus}
           published={(strand, id) => published?.get(strand)?.get(id)?.goal}
           onChange={change}
         />
       </TabsContent>
+      <PublishBar
+        label="Célok mentése"
+        savedAt={savedAt}
+        notice={message}
+        state={
+          status !== "saved"
+            ? status
+            : changed.length || !states.data
+              ? "draft"
+              : "published"
+        }
+        hasPublished={
+          states.data &&
+          (changed.length ? changed : items.map((item) => item.reference)).some(isLive)
+        }
+        message={
+          status === "failed"
+            ? `A mentést nem sikerült visszaigazolni: ${error?.message ?? ""} A módosításaid megmaradtak, újra próbáljuk.`
+            : pauseReason || undefined
+        }
+        onPublish={() => void openDialog("publish")}
+        onPreview={async () => {
+          if (!(await flush())) return;
+          leaving();
+          window.location.assign(
+            `${rootPath(code, false)}strand/${shown.id}/?scope=preview`,
+          );
+        }}
+        onDiscard={
+          changed.length > 0 && changed.every(isLive)
+            ? () => void openDialog("discard")
+            : undefined
+        }
+        onUndo={history.undo}
+        canUndo={!blocked && !open && history.canUndo}
+        onRedo={history.redo}
+        canRedo={!blocked && !open && history.canRedo}
+      />
+      {dialog === "publish" && (
+        <PublishDialog
+          code={code}
+          initial={changed}
+          candidates={changedItems}
+          close={() => setDialog(undefined)}
+          done={() => updateFromServer("Közzétéve.")}
+        />
+      )}
+      {dialog === "discard" && (
+        <WithdrawDialog
+          code={code}
+          action="discard"
+          items={changedItems}
+          close={() => setDialog(undefined)}
+          done={() => updateFromServer("Piszkozat elvetve.")}
+        />
+      )}
     </Tabs>
   );
 }

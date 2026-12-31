@@ -105,6 +105,11 @@ async function requestAt<T>(
       "X-CSRFToken": decodeURIComponent(csrf()),
       ...options.headers,
     },
+  }).catch((error) => {
+    // The browser's own message is English and technical ("Failed to fetch").
+    throw error instanceof TypeError
+      ? new Error("Nincs kapcsolat a szerverrel.", { cause: error })
+      : error;
   });
   const data = response.headers.get("content-type")?.includes("json")
     ? await response.json()
@@ -154,6 +159,10 @@ export function reportPresence(path: string, dirty: boolean) {
     method: "POST",
     body: JSON.stringify({ dirty }),
   });
+}
+/** Who has the item open, without reporting this page as an editor. */
+export function readPresence(code: string, reference: string) {
+  return request<Presence>(`${code}/entities/${reference}/presence/`);
 }
 export type Envelope<T> = { revision: number; data: T; warnings?: string[] };
 export type Summary = {
@@ -349,6 +358,29 @@ export function previewPublicationTemplate(
   );
 }
 
+/**
+ * For actions that take whatever was saved last: a newer revision (someone
+ * else's automatic save) only means another try.
+ */
+export async function atLatest<T>(
+  revision: number,
+  action: (revision: number) => Promise<T>,
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await action(revision);
+    } catch (e) {
+      if (
+        attempt === 4 ||
+        !(e instanceof ApiError && e.status === 409) ||
+        typeof e.body?.revision !== "number"
+      )
+        throw e;
+      revision = e.body.revision;
+    }
+  }
+}
+
 export type PublicationAudience = "public" | "internal";
 export type RevisionState = {
   live: boolean;
@@ -356,6 +388,10 @@ export type RevisionState = {
   latest_revision: number | null;
   live_revision: number | null;
   has_unpublished_changes: boolean;
+  /** Who saved the draft since the last publication. */
+  changed_by: string[];
+  /** The latest saved version, whoever saved it. */
+  saved_at: string | null;
 };
 export type RevisionRecord = {
   id: number;
@@ -367,11 +403,19 @@ export type RevisionRecord = {
   live: boolean;
   latest: boolean;
   published_revision: number | null;
+  /** The entry stands for this many consecutive saves. */
+  saves: number;
 };
 export type PublishPlan = {
   references: string[];
   dependencies: string[];
   shared_lessons: { reference: string; modules: string[] }[];
+  audiences: {
+    reference: string;
+    visibility: PublicationAudience;
+    /** null: never published. */
+    previous: PublicationAudience | null;
+  }[];
   errors: string[];
 };
 export function revisionStates(code: string) {
@@ -390,7 +434,10 @@ export function publishDrafts(
   code: string,
   base_revision: number,
   references: string[],
+  /** For items that were never published. */
   visibility: PublicationAudience,
+  /** A new audience for published items; the others keep their own. */
+  visibilities: Record<string, PublicationAudience>,
   message: string,
   dry_run: boolean,
 ) {
@@ -400,6 +447,7 @@ export function publishDrafts(
       base_revision,
       references,
       visibility,
+      visibilities,
       message,
       dry_run,
     }),

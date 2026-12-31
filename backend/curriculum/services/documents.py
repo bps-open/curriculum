@@ -737,7 +737,14 @@ def edit_entity(cur, payload, *, base_revision, author, kind=None, slug=None, pa
 
     validate_entity_identity(payload, kind, slug)
     if kind:
-        return save_draft(cur, replacements=[payload], base_revision=base_revision, author=author)
+        # Colleagues' automatic saves of other items must not reject this one.
+        return save_draft(
+            cur,
+            replacements=[payload],
+            base_revision=base_revision,
+            author=author,
+            only_entity=f"{kind}/{slug}",
+        )
 
     document = editing_document(cur)
     values = document["entities"]

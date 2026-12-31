@@ -1,5 +1,6 @@
 import { InlineEditContext } from "./SchemaForm";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -7,6 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Content } from "./Content";
@@ -26,6 +28,8 @@ function editor(
     latest_revision: 1,
     live_revision: null,
     has_unpublished_changes: true,
+    changed_by: [],
+    saved_at: null,
   },
 ) {
   if (!vi.isMockFunction(api.reportPresence))
@@ -37,6 +41,11 @@ function editor(
   vi.spyOn(api, "revisionStates").mockResolvedValue({
     revision: 2,
     data: { "unit/city": publication },
+  });
+  vi.spyOn(api, "readPresence").mockResolvedValue({
+    revision: 2,
+    entity_revision: 1,
+    editors: [],
   });
   vi.spyOn(api, "revisionHistory").mockResolvedValue({ revision: 2, data: [] });
   const write = vi.spyOn(api, "write");
@@ -77,137 +86,207 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const live: api.RevisionState = {
+  live: true,
+  visibility: "public",
+  latest_revision: 1,
+  live_revision: 1,
+  has_unpublished_changes: false,
+  changed_by: [],
+  saved_at: "2026-01-05T09:30:00Z",
+};
+const drafted = { ...live, latest_revision: 2, has_unpublished_changes: true };
+const states = (data: Record<string, api.RevisionState>, revision = 3) =>
+  vi.mocked(api.revisionStates).mockResolvedValue({ revision, data });
+const plan = (
+  references = ["unit/city"],
+  audiences: api.PublishPlan["audiences"] = [],
+) => ({
+  revision: 4,
+  data: { references, dependencies: [], shared_lessons: [], audiences, errors: [] },
+});
+const answer = { revision: 3, data: { code: "BPS-JOLLET" } };
+/** ⌘S / Ctrl+S saves the draft at once instead of waiting for the timer. */
+const save = () => fireEvent.keyDown(document, { key: "s", ctrlKey: true });
+const type = (from: string, to: string) =>
+  fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } });
+const findBar = async () => {
+  await screen.findByDisplayValue(entity.summary);
+  return within(screen.getByRole("region", { name: "Adatlap mentése" }));
+};
+async function menu(name: string) {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "További közzétételi műveletek" }));
+  await user.click(await screen.findByRole("menuitem", { name }));
+}
+
 describe("draft until published", () => {
-  it("offers preview only after an existing item's draft is saved", async () => {
-    const live: api.RevisionState = {
-      live: true,
-      visibility: "public",
-      latest_revision: 1,
-      live_revision: 1,
-      has_unpublished_changes: false,
-    };
+  it("saves by itself, then names whose draft would be lost by discarding it", async () => {
     const write = editor(entity, live);
-    await screen.findByDisplayValue(entity.summary);
-    const bar = within(screen.getByRole("region", { name: "Adatlap mentése" }));
-    await bar.findByText("Közzétéve · Nyilvános");
-    expect(bar.queryByRole("link", { name: "Előnézet" })).toBeNull();
-    fireEvent.change(screen.getByDisplayValue(entity.summary), {
-      target: { value: "Javítás" },
-    });
-    expect(bar.queryByRole("link", { name: "Előnézet" })).toBeNull();
+    const bar = await findBar();
+    await screen.findByText("Közzétéve · Nyilvános");
+    await bar.findByRole("button", { name: "Közzétéve" });
+    // The last save is known before any typing.
+    expect(screen.getByText("Mentve")).toBeVisible();
+    expect(screen.getByText(/^· .*jan\. 5\., /)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Mentés" })).toBeNull();
+    type(entity.summary, "Javítás");
+    expect(screen.getByText("Mentés…")).toBeVisible();
     write.mockImplementation(async () => {
-      vi.mocked(api.revisionStates).mockResolvedValue({
-        revision: 3,
-        data: {
-          "unit/city": { ...live, latest_revision: 2, has_unpublished_changes: true },
+      states({ "unit/city": { ...drafted, changed_by: ["Test Kolléga"] } });
+      return answer;
+    });
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1), {
+      timeout: 3000,
+    });
+    await screen.findByText("Mentve");
+    expect(screen.getByText("· most")).toBeVisible();
+    await bar.findByText("Közzé nem tett módosítások");
+    await menu("Piszkozat elvetése…");
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(/Módosította: Test Kolléga/)).toBeVisible();
+    write.mockImplementation(async () => {
+      states({ "unit/city": live }, 4);
+      return { ...answer, revision: 4 };
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Piszkozat elvetése" }));
+    await screen.findByDisplayValue(entity.summary);
+    expect(write).toHaveBeenLastCalledWith("BPS-JOLLET/discard/", "POST", 3, {
+      references: ["unit/city"],
+    });
+    await bar.findByRole("button", { name: "Közzétéve" });
+  }, 15_000);
+
+  it("asks again before discarding a draft that was saved meanwhile", async () => {
+    const write = editor(entity, { ...drafted, changed_by: ["Test Anna"] });
+    await findBar();
+    // In the bar, and beside the title for narrow pages.
+    expect(await screen.findAllByText("Közzé nem tett módosítások")).toHaveLength(2);
+    await menu("Piszkozat elvetése…");
+    const dialog = within(await screen.findByRole("dialog"));
+    write.mockImplementation(async () => {
+      states({
+        "unit/city": {
+          ...drafted,
+          latest_revision: 9,
+          changed_by: ["Test Anna", "Test Béla"],
         },
       });
-      return { revision: 3, data: { code: "BPS-JOLLET" } };
+      throw new api.ApiError(409, { revision: 3 });
     });
-    fireEvent.click(bar.getByRole("button", { name: "Mentés" }));
-    expect(await bar.findByRole("link", { name: "Előnézet" })).toHaveAttribute(
-      "href",
-      "/curriculum/browse/BPS-JOLLET/unit/city/?scope=preview",
-    );
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    write.mockImplementation(async () => {
-      vi.mocked(api.revisionStates).mockResolvedValue({ revision: 4, data: { "unit/city": live } });
-      return { revision: 4, data: { code: "BPS-JOLLET" } };
-    });
-    fireEvent.click(bar.getByRole("button", { name: "Piszkozat elvetése" }));
-    await waitFor(() => expect(bar.queryByRole("link", { name: "Előnézet" })).toBeNull());
+    fireEvent.click(dialog.getByRole("button", { name: "Piszkozat elvetése" }));
+    await dialog.findByText(/Közben új mentés érkezett/);
+    await dialog.findByText(/Test Anna, Test Béla/);
+    expect(write).toHaveBeenCalledTimes(1);
   });
 
-  it("saves as a draft and publishes only by the explicit action and audience", async () => {
-    const write = editor().mockResolvedValue({
-      revision: 3,
-      data: { code: "BPS-JOLLET" },
-    });
-    const publish = vi.spyOn(api, "publishDrafts").mockResolvedValue({
-      revision: 4,
-      data: {
-        references: ["unit/city"],
-        dependencies: [],
-        shared_lessons: [],
-        errors: [],
-      },
-    });
-    await screen.findByDisplayValue(entity.summary);
-    const bar = within(screen.getByRole("region", { name: "Adatlap mentése" }));
-    await bar.findByText("Piszkozat");
-    fireEvent.change(screen.getByDisplayValue(entity.summary), {
-      target: { value: "Javítás" },
-    });
-    fireEvent.click(bar.getByRole("button", { name: "Mentés és közzététel" }));
-    const dialog = await screen.findByRole("dialog");
+  it("does not offer to discard the draft of a withdrawn item", async () => {
+    editor(entity, { ...drafted, live: false });
+    await findBar();
+    await screen.findByText("Piszkozat");
+    await userEvent.click(
+      screen.getByRole("button", { name: "További közzétételi műveletek" }),
+    );
+    await screen.findByRole("menuitem", { name: "Előnézet" });
+    expect(
+      screen.queryByRole("menuitem", { name: "Piszkozat elvetése…" }),
+    ).toBeNull();
+  });
+
+  it("saves what is being typed before publishing with the chosen audience", async () => {
+    const write = editor().mockResolvedValue(answer);
+    const publish = vi.spyOn(api, "publishDrafts").mockResolvedValue(plan());
+    const bar = await findBar();
+    await screen.findByText("Piszkozat");
+    type(entity.summary, "Javítás");
+    fireEvent.click(bar.getByRole("button", { name: "Közzététel…" }));
+    const dialog = within(await screen.findByRole("dialog"));
     expect(write).toHaveBeenCalledWith(
       "BPS-JOLLET/entities/unit/city/",
       "PUT",
       2,
       { entity: { ...entity, summary: "Javítás" } },
     );
-    expect(publish).not.toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
-      false,
-    );
-    fireEvent.change(within(dialog).getByLabelText("Közönség"), {
+    expect(publish.mock.calls.every((call) => call[6])).toBe(true);
+    // A new item starts as internal.
+    expect(dialog.getByLabelText("Közönség")).toHaveValue("internal");
+    fireEvent.change(dialog.getByLabelText("Közönség"), {
       target: { value: "public" },
     });
     await waitFor(() =>
-      expect(
-        within(dialog).getByRole("button", { name: "Közzététel" }),
-      ).toBeEnabled(),
+      expect(dialog.getByRole("button", { name: "Közzététel" })).toBeEnabled(),
     );
-    fireEvent.click(within(dialog).getByRole("button", { name: "Közzététel" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Közzététel" }));
     await waitFor(() =>
-      expect(publish).toHaveBeenCalledWith(
+      expect(publish).toHaveBeenLastCalledWith(
         "BPS-JOLLET",
-        3,
+        2,
         ["unit/city"],
         "public",
+        { "unit/city": "public" },
         "",
         false,
       ),
     );
   });
 
-  it("refreshes a clean module and its lesson list before checking atomic publication", async () => {
-    const write = editor();
+  it("publishes only the changed lesson of a module and keeps its audience", async () => {
+    const write = editor({ ...entity, lessons: ["first", "second"] }, live);
+    states({
+      "unit/city": live,
+      "lesson/first": live,
+      "lesson/second": {
+        ...drafted,
+        visibility: "internal",
+        changed_by: ["Test Anna"],
+      },
+    });
+    vi.mocked(api.readPresence).mockResolvedValue({
+      revision: 3,
+      entity_revision: 1,
+      editors: [{ name: "Test Béla", dirty: true }],
+    });
+    // Someone else's automatic save gives a new revision between two calls.
     const publish = vi
       .spyOn(api, "publishDrafts")
-      .mockResolvedValue({
-        revision: 4,
-        data: {
-          references: ["unit/city"],
-          dependencies: [],
-          shared_lessons: [],
-          errors: [],
-        },
+      .mockImplementation(async (_code, at) => {
+        if (at !== 8) throw new api.ApiError(409, { revision: 8 });
+        return plan(
+          ["lesson/second"],
+          [
+            {
+              reference: "lesson/second",
+              visibility: "internal",
+              previous: "internal",
+            },
+          ],
+        );
       });
-    await screen.findByDisplayValue(entity.summary);
-    const bar = within(screen.getByRole("region", { name: "Adatlap mentése" }));
-    await bar.findByText("Piszkozat");
-    vi.mocked(api.read).mockResolvedValue({
-      revision: 4,
-      data: { entity: { ...entity, lessons: ["saved-lesson"] }, backlinks: [] },
-    });
-    fireEvent.click(bar.getByRole("button", { name: "Mentés és közzététel" }));
-    const dialog = await screen.findByRole("dialog");
-    fireEvent.click(
-      within(dialog).getByRole("checkbox", { name: "saved-lesson" }),
-    );
+    const bar = await findBar();
+    await screen.findByText("Mentve");
+    fireEvent.click(bar.getByRole("button", { name: "Közzététel…" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByRole("checkbox", { name: "second" })).toBeChecked();
+    expect(dialog.getByRole("checkbox", { name: "first" })).not.toBeChecked();
+    expect(
+      dialog.getByRole("checkbox", { name: entity.name }),
+    ).not.toBeChecked();
+    await dialog.findByText("Belső · Módosította: Test Anna");
+    await dialog.findByText(/Test Béla most is szerkeszti/);
+    expect(dialog.queryByLabelText("Közönség")).toBeNull();
     await waitFor(() =>
-      expect(publish).toHaveBeenCalledWith(
+      expect(dialog.getByRole("button", { name: "Közzététel" })).toBeEnabled(),
+    );
+    fireEvent.click(dialog.getByRole("button", { name: "Közzététel" }));
+    await waitFor(() =>
+      expect(publish).toHaveBeenLastCalledWith(
         "BPS-JOLLET",
-        4,
-        ["unit/city", "lesson/saved-lesson"],
-        "internal",
+        8,
+        ["lesson/second"],
+        "public",
+        {},
         "",
-        true,
+        false,
       ),
     );
     expect(write).not.toHaveBeenCalled();
@@ -215,70 +294,72 @@ describe("draft until published", () => {
 });
 
 describe("visible entity save and undo", () => {
-  it("removing a field stays local, can be undone and redone, and only persists on Save", async () => {
-    const write = editor().mockResolvedValue({
-      revision: 3,
-      data: { code: "BPS-JOLLET" },
-    });
-    await screen.findByDisplayValue(entity.summary);
-    const bar = within(screen.getByRole("region", { name: "Adatlap mentése" }));
-    expect(bar.getByRole("button", { name: "Mentés" })).toBeDisabled();
+  it("names a removed field after the save too, and undo survives saving", async () => {
+    const write = editor().mockResolvedValue(answer);
+    const bar = await findBar();
     fireEvent.click(
       screen.getByRole("button", { name: "Összefoglaló mező eltávolítása" }),
     );
-    expect(bar.getByText("Nem mentett módosítások")).toBeVisible();
     expect(bar.getByText("Eltávolítva: Összefoglaló")).toBeVisible();
     expect(screen.queryByDisplayValue(entity.summary)).not.toBeInTheDocument();
-    expect(write).not.toHaveBeenCalled();
-    fireEvent.click(bar.getByRole("button", { name: "Visszavonás" }));
+    fireEvent.click(bar.getByRole("button", { name: "Vond vissza" }));
     expect(screen.getByDisplayValue(entity.summary)).toBeInTheDocument();
-    expect(bar.getByRole("button", { name: "Mentés" })).toBeDisabled();
-    fireEvent.click(bar.getByRole("button", { name: "Újra" }));
-    fireEvent.click(bar.getByRole("button", { name: "Mentés" }));
-    await waitFor(() =>
-      expect(bar.getByText("Minden módosítás elmentve")).toBeVisible(),
-    );
+    expect(bar.queryByText("Eltávolítva: Összefoglaló")).toBeNull();
+    fireEvent.click(bar.getByRole("button", { name: "Állítsd vissza" }));
+    expect(write).not.toHaveBeenCalled();
+    save();
+    await screen.findByText("Mentve");
     expect(write).toHaveBeenCalledWith(
       "BPS-JOLLET/entities/unit/city/",
       "PUT",
       2,
       { entity: { type: "unit", id: "city", name: entity.name } },
     );
-    expect(bar.getByRole("button", { name: "Visszavonás" })).toBeEnabled();
-    expect(bar.getByRole("button", { name: "Újra" })).toBeDisabled();
-    fireEvent.click(bar.getByRole("button", { name: "Visszavonás" }));
+    expect(bar.getByText("Eltávolítva: Összefoglaló")).toBeVisible();
+    fireEvent.click(bar.getByRole("button", { name: "Vond vissza" }));
     expect(screen.getByDisplayValue(entity.summary)).toBeInTheDocument();
-    expect(bar.getByText("Nem mentett módosítások")).toBeVisible();
-    expect(write).toHaveBeenCalledTimes(1);
+    save();
+    await waitFor(() =>
+      expect(write).toHaveBeenLastCalledWith(expect.any(String), "PUT", 3, {
+        entity,
+      }),
+    );
   });
 
-  it("keeps failed edits available for undo and blocks editing while saving", async () => {
-    const write = editor();
-    let reject!: (error: Error) => void;
-    write.mockImplementation(
-      () =>
-        new Promise((_resolve, no) => {
-          reject = no;
-        }),
+  it("keeps focus and takes more typing while a save is on its way", async () => {
+    let finish!: (value: typeof answer) => void;
+    const write = editor().mockImplementationOnce(
+      () => new Promise((resolve) => (finish = resolve)),
     );
-    await screen.findByDisplayValue(entity.summary);
-    const bar = within(screen.getByRole("region", { name: "Adatlap mentése" }));
-    fireEvent.change(screen.getByDisplayValue(entity.summary), {
-      target: { value: "Új szöveg" },
-    });
-    fireEvent.click(bar.getByRole("button", { name: "Mentés" }));
-    expect(bar.getByText("Mentés folyamatban…")).toBeVisible();
-    expect(screen.getByDisplayValue("Új szöveg")).toBeDisabled();
-    expect(bar.getByRole("button", { name: "Visszavonás" })).toBeDisabled();
-    reject(new Error("Kapcsolati hiba"));
+    write.mockResolvedValue({ ...answer, revision: 4 });
+    await findBar();
+    screen.getByDisplayValue(entity.summary).focus();
+    type(entity.summary, "Első");
+    save();
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+    expect(screen.getByDisplayValue("Első")).toBeEnabled();
+    type("Első", "Első és második");
+    await act(async () => finish(answer));
+    expect(screen.getByDisplayValue("Első és második")).toHaveFocus();
+    save();
     await waitFor(() =>
-      expect(bar.getByRole("alert")).toHaveTextContent("Kapcsolati hiba"),
+      expect(write).toHaveBeenLastCalledWith(expect.any(String), "PUT", 3, {
+        entity: { ...entity, summary: "Első és második" },
+      }),
     );
-    expect(bar.getByText("Nem mentett módosítások")).toBeVisible();
+    await screen.findByText("Mentve");
+  });
+
+  it("says why a save failed and keeps the edit", async () => {
+    editor().mockRejectedValue(new Error("Kapcsolati hiba"));
+    const bar = await findBar();
+    type(entity.summary, "Új szöveg");
+    save();
+    expect(await bar.findByRole("alert")).toHaveTextContent("Kapcsolati hiba");
     expect(screen.getByDisplayValue("Új szöveg")).toBeEnabled();
-    fireEvent.click(bar.getByRole("button", { name: "Visszavonás" }));
+    expect(bar.getByRole("button", { name: "Közzététel…" })).toBeDisabled();
+    fireEvent.click(bar.getByRole("button", { name: "Vond vissza" }));
     expect(screen.getByDisplayValue(entity.summary)).toBeInTheDocument();
-    expect(bar.getByRole("button", { name: "Mentés" })).toBeDisabled();
   });
 });
 
@@ -294,10 +375,6 @@ describe("two editors on the same item", () => {
       entity_revision,
       editors: name ? [{ name, dirty: true }] : [],
     });
-  const save = () =>
-    fireEvent.click(screen.getByRole("button", { name: "Mentés" }));
-  const type = (from: string, to: string) =>
-    fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } });
   const result = { revision: 4, data: { code: "BPS-JOLLET" } };
 
   it("names the other editor and saves on the new revision when another item changed", async () => {
@@ -319,16 +396,18 @@ describe("two editors on the same item", () => {
       new Promise((resolve) => (answer = resolve)),
     );
     const write = editor();
-    await screen.findByDisplayValue(entity.summary);
+    await findBar();
     type(entity.summary, "Saját");
     vi.mocked(api.read).mockResolvedValue(saved(3, { name: "Kolléga címe" }));
     answer({ revision: 3, entity_revision: 3, editors: [] });
     await screen.findByText("Más mentése megjelent: Név.");
     expect(screen.getByDisplayValue("Saját")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Visszavonás" }));
+    fireEvent.click(screen.getByRole("button", { name: "Vond vissza" }));
     expect(screen.getByDisplayValue(entity.summary)).toBeVisible();
     expect(screen.getByDisplayValue("Kolléga címe")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Mentés" })).toBeDisabled();
+    save();
+    await screen.findByText("Mentve");
+    // The text is what the server already has.
     expect(write).not.toHaveBeenCalled();
   });
 
@@ -337,28 +416,103 @@ describe("two editors on the same item", () => {
     const write = editor()
       .mockRejectedValueOnce(conflict())
       .mockResolvedValue(result);
-    await screen.findByDisplayValue(entity.summary);
+    await findBar();
     type(entity.summary, "Saját");
     vi.mocked(api.read).mockResolvedValue(saved(3, { name: "Kolléga címe" }));
     save();
-    await screen.findByText("Minden módosítás elmentve");
+    await screen.findByText("Mentve", {}, { timeout: 3000 });
     expect(write).toHaveBeenLastCalledWith(expect.any(String), "PUT", 3, {
       entity: { ...entity, name: "Kolléga címe", summary: "Saját" },
     });
+    expect(write).toHaveBeenCalledTimes(2);
   });
 
   it("never overwrites the same field without a choice", async () => {
     others(2, 1);
     const write = editor().mockRejectedValueOnce(conflict());
-    await screen.findByDisplayValue(entity.summary);
+    const bar = await findBar();
+    type(entity.summary, "Saját");
+    vi.mocked(api.read).mockResolvedValue(saved(3, { summary: "Kollégáé" }));
+    save();
+    expect(await bar.findByRole("alert")).toHaveTextContent(
+      "Ugyanazt más is módosította",
+    );
+    save();
+    expect(write).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Ezt veszem át" }));
+    expect(screen.getByDisplayValue("Kollégáé")).toBeVisible();
+    await screen.findByText("Mentve");
+    // The decision is over: a later edit of the same field is saved again.
+    write.mockResolvedValue(result);
+    type("Kollégáé", "Közös");
+    save();
+    await waitFor(() =>
+      expect(write).toHaveBeenLastCalledWith(expect.any(String), "PUT", 3, {
+        entity: { ...entity, summary: "Közös" },
+      }),
+    );
+  });
+
+  it("saves the own text once the editor chose it", async () => {
+    others(2, 1);
+    const write = editor()
+      .mockRejectedValueOnce(conflict())
+      .mockResolvedValue(result);
+    await findBar();
     type(entity.summary, "Saját");
     vi.mocked(api.read).mockResolvedValue(saved(3, { summary: "Kollégáé" }));
     save();
     fireEvent.click(
-      await screen.findByRole("button", { name: "Ezt veszem át" }),
+      await screen.findByRole("button", { name: "Ezt tartom meg" }),
     );
-    expect(screen.getByDisplayValue("Kollégáé")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Mentés" })).toBeDisabled();
-    expect(write).toHaveBeenCalledTimes(1);
+    save();
+    await waitFor(() =>
+      expect(write).toHaveBeenLastCalledWith(expect.any(String), "PUT", 3, {
+        entity: { ...entity, summary: "Saját" },
+      }),
+    );
+  });
+});
+
+describe("history beside the form", () => {
+  it("lists the latest four entries and restores from the full dialog", async () => {
+    const write = editor().mockResolvedValue(answer);
+    const record = (id: number, changes = {}): api.RevisionRecord => ({
+      id,
+      action: "draft",
+      author: "Test Anna",
+      created_at: "2026-12-29T10:00:00Z",
+      message: "",
+      content: entity,
+      live: false,
+      latest: id === 9,
+      published_revision: null,
+      saves: 1,
+      ...changes,
+    });
+    vi.mocked(api.revisionHistory).mockResolvedValue({
+      revision: 2,
+      data: [record(9, { saves: 12 }), ...[8, 7, 6, 5].map((id) => record(id))],
+    });
+    await findBar();
+    const panel = within(screen.getByRole("region", { name: "Előzmények" }));
+    await panel.findByText("Piszkozat mentése · 12 mentés");
+    expect(panel.getAllByRole("listitem")).toHaveLength(4);
+    fireEvent.click(
+      panel.getByRole("button", { name: "Összes változat és visszaállítás…" }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.click((await dialog.findAllByRole("radio"))[4]);
+    fireEvent.click(
+      dialog.getByRole("button", { name: "Visszaállítás piszkozatként" }),
+    );
+    await waitFor(() =>
+      expect(write).toHaveBeenCalledWith(
+        "BPS-JOLLET/revisions/5/restore/",
+        "POST",
+        2,
+        {},
+      ),
+    );
   });
 });

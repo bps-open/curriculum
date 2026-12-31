@@ -16,6 +16,7 @@ export function AdminFormPage({
   asideLabel,
   saveBar,
   alert,
+  wide = false,
   className,
   children,
 }: {
@@ -29,6 +30,8 @@ export function AdminFormPage({
   alert?: ReactNode;
   /** SaveBar. Where the draft saves itself, PublishBar stands in the header instead. */
   saveBar?: ReactNode;
+  /** For a list with its detail or a table: the fields take the whole width. */
+  wide?: boolean;
   className?: string;
   /** The form: FormSection blocks inside a <form>. */
   children: ReactNode;
@@ -41,7 +44,7 @@ export function AdminFormPage({
         {header}
         {navigation?.pages && <div className="md:hidden">{navigation.pages}</div>}
         <div className="flex min-w-0 flex-col gap-8 pt-2 @min-[1144px]:flex-row @min-[1144px]:items-start @min-[1144px]:gap-6">
-          <div className="flex w-full min-w-0 max-w-3xl flex-col gap-8">
+          <div className={cn("flex w-full min-w-0 flex-col gap-8", !wide && "max-w-3xl")}>
             {children}
             {alert}
           </div>

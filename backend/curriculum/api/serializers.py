@@ -113,7 +113,17 @@ class RevisionActionSerializer(serializers.Serializer):
 
 
 class PublishSerializer(RevisionActionSerializer):
+    # The audience of never published items. Without visibilities it also
+    # overrides the audience of every selected item.
     visibility = serializers.ChoiceField(choices=["public", "internal"])
+    visibilities = serializers.DictField(
+        child=serializers.ChoiceField(choices=["public", "internal"]),
+        required=False,
+        help_text=(
+            "New audience by entity reference. When sent, even empty, a published item "
+            "that is not listed keeps its own audience."
+        ),
+    )
     dry_run = serializers.BooleanField(required=False, default=False)
 
 
@@ -133,10 +143,19 @@ class SharedLessonSerializer(serializers.Serializer):
     modules = serializers.ListField(child=serializers.CharField())
 
 
+class PublicationAudienceSerializer(serializers.Serializer):
+    reference = serializers.CharField()
+    visibility = serializers.CharField()
+    previous = serializers.CharField(
+        allow_null=True, help_text="Audience until now; null when it was never published."
+    )
+
+
 class PublicationPlanSerializer(serializers.Serializer):
     references = serializers.ListField(child=serializers.CharField())
     dependencies = serializers.ListField(child=serializers.CharField())
     shared_lessons = SharedLessonSerializer(many=True)
+    audiences = PublicationAudienceSerializer(many=True, required=False)
     errors = serializers.ListField(child=serializers.CharField())
 
 

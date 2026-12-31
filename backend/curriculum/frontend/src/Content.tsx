@@ -1,7 +1,18 @@
 import { isHtml, toolDocument, ResourceLinks, ToolHtml } from "./ToolContent";
-import { Button, Field, Select, Textarea, Input } from "@bps/ui/react";
+import {
+  AdminFormPage,
+  AdminPageHeader,
+  Button,
+  Field,
+  Input,
+  PublishBar,
+  Select,
+  Textarea,
+  useAutosave,
+} from "@bps/ui/react";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -10,8 +21,15 @@ import {
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Markdown from "./ScopedMarkdown";
-import { Plus, Undo2, Redo2 } from "lucide-react";
-import { ApiError, type Envelope, read, reportPresence, write } from "./api";
+import { Plus } from "lucide-react";
+import {
+  ApiError,
+  atLatest,
+  type Envelope,
+  read,
+  reportPresence,
+  write,
+} from "./api";
 import {
   type Choice,
   fieldLabel,
@@ -29,7 +47,7 @@ import {
 } from "./model";
 import { base, guardNavigation, navigate } from "./router";
 import { Provenance } from "./OriginLabels";
-import { ModuleEditor, type EditorState } from "./ModuleEditor";
+import { idle, ModuleEditor, type EditorState } from "./ModuleEditor";
 import { EntityFields } from "./EntityFields";
 import { strandLevel } from "./CurriculumTree";
 import { StrandEditor } from "./StrandEditor";
@@ -43,10 +61,12 @@ import {
 } from "./CurriculumImages";
 import { useDraftHistory } from "./useDraftHistory";
 import {
+  changedReferences,
+  HistoryPanel,
   PublicationBadge,
   PublishDialog,
-  RevisionHistory,
   useRevisionStates,
+  WithdrawDialog,
 } from "./Publication";
 
 /** Texts every reader view, the EQ table and the PDF render as Markdown. */
@@ -80,7 +100,6 @@ type EditorProps = {
   /** The whole curriculum; strands are edited in its tree. */
   doc?: Document;
   onStateChange?: (state: EditorState) => void;
-  onSaved?: () => Promise<void>;
 };
 /** Preserve the legacy marker in migrated drafts until explicit publication. */
 export const draftFlag = "x-bps-draft";
@@ -97,7 +116,6 @@ export function Content({
   embedded,
   doc,
   onStateChange,
-  onSaved,
 }: EditorProps) {
   const query = useQuery({
     queryKey: ["curriculum", code, "entity", kind, slug, editing],
@@ -131,23 +149,44 @@ export function Content({
         embedded={embedded}
         doc={doc}
         onStateChange={onStateChange}
-        onSaved={onSaved}
       />
     </>
   );
 }
-/** The bar's height changes with its messages; sticky toolbars and scrolling follow it. */
-function trackSaveBarHeight(bar: HTMLElement | null) {
-  const main = bar?.closest("main");
-  if (!bar || !main) return;
-  const observer = new ResizeObserver(() =>
-    main.style.setProperty("--sticky-top", `${bar.offsetHeight}px`),
+/** Raised inside a save: the same field changed elsewhere, so the editor decides. */
+export class SaveConflict extends Error {}
+export const isSaveConflict = (error: unknown) => error instanceof SaveConflict;
+/** Colleagues see "most módosítja" this long after the last change. */
+const EDITING_MS = 30_000;
+/** Reading the whole curriculum again costs far more than saving one item. */
+const REFRESH_MS = 10_000;
+
+/** After a save: publication states at once, everything else in a quiet moment. */
+export function useSavedRefresh(code: string) {
+  const client = useQueryClient();
+  const timer = useRef<number>(undefined);
+  const refresh = useCallback(() => {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    return client.invalidateQueries({ queryKey: ["curriculum", code] });
+  }, [client, code]);
+  useEffect(
+    () => () => {
+      if (timer.current !== undefined) void refresh();
+    },
+    [refresh],
   );
-  observer.observe(bar);
-  return () => {
-    observer.disconnect();
-    main.style.removeProperty("--sticky-top");
-  };
+  return useCallback(() => {
+    void client.invalidateQueries({
+      queryKey: ["curriculum", code, "revisions"],
+    });
+    void client.invalidateQueries({
+      queryKey: ["curriculum", code],
+      refetchType: "none",
+    });
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => void refresh(), REFRESH_MS);
+  }, [client, code, refresh]);
 }
 
 function EntityDocument({
@@ -164,7 +203,6 @@ function EntityDocument({
   embedded = false,
   doc,
   onStateChange,
-  onSaved,
 }: {
   initial: any;
   revision: number;
@@ -179,7 +217,6 @@ function EntityDocument({
   embedded?: boolean;
   doc?: Document;
   onStateChange?: (state: EditorState) => void;
-  onSaved?: () => Promise<void>;
 }) {
   const history = useDraftHistory(initial);
   const draft = history.value;
@@ -187,17 +224,28 @@ function EntityDocument({
   const reference = `${draft.type}/${draft.id}`;
   const states = useRevisionStates(code, editing);
   const publication = states.data?.data[reference];
-  const [publishRevision, setPublishRevision] = useState<number>();
+  const [dialog, setDialog] = useState<
+    "publish" | "audience" | "discard" | "unpublish"
+  >();
   const [original, setOriginal] = useState(initial);
-  const hasDraft =
-    publication?.has_unpublished_changes ||
-    (original.type === "unit" &&
-      Array.isArray(original.lessons) &&
-      original.lessons.some(
-        (slot: unknown) =>
-          typeof slot === "string" &&
-          states.data?.data[`lesson/${slot}`]?.has_unpublished_changes,
-      ));
+  // A module is published together with its lessons.
+  const candidates = [
+    { reference, name: draft.name },
+    ...(draft.type === "unit"
+      ? [
+          ...new Set<string>(
+            (draft.lessons ?? []).filter(
+              (slot: unknown) => typeof slot === "string",
+            ),
+          ),
+        ].map((id) => ({
+          reference: `lesson/${id}`,
+          name:
+            choices.find((c) => c.reference === `lesson/${id}`)?.name ?? id,
+        }))
+      : []),
+  ];
+  const changed = changedReferences(states.data?.data, candidates);
   const previewParams = new URLSearchParams(window.location.search);
   previewParams.delete("view");
   previewParams.delete("editing");
@@ -206,16 +254,16 @@ function EntityDocument({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | Error>();
   const [message, setMessage] = useState("");
+  const [removed, setRemoved] = useState<string[]>([]);
   const [conflicts, setConflicts] = useState<string[]>([]);
   const [remote, setRemote] = useState<any>();
   const client = useQueryClient();
   const [moduleActive, setModuleActive] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const blocked = uploading || busy || moduleActive || publishRevision !== undefined;
-  const dirty = JSON.stringify(draft) !== JSON.stringify(original);
+  // Saving does not block typing: a disabled field would lose the cursor.
+  const blocked = uploading || busy || moduleActive || dialog !== undefined;
   // An opened goal is not part of the draft until it is finished.
   const [goalOpen, setGoalOpen] = useState(false);
-  useDirty(dirty || uploading || goalOpen);
   const defs = schema?.$defs ?? {};
   const properties =
     defs[draft.type.charAt(0).toUpperCase() + draft.type.slice(1)]
@@ -223,13 +271,63 @@ function EntityDocument({
   const [notice, setNotice] = useState("");
   const path = code + "/entities/" + draft.type + "/" + draft.id + "/";
   // An answer from the server may arrive after more typing; it must meet the latest text.
-  const latest = useRef({ draft, original, revision, blocked });
+  const latest = useRef({ draft, blocked });
   useEffect(() => {
-    latest.current = { draft, original, revision, blocked };
+    latest.current = { draft, blocked };
   });
+  // The next save may start before React renders the result of this one.
+  const server = useRef({ value: initial, revision: initialRevision });
+  function settle(value: any, at: number) {
+    server.current = { value, revision: at };
+    setOriginal(value);
+    setRevision(at);
+  }
+  const openConflicts = conflicts.filter(
+    (key) => JSON.stringify(draft[key]) !== JSON.stringify(remote?.[key]),
+  );
+  const incomplete =
+    draft.type === "strand" && JSON.stringify(draft) !== JSON.stringify(original)
+      ? incompleteGoals(draft)
+      : [];
+  const pauseReason = openConflicts.length
+    ? "Ugyanazt más is módosította. Válassz fent a két változat közül, utána folytatjuk a mentést."
+    : goalOpen
+      ? "Fejezd be a megnyitott célt, utána folytatjuk a mentést."
+      : incomplete.length
+        ? "Van cél szöveg nélkül. Egészítsd ki, utána folytatjuk a mentést: " +
+          incomplete.map((goal) => goal.text.trim() || "új cél").join(" · ")
+        : uploading
+          ? "A feltöltés végén folytatjuk a mentést."
+          : "";
+  const { status, savedAt, dirty, flush, markSaved } = useAutosave({
+    value: draft,
+    save,
+    savedAt: publication?.saved_at,
+    isConflict: isSaveConflict,
+    paused: !!pauseReason,
+  });
+  const leaving = useDirty(dirty || uploading || goalOpen);
+  const refreshLater = useSavedRefresh(code);
+  // The conflict is over once no field differs, whoever's text was kept.
+  const inConflict = openConflicts.length > 0;
+  useEffect(() => {
+    if (inConflict) return;
+    setConflicts((old) => (old.length ? [] : old));
+    markSaved(server.current.value);
+  }, [inConflict, markSaved]);
+  const editedAt = useRef(0);
+  const firstDraft = useRef(draft);
+  useEffect(() => {
+    if (draft !== firstDraft.current && dirty) editedAt.current = Date.now();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of the text counts
+  }, [draft]);
   const presence = useQuery({
     queryKey: ["curriculum-presence", path],
-    queryFn: () => reportPresence(path, dirty),
+    queryFn: () =>
+      reportPresence(
+        path,
+        dirty || Date.now() - editedAt.current < EDITING_MS,
+      ),
     enabled: editing,
     retry: false,
     gcTime: 0,
@@ -237,15 +335,12 @@ function EntityDocument({
     refetchIntervalInBackground: true,
   });
   const seen = presence.data;
-  const openConflicts = conflicts.filter(
-    (key) => JSON.stringify(draft[key]) !== JSON.stringify(remote?.[key]),
-  );
   /** Puts the local changes on top of a newer saved version. */
   function rebase(
     next: Envelope<{ entity: any }>,
-    from = latest.current.original,
-    local = latest.current.draft,
   ) {
+    const from = server.current.value;
+    const local = latest.current.draft;
     const saved = toolDocument(next.data.entity);
     const merged = mergeFields(from, local, saved);
     const arrived = Object.keys({ ...from, ...saved }).filter(
@@ -269,8 +364,10 @@ function EntityDocument({
     // An undecided field stays undecided when yet another save arrives.
     setConflicts((old) => [...new Set([...old, ...merged.conflicts])]);
     setRemote(saved);
-    setOriginal(saved);
-    setRevision(next.revision);
+    settle(saved, next.revision);
+    // Nothing of our own is left to save.
+    if (JSON.stringify(merged.result) === JSON.stringify(saved))
+      markSaved(saved);
     if (arrived.length)
       setNotice(
         "Más mentése megjelent: " +
@@ -283,121 +380,104 @@ function EntityDocument({
     if (!seen || blocked || seen.revision <= revision) return;
     if (seen.entity_revision <= revision) {
       // Only other items changed, so this one can be saved on the new revision.
-      setRevision(seen.revision);
+      settle(server.current.value, seen.revision);
       return;
     }
     read<Envelope<{ entity: any }>>(path, true).then(
       (next) => {
-        const now = latest.current;
-        if (!now.blocked && next.revision > now.revision) rebase(next);
+        if (
+          !latest.current.blocked &&
+          next.revision > server.current.revision
+        )
+          rebase(next);
       },
       () => {}, // The next report tries again.
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per server answer
   }, [presence.dataUpdatedAt, blocked, revision]);
   useEffect(() => {
-    onStateChange?.({ dirty, busy });
-  }, [dirty, busy, onStateChange]);
-  useEffect(
-    () => () => onStateChange?.({ dirty: false, busy: false }),
-    [onStateChange],
-  );
+    onStateChange?.({ busy, flush });
+  }, [busy, flush, onStateChange]);
+  useEffect(() => () => onStateChange?.(idle), [onStateChange]);
   const formatted = useMemo(
     () => ({ code, fields: formattedFields[draft.type] ?? [] }),
     [code, draft.type],
   );
-  async function save(value = draft) {
-    setBusy(true);
-    setError(undefined);
-    setNotice("");
+  /** One automatic save. Rejects unless the whole value reached the server. */
+  async function save(value: any) {
+    const before = server.current;
+    if (JSON.stringify(value) === JSON.stringify(before.value)) return;
+    const gone = Object.keys(before.value).filter((key) => !(key in value));
     try {
-      let from = original,
-        at = revision;
       for (let attempt = 1; ; attempt++) {
         try {
-          const result = await write(path, "PUT", at, { entity: value });
-          at = result.revision;
-          setRevision(at);
+          const result = await write(
+            path,
+            "PUT",
+            server.current.revision,
+            { entity: value },
+          );
+          settle(value, result.revision);
           break;
         } catch (e) {
           if (!(e instanceof ApiError && e.status === 409) || attempt === 4)
             throw e;
         }
         // Someone saved meanwhile. Different fields merge, the same one is asked.
-        const next = await read<Envelope<{ entity: any }>>(path, true);
-        const merged = rebase(next, from, value);
-        if (merged.conflicts.length) return;
+        const merged = rebase(await read<Envelope<{ entity: any }>>(path, true));
+        if (merged.conflicts.length) throw new SaveConflict();
         value = merged.result;
-        from = toolDocument(next.data.entity);
-        at = next.revision;
       }
-      setOriginal(structuredClone(value));
-      if (value !== draft) setDraft(structuredClone(value));
-      setConflicts([]);
-      setMessage("Piszkozat mentve.");
-      void client.invalidateQueries({ queryKey: ["curriculum", code] });
-      await onSaved?.();
-      return at;
     } catch (e) {
-      setError(e as Error);
-    } finally {
-      setBusy(false);
+      if (!isSaveConflict(e)) setError(e as Error);
+      throw e;
     }
-  }
-  async function startPublish() {
-    if (dirty) {
-      const at = await save();
-      if (at !== undefined) setPublishRevision(at);
-      return;
-    }
-    setBusy(true);
     setError(undefined);
-    try {
-      // A lesson may have been saved since this module last reported presence.
-      const current = await read<Envelope<{ entity: any }>>(path, true);
-      rebase(current);
-      setPublishRevision(current.revision);
-    } catch (e) {
-      setError(e as Error);
-    } finally {
-      setBusy(false);
-    }
+    setMessage("");
+    if (gone.length) setRemoved((old) => [...new Set([...old, ...gone])]);
+    // Reopening the item starts from this text, not from the first answer.
+    client.setQueryData<Envelope<{ entity: any; backlinks: Choice[] }>>(
+      ["curriculum", code, "entity", draft.type, draft.id, true],
+      (old) =>
+        old && {
+          ...old,
+          revision: server.current.revision,
+          data: { ...old.data, entity: value },
+        },
+    );
+    refreshLater();
+  }
+  /** Dialogs speak about what is on the server, so everything is saved first. */
+  async function openDialog(next: NonNullable<typeof dialog>) {
+    const saved = await flush();
+    if (!saved && next !== "discard") return;
+    await states.refetch();
+    setNotice("");
+    setDialog(next);
+  }
+  async function openPreview() {
+    if (!(await flush())) return;
+    leaving();
+    window.location.assign(
+      base(code, false) +
+        reference +
+        "/?" +
+        previewParams.toString() +
+        (embedded ? "" : window.location.hash),
+    );
   }
   async function updateFromServer() {
     const current = await read<Envelope<{ entity: any }>>(path, true);
-    history.reset(toolDocument(current.data.entity));
-    setOriginal(toolDocument(current.data.entity));
-    setRevision(current.revision);
+    const value = toolDocument(current.data.entity);
+    history.reset(value);
+    settle(value, current.revision);
+    markSaved(value);
     setConflicts([]);
+    setRemoved([]);
+    setError(undefined);
     // The entity and revision are already current. Refresh other projections without
     // holding the publication dialog open until the entire curriculum reloads.
     void client.invalidateQueries({ queryKey: ["curriculum", code] });
-    await onSaved?.();
-  }
-  async function changePublication(action: "discard" | "unpublish") {
-    if (
-      !window.confirm(
-        action === "discard"
-          ? "Elveted a mentett piszkozatot és visszatérsz a közzétett változathoz?"
-          : "Visszavonod a közzétételt? A mentett piszkozat megmarad.",
-      )
-    )
-      return;
-    setBusy(true);
-    setError(undefined);
-    try {
-      await write(`${code}/${action}/`, "POST", revision, {
-        references: [reference],
-      });
-      await updateFromServer();
-      setMessage(
-        action === "discard" ? "Piszkozat elvetve." : "Közzététel visszavonva.",
-      );
-    } catch (e) {
-      setError(e as Error);
-    } finally {
-      setBusy(false);
-    }
   }
   async function refresh() {
     setBusy(true);
@@ -412,25 +492,24 @@ function EntityDocument({
     }
   }
   function resolve(key: string, own: boolean) {
-    if (!own) setDraft((old: any) => ({ ...old, [key]: remote[key] }));
+    if (!own)
+      setDraft((old: any) => {
+        const next = { ...old, [key]: remote[key] };
+        if (!(key in remote)) delete next[key];
+        return next;
+      });
     setConflicts(conflicts.filter((k) => k !== key));
   }
   async function review(field: string) {
+    if (!(await flush())) return;
     setBusy(true);
     try {
-      await write(code + "/reviews/", "POST", revision, {
-        reference: draft.type + "/" + draft.id,
-        field,
-      });
-      setMessage("Az átnézést rögzítettük.");
-      await client.invalidateQueries({ queryKey: ["curriculum", code] });
-      const current = await read<Envelope<{ entity: any }>>(
-        code + "/entities/" + draft.type + "/" + draft.id + "/",
-        true,
+      await atLatest(server.current.revision, (at) =>
+        write(code + "/reviews/", "POST", at, { reference, field }),
       );
-      history.reset(toolDocument(current.data.entity));
-      setOriginal(toolDocument(current.data.entity));
-      setRevision(current.revision);
+      await client.invalidateQueries({ queryKey: ["curriculum", code] });
+      await updateFromServer();
+      setMessage("Az átnézést rögzítettük.");
     } catch (e) {
       setError(e as Error);
     } finally {
@@ -442,11 +521,10 @@ function EntityDocument({
   ].filter(
     (key) => JSON.stringify(original[key]) !== JSON.stringify(draft[key]),
   );
-  const removedFields = changedFields.filter(
+  // Still named after the automatic save, until the field is back.
+  const removedFields = [...new Set([...removed, ...changedFields])].filter(
     (key) => !Object.hasOwn(draft, key),
   );
-  const incomplete =
-    dirty && draft.type === "strand" ? incompleteGoals(draft) : [];
   const groupedFields = (
     <FormattedTextContext.Provider value={formatted}>
       <EntityFields
@@ -463,222 +541,163 @@ function EntityDocument({
       />
     </FormattedTextContext.Provider>
   );
-  return (
-    <div
-      className={
-        embedded ? "entity-document embedded-lesson" : "entity-document"
-      }
-      data-kind={draft.type}
-    >
-      {editing && !moduleActive && (
-        <section
-          ref={trackSaveBarHeight}
-          className="entity-save-bar"
-          aria-label={embedded ? "Foglalkozás mentése" : "Adatlap mentése"}
-          data-dirty={dirty}
-        >
-          <div className="entity-save-state" role="status" aria-live="polite">
-            <strong>
-              {busy
-                ? "Mentés folyamatban…"
-                : dirty
-                  ? "Nem mentett módosítások"
-                  : "Minden módosítás elmentve"}
-            </strong>
-            <div>
-              <PublicationBadge state={publication} />
-            </div>
-            {states.error && (
-              <p role="alert">
-                A közzétételi állapot nem tölthető be: {states.error.message}
-              </p>
-            )}
-            {!dirty && message && <p>{message}</p>}
-            {removedFields.length > 0 && (
-              <p>
-                Eltávolítva:{" "}
-                {removedFields
-                  .map((key) => fieldLabel(key, properties[key]))
-                  .join(", ")}
-              </p>
-            )}
-            {notice && <p>{notice}</p>}
-            {openConflicts.length > 0 && (
-              <p className="text-destructive">
-                Ugyanazt más is módosította. Válassz lejjebb a két változat
-                közül, utána menthetsz.
-              </p>
-            )}
-            {incomplete.length > 0 && (
-              <p className="text-destructive">
-                Mentés előtt egészítsd ki:{" "}
-                {incomplete
-                  .map((goal) => goal.text.trim() || "új cél")
-                  .join(" · ")}
-              </p>
-            )}
-            {goalOpen && <p>Mentéshez előbb fejezd be a megnyitott célt.</p>}
-            {!!seen?.editors.length && (
-              <p>
-                {seen.editors
-                  .map(
-                    ({ name, dirty }) =>
-                      name + (dirty ? " most módosítja" : " is megnyitotta"),
-                  )
-                  .join(" · ")}
-              </p>
-            )}
-            {error && (
-              <p role="alert" className="text-destructive">
-                A mentést nem sikerült visszaigazolni: {error.message} A
-                módosításaid megmaradtak.
-              </p>
-            )}
-          </div>
-          <div className="entity-save-actions">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              title="Visszavonás"
-              aria-label="Visszavonás"
-              disabled={blocked || goalOpen || !history.canUndo}
-              onClick={() => {
-                history.undo();
-                setMessage("");
-              }}
-            >
-              <Undo2 size={16} aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              title="Újra"
-              aria-label="Újra"
-              disabled={blocked || goalOpen || !history.canRedo}
-              onClick={() => {
-                history.redo();
-                setMessage("");
-              }}
-            >
-              <Redo2 size={16} aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              disabled={
-                blocked ||
-                !dirty ||
-                openConflicts.length > 0 ||
-                incomplete.length > 0 ||
-                goalOpen
-              }
-              onClick={() => void save()}
-            >
-              {busy ? "Mentés…" : "Mentés"}
-            </Button>
-            {hasDraft && (
-              <Button type="button" variant="outline" size="sm" asChild>
-                <a
-                  href={
-                    base(code, false) +
-                    reference +
-                    "/?" +
-                    previewParams.toString() +
-                    (embedded ? "" : window.location.hash)
-                  }
-                  onClick={(event) => {
-                    if (dirty || blocked) {
-                      event.preventDefault();
-                      setError(
-                        new Error("Előnézet előtt mentsd a módosításokat."),
-                      );
-                    }
-                  }}
-                >
-                  Előnézet
-                </a>
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              disabled={
-                blocked ||
-                !publication ||
-                openConflicts.length > 0 ||
-                incomplete.length > 0 ||
-                goalOpen
-              }
-              onClick={() => void startPublish()}
-            >
-              Mentés és közzététel
-            </Button>
-            {publication?.live && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={blocked || dirty}
-                onClick={() => void changePublication("unpublish")}
+  const level =
+    (draft.type === "strand" &&
+      strandLevel(
+        draft,
+        choices.find((c) => c.reference === `strand/${draft.id}`)?.level,
+      )) ||
+    kinds[draft.type];
+  const closeButton = (
+    <Button type="button" variant="outline" size="sm" onClick={close}>
+      {backLabel}
+    </Button>
+  );
+  const references = (
+    <>
+      {!embedded && (
+        <section className="section">
+          <h2>Innen hivatkoznak rá</h2>
+          {!backlinks.length ? (
+            <p className="muted">Nincs másik elemben hivatkozás.</p>
+          ) : (
+            backlinks.map((link: any) => (
+              <a
+                className="list-row text-link"
+                key={link.reference}
+                href={
+                  base(code, editing) +
+                  (link.reference === "curriculum"
+                    ? editing
+                      ? "?view=metadata"
+                      : ""
+                    : link.reference + "/")
+                }
               >
-                Közzététel visszavonása
-              </Button>
-            )}
-            {publication?.live_revision &&
-              publication.has_unpublished_changes && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={blocked || dirty}
-                  onClick={() => void changePublication("discard")}
-                >
-                  Piszkozat elvetése
-                </Button>
-              )}
-            <RevisionHistory
-              code={code}
-              reference={reference}
-              disabled={blocked || dirty}
-              onUpdated={updateFromServer}
-            />
-          </div>
+                {link.name}
+              </a>
+            ))
+          )}
         </section>
       )}
-      {publishRevision !== undefined && (
-        <PublishDialog
-          code={code}
-          revision={publishRevision}
-          initial={[reference]}
-          candidates={[
-            { reference, name: draft.name },
-            ...(draft.type === "unit"
-              ? [
-                  ...new Set<string>(
-                    (draft.lessons ?? []).filter(
-                      (slot: unknown) => typeof slot === "string",
-                    ),
-                  ),
-                ].map((id) => ({
-                  reference: `lesson/${id}`,
-                  name:
-                    choices.find((c) => c.reference === `lesson/${id}`)?.name ??
-                    id,
-                }))
-              : []),
-          ]}
-          audience={
-            publication?.visibility ??
-            (draft.visibility === "public" ? "public" : "internal")
-          }
-          close={() => setPublishRevision(undefined)}
-          done={async () => {
-            await updateFromServer();
-            setMessage("Közzétéve.");
-          }}
-        />
-      )}
+    </>
+  );
+  if (!editing)
+    return (
+      <div className="entity-document" data-kind={draft.type}>
+        <div className="page-heading">
+          <div>
+            <p className="eyebrow">{level}</p>
+            {embedded ? <h3>{draft.name}</h3> : <h1>{draft.name}</h1>}
+          </div>
+          {closeButton}
+        </div>
+        <Provenance entity={original} />
+        <ReadEntity entity={initial} code={code} />
+        {references}
+      </div>
+    );
+  const notices = [
+    message,
+    removedFields.length > 0 &&
+      `Eltávolítva: ${removedFields
+        .map((key) => fieldLabel(key, properties[key]))
+        .join(", ")}`,
+    notice,
+    seen?.editors
+      .map(
+        ({ name, dirty }) =>
+          name + (dirty ? " most módosítja" : " is megnyitotta"),
+      )
+      .join(" · "),
+    states.error &&
+      `A közzétételi állapot nem tölthető be: ${states.error.message}`,
+  ].filter(Boolean);
+  const live = !!publication?.live;
+  const bar = (
+    <PublishBar
+      label={embedded ? "Foglalkozás mentése" : "Adatlap mentése"}
+      state={
+        status !== "saved"
+          ? status
+          : live && !changed.length
+            ? "published"
+            : "draft"
+      }
+      savedAt={savedAt}
+      hasPublished={publication?.live}
+      // The breadcrumb names the page, not the lesson opened in it.
+      item={embedded && draft.name}
+      message={
+        status === "failed"
+          ? `A mentést nem sikerült visszaigazolni: ${error?.message ?? ""} A módosításaid megmaradtak, újra próbáljuk.`
+          : pauseReason || undefined
+      }
+      notice={
+        notices.length > 0 &&
+        notices.map((text, index) => <p key={index}>{text}</p>)
+      }
+      onPublish={() => void openDialog("publish")}
+      onPreview={() => void openPreview()}
+      onDiscard={
+        live && publication?.has_unpublished_changes
+          ? () => void openDialog("discard")
+          : undefined
+      }
+      onChangeAudience={() => void openDialog("audience")}
+      onUnpublish={live ? () => void openDialog("unpublish") : undefined}
+      onUndo={() => {
+        history.undo();
+        setMessage("");
+      }}
+      canUndo={!blocked && !goalOpen && history.canUndo}
+      onRedo={() => {
+        history.redo();
+        setMessage("");
+      }}
+      canRedo={!blocked && !goalOpen && history.canRedo}
+    />
+  );
+  const versions = (
+    <HistoryPanel
+      code={code}
+      reference={reference}
+      disabled={blocked}
+      beforeOpen={flush}
+      onUpdated={updateFromServer}
+    />
+  );
+  const dialogs = (dialog === "publish" || dialog === "audience") ? (
+    <PublishDialog
+      code={code}
+      main={reference}
+      title={dialog === "audience" ? "Közönség módosítása" : undefined}
+      initial={
+        dialog === "publish" && changed.length ? changed : [reference]
+      }
+      candidates={dialog === "audience" ? candidates.slice(0, 1) : candidates}
+      close={() => setDialog(undefined)}
+      done={async () => {
+        await updateFromServer();
+        setMessage("Közzétéve.");
+      }}
+    />
+  ) : dialog ? (
+    <WithdrawDialog
+      code={code}
+      action={dialog}
+      items={candidates.slice(0, 1)}
+      close={() => setDialog(undefined)}
+      done={async () => {
+        await updateFromServer();
+        setMessage(
+          dialog === "discard" ? "Piszkozat elvetve." : "Közzététel visszavonva.",
+        );
+      }}
+    />
+  ) : null;
+  const fields = (
+    <>
       {openConflicts.map((key) => (
         <section className="conflict" key={key}>
           <h3>{fieldLabel(key, properties[key])}: mindketten módosítottátok</h3>
@@ -720,23 +739,6 @@ function EntityDocument({
           </div>
         </section>
       ))}
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">
-            {(draft.type === "strand" &&
-              strandLevel(
-                draft,
-                choices.find((c) => c.reference === `strand/${draft.id}`)
-                  ?.level,
-              )) ||
-              kinds[draft.type]}{" "}
-          </p>
-          {embedded ? <h3>{draft.name}</h3> : <h1>{draft.name}</h1>}
-        </div>
-        <Button variant={"outline"} size={"sm"} onClick={close}>
-          {backLabel}
-        </Button>
-      </div>
       <Provenance entity={original} />
       {embedded &&
         backlinks.filter((link) => link.reference.startsWith("unit/")).length >
@@ -746,13 +748,10 @@ function EntityDocument({
             megjelenhet közzétételkor.
           </p>
         )}
-      {editing ? (
-        <>
           {draft.type === "unit" ? (
             <ModuleEditor
               unit={draft}
-              revision={revision}
-              dirty={dirty}
+              flush={flush}
               disabled={busy}
               choices={choices}
               onChange={setDraft}
@@ -766,7 +765,7 @@ function EntityDocument({
                 return value;
               }}
               form={groupedFields}
-              renderLesson={(id, closeLesson, state, saved) => (
+              renderLesson={(id, closeLesson, state) => (
                 <Content
                   code={code}
                   kind="lesson"
@@ -780,7 +779,6 @@ function EntityDocument({
                   close={closeLesson}
                   backLabel="Részletező bezárása"
                   onStateChange={state}
-                  onSaved={saved}
                 />
               )}
               renderNewLesson={(created, cancel) => (
@@ -855,7 +853,7 @@ function EntityDocument({
                   <Button
                     variant={"outline"}
                     size={"sm"}
-                    disabled={blocked || dirty}
+                    disabled={blocked}
                     onClick={() => void review(field)}
                   >
                     Ellenőriztem
@@ -875,36 +873,54 @@ function EntityDocument({
               Friss változat összehasonlítása
             </Button>
           )}
-        </>
-      ) : (
-        <ReadEntity entity={initial} code={code} />
-      )}
-      {!embedded && (
-        <section className="section">
-          <h2>Innen hivatkoznak rá</h2>
-          {!backlinks.length ? (
-            <p className="muted">Nincs másik elemben hivatkozás.</p>
-          ) : (
-            backlinks.map((link: any) => (
-              <a
-                className="list-row text-link"
-                key={link.reference}
-                href={
-                  base(code, editing) +
-                  (link.reference === "curriculum"
-                    ? editing
-                      ? "?view=metadata"
-                      : ""
-                    : link.reference + "/")
-                }
-              >
-                {link.name}
-              </a>
-            ))
-          )}
-        </section>
-      )}
-    </div>
+    </>
+  );
+  const badge = <PublicationBadge state={publication} />;
+  if (embedded)
+    return (
+      <div
+        className="entity-document embedded-lesson"
+        data-kind={draft.type}
+      >
+        {bar}
+        <div className="page-heading">
+          <div>
+            <p className="eyebrow">{level}</p>
+            <h3>{draft.name}</h3>
+            {badge}
+          </div>
+          {closeButton}
+        </div>
+        {fields}
+        <div className="section">{versions}</div>
+        {dialogs}
+      </div>
+    );
+  return (
+    <>
+      {/* An open lesson shows its own: that is what is being edited. */}
+      {!moduleActive && bar}
+      <AdminFormPage
+        className="entity-document"
+        wide={draft.type === "unit" || draft.type === "strand"}
+        header={
+          <AdminPageHeader
+            eyebrow={level}
+            title={draft.name}
+            status={badge}
+            actions={closeButton}
+          />
+        }
+        aside={moduleActive ? undefined : versions}
+        asideLabel="Az elem változatai"
+      >
+        <div data-kind={draft.type}>
+          {fields}
+          {references}
+        </div>
+      </AdminFormPage>
+      {dialogs}
+    </>
   );
 }
 export function ReadEntity({ entity, code }: { entity: any; code: string }) {

@@ -12,7 +12,9 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Choice } from "./SchemaForm";
 
-export type EditorState = { dirty: boolean; busy: boolean };
+/** `flush` saves what is still being typed; false when it could not. */
+export type EditorState = { busy: boolean; flush: () => Promise<boolean> };
+export const idle: EditorState = { busy: false, flush: async () => true };
 type Slot =
   string | { placeholder: true; sessionLabel?: string; note?: string };
 
@@ -23,8 +25,7 @@ function fillSlot(slots: Slot[], index: number | null, id: string) {
 }
 export function ModuleEditor({
   unit,
-  revision,
-  dirty,
+  flush,
   disabled,
   choices,
   onChange,
@@ -35,8 +36,8 @@ export function ModuleEditor({
   renderNewLesson,
 }: {
   unit: any;
-  revision: number;
-  dirty: boolean;
+  /** Saves the module itself. */
+  flush: () => Promise<boolean>;
   disabled: boolean;
   choices: Choice[];
   onChange: (value: any) => void;
@@ -47,7 +48,6 @@ export function ModuleEditor({
     id: string,
     close: () => void,
     state: (value: EditorState) => void,
-    saved: () => Promise<void>,
   ) => ReactNode;
   renderNewLesson: (
     created: (entity: any) => Promise<void>,
@@ -56,17 +56,16 @@ export function ModuleEditor({
 }) {
   const [view, setView] = useState<"module" | "lessons">("module");
   const [selected, setSelected] = useState<number | null>(null);
-  const [lessonState, setLessonState] = useState<EditorState>({
-    dirty: false,
-    busy: false,
-  });
+  const [lessonState, setLessonState] = useState(idle);
+  const [switching, setSwitching] = useState(false);
   const [addingAt, setAddingAt] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState("");
   const detail = useRef<HTMLElement>(null);
   const slots: Slot[] = unit.lessons ?? [];
   const active = selected !== null || creating;
-  const locked = disabled || active;
+  const waiting = disabled || switching || lessonState.busy;
+  const locked = disabled || switching || active;
   useEffect(() => {
     onActiveChange(active);
     return () => onActiveChange(false);
@@ -77,30 +76,35 @@ export function ModuleEditor({
     detail.current?.scrollIntoView({ block: "nearest" });
   }, [active, selected]);
 
-  function leaveLesson() {
-    if (lessonState.busy) return false;
-    if (
-      lessonState.dirty &&
-      !window.confirm(
-        "Nem mentett foglalkozásmódosításaid vannak. Eldobod őket?",
+  /** The next view opens only when nothing of this one is unsaved. */
+  async function switchTo(open: () => void) {
+    setSwitching(true);
+    try {
+      if (selected === null) {
+        if (!(await flush())) {
+          setNotice(
+            "A modul módosításai még nincsenek elmentve. Előbb oldd meg, amit a mentési sáv jelez.",
+          );
+          return;
+        }
+      } else if (
+        !(await lessonState.flush()) &&
+        !window.confirm(
+          "A foglalkozás módosításait nem sikerült elmenteni. Eldobod őket?",
+        )
       )
-    )
-      return false;
-    setSelected(null);
-    setLessonState({ dirty: false, busy: false });
-    return true;
+        return;
+      setNotice("");
+      open();
+    } finally {
+      setSwitching(false);
+    }
   }
   function select(index: number) {
-    if (disabled || selected === index) return;
-    if (dirty) {
-      setNotice("A foglalkozás megnyitása előtt mentsd a modul módosításait.");
-      return;
-    }
-    if (leaveLesson()) {
-      setSelected(index);
-      setNotice("");
-    }
+    if (waiting || selected === index) return;
+    void switchTo(() => setSelected(index));
   }
+  const closeLesson = () => void switchTo(() => setSelected(null));
   function changeSlots(next: Slot[]) {
     const removed = new Set(
       slots.filter((slot) => typeof slot === "string" && !next.includes(slot)),
@@ -112,7 +116,7 @@ export function ModuleEditor({
         lessons: section.lessons.filter((id: string) => !removed.has(id)),
       }));
     onChange(updated);
-    setNotice("A foglalkozáslista módosításait a modul Mentés gombja rögzíti.");
+    setNotice("");
   }
   function updatePlaceholder(
     index: number,
@@ -151,9 +155,7 @@ export function ModuleEditor({
     onChange({ ...fresh, lessons: next });
     setCreating(false);
     setAddingAt(null);
-    setNotice(
-      "A foglalkozás létrejött. A hozzárendelést a modul Mentés gombja rögzíti.",
-    );
+    setNotice("A foglalkozás létrejött, és bekerült a modulba.");
   }
   const selectedSlot = selected === null ? undefined : slots[selected];
   const available = choices.filter(
@@ -165,13 +167,18 @@ export function ModuleEditor({
         value={view}
         onValueChange={(next) => {
           if (next === "lessons") setView("lessons");
-          else if (leaveLesson()) setView("module");
+          else if (selected === null) setView("module");
+          else
+            void switchTo(() => {
+              setSelected(null);
+              setView("module");
+            });
         }}
       >
         <TabsList aria-label="Modulszerkesztő nézetei">
           <TabsTrigger
             value="module"
-            disabled={disabled || creating || lessonState.busy}
+            disabled={waiting || creating}
           >
             Moduladatlap
           </TabsTrigger>
@@ -216,7 +223,7 @@ export function ModuleEditor({
                           variant="ghost"
                           className="module-lesson-name"
                           aria-pressed={selected === index}
-                          disabled={disabled || creating || lessonState.busy}
+                          disabled={waiting || creating}
                           onClick={() => select(index)}
                         >
                           {name}
@@ -354,8 +361,8 @@ export function ModuleEditor({
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={locked || dirty}
-                    onClick={() => setCreating(true)}
+                    disabled={locked}
+                    onClick={() => void switchTo(() => setCreating(true))}
                   >
                     Új foglalkozás létrehozása
                   </Button>
@@ -368,11 +375,6 @@ export function ModuleEditor({
                     Mégse
                   </Button>
                 </div>
-                {dirty && (
-                  <p className="muted text-sm">
-                    Új foglalkozás létrehozása előtt mentsd a modult.
-                  </p>
-                )}
               </section>
             )}
           </section>
@@ -388,17 +390,8 @@ export function ModuleEditor({
                 setAddingAt(null);
               })
             ) : typeof selectedSlot === "string" ? (
-              <div key={`${selectedSlot}:${revision}`}>
-                {renderLesson(
-                  selectedSlot,
-                  () => {
-                    leaveLesson();
-                  },
-                  setLessonState,
-                  async () => {
-                    await reload();
-                  },
-                )}
+              <div key={selectedSlot}>
+                {renderLesson(selectedSlot, closeLesson, setLessonState)}
               </div>
             ) : (
               <>

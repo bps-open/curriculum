@@ -4,19 +4,32 @@ import {
   ContextSidebar,
   NavigationItem,
 } from "@bps/ui/react";
-import { Field, Select, Input, Button } from "@bps/ui/react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import {
+  AdminFormPage,
+  AdminPageHeader,
+  Button,
+  Field,
+  Input,
+  PublishBar,
+  PublishBarSlot,
+  Select,
+  useAutosave,
+} from "@bps/ui/react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleHelp, Eye, Globe, PanelRight, Search } from "lucide-react";
-import { type Envelope, type Summary, read, write } from "./api";
-import { type Choice, SchemaField } from "./SchemaForm";
+import { ApiError, type Envelope, type Summary, read, write } from "./api";
+import { type Choice, fieldLabel, SchemaField } from "./SchemaForm";
 import { ownedOutcomes } from "./outcome-context";
 import {
   Content,
   ErrorPanel,
+  isSaveConflict,
   NewEntity,
   NewOutcome,
+  SaveConflict,
   useDirty,
+  useSavedRefresh,
 } from "./Content";
 import { Inspector, LearningMap } from "./LearningMap";
 import { SectionMenu, menuView, sectionOf } from "./EditorNavigation";
@@ -34,7 +47,7 @@ const GroupedTasks = lazy(() =>
 import { workflowViews, type Document } from "./workflow-model";
 import { LearningArc, learningViews } from "./LearningArc";
 import { ScopeFilters, ViewHeader } from "./ViewHeader";
-import { nodeStages } from "./model";
+import { mergeFields, nodeStages } from "./model";
 import { CurriculumCatalog } from "./ModuleSequence";
 import { type MapData, views, kinds, contentHref } from "./model";
 import { base, canNavigate, navigate, useLocation } from "./router";
@@ -42,10 +55,13 @@ import { directoryViews, readFilters } from "./directory-model";
 import { eqCurriculum, eqReaderHref } from "./eq-reader";
 import { EqModuleTable, eqTableView } from "./EqModuleTable";
 import {
+  changedReferences,
+  lastSaved,
+  PublicationBadge,
   PublicationQueue,
   PublishDialog,
   useRevisionStates,
-  PublicationBadge,
+  WithdrawDialog,
 } from "./Publication";
 const Directory = lazy(() =>
   import("./Directory").then((module) => ({ default: module.Directory })),
@@ -314,6 +330,20 @@ export function App() {
     sourceDocument.error ??
     schema.error ??
     choices.error;
+  const panelButton = (
+    <button
+      className="icon-button"
+      aria-label={
+        panel
+          ? "Kapcsolati panel összecsukása"
+          : "Kapcsolati panel megnyitása"
+      }
+      aria-expanded={panel}
+      onClick={() => setPanel(!panel)}
+    >
+      <PanelRight size={20} />
+    </button>
+  );
   return (
     <ScopeFilters.Provider value={filtersInHeader ? scopeFilters : null}>
       <a className="skip-link" href="#workspace">
@@ -498,18 +528,8 @@ export function App() {
                       kinds[kind])}
               </span>
             </span>
-            <button
-              className="icon-button"
-              aria-label={
-                panel
-                  ? "Kapcsolati panel összecsukása"
-                  : "Kapcsolati panel megnyitása"
-              }
-              aria-expanded={panel}
-              onClick={() => setPanel(!panel)}
-            >
-              <PanelRight size={20} />
-            </button>
+            <PublishBarSlot />
+            {panelButton}
           </>
         }
         mainId="workspace"
@@ -541,6 +561,8 @@ export function App() {
           )
         }
       >
+        {/* On a phone the publish bar needs its place in the header. */}
+        <div className="phone-panel-button">{panelButton}</div>
         {view === "search" && (
           <form
             className="global-search"
@@ -1247,105 +1269,244 @@ function History({ code }: { code: string }) {
     </>
   );
 }
-function Metadata({
-  code,
-  schema,
-  choices,
-  stages,
-}: {
+function Metadata(props: {
   code: string;
   schema: any;
   choices: Choice[];
   stages: string[];
 }) {
-  const [publishRevision, setPublishRevision] = useState<number>();
-  const client = useQueryClient();
-  const states = useRevisionStates(code);
+  const { code } = props;
+  // A publication or a discarded draft starts a new form; a save does not.
+  const [version, setVersion] = useState(0);
   const query = useQuery({
     queryKey: ["curriculum", code, "metadata"],
     queryFn: () => read<Envelope<any>>(code + "/metadata/", true),
   });
   if (query.isPending) return <p>Beállítások betöltése…</p>;
-  if (query.error) return <ErrorPanel error={query.error} />;
+  if (!query.data) return <ErrorPanel error={query.error} />;
   return (
-    <>
-      <div className="flex flex-wrap gap-2">
-        <PublicationBadge state={states.data?.data.curriculum} />
-        <PublicationBadge state={states.data?.data.vocabularies} />
-      </div>
-      <MetadataForm
-        key={query.data.revision}
-        code={code}
-        data={query.data}
-        schema={schema}
-        choices={choices}
-        stages={stages}
-        onPublish={setPublishRevision}
-        hasDraft={Boolean(
-          states.data?.data.curriculum?.has_unpublished_changes ||
-          states.data?.data.vocabularies?.has_unpublished_changes,
-        )}
-      />
-      {publishRevision !== undefined && (
-        <PublishDialog
-          code={code}
-          revision={publishRevision}
-          initial={["curriculum", "vocabularies"]}
-          candidates={[
-            { reference: "curriculum", name: "Kurikulum és kapcsolatok" },
-            { reference: "vocabularies", name: "Szótárak" },
-          ]}
-          audience="internal"
-          close={() => setPublishRevision(undefined)}
-          done={async () => {
-            await client.invalidateQueries({ queryKey: ["curriculum", code] });
-          }}
-        />
-      )}
-    </>
+    <MetadataForm
+      key={version}
+      {...props}
+      data={query.data}
+      reload={async () => {
+        await query.refetch();
+        setVersion((old) => old + 1);
+      }}
+    />
   );
 }
+type Settings = { curriculum: any; vocabularies: any };
+const settingsItems = [
+  { reference: "curriculum", name: "Kurikulum és kapcsolatok" },
+  { reference: "vocabularies", name: "Szótárak" },
+];
 function MetadataForm({
   code,
   data,
   schema,
   choices,
   stages,
-  onPublish,
-  hasDraft,
+  reload,
 }: {
   code: string;
   data: Envelope<any>;
   schema: any;
   choices: Choice[];
   stages: string[];
-  onPublish: (revision: number) => void;
-  hasDraft: boolean;
+  reload: () => Promise<void>;
 }) {
-  const [draft, setDraft] = useState(data.data);
-  const [error, setError] = useState<Error>();
-  const [busy, setBusy] = useState(false);
   const client = useQueryClient();
-  const dirty = JSON.stringify(draft) !== JSON.stringify(data.data);
-  useDirty(dirty);
-  async function save() {
-    setBusy(true);
+  const states = useRevisionStates(code);
+  const [draft, setDraft] = useState<Settings>({
+    curriculum: data.data.curriculum,
+    vocabularies: data.data.vocabularies,
+  });
+  const [error, setError] = useState<Error>();
+  const [dialog, setDialog] = useState<"publish" | "discard">();
+  const [conflict, setConflict] = useState<{ fields: string[]; theirs: Settings }>();
+  const latest = useRef(draft);
+  useEffect(() => {
+    latest.current = draft;
+  });
+  const server = useRef({ value: draft, revision: data.revision });
+  const { status, savedAt, dirty, flush, markSaved } = useAutosave({
+    value: draft,
+    save,
+    savedAt: lastSaved(
+      states.data?.data,
+      settingsItems.map((item) => item.reference),
+    ),
+    isConflict: isSaveConflict,
+    // The whole curriculum is checked at every save of the settings.
+    delay: 4000,
+  });
+  const leaving = useDirty(dirty);
+  const refreshLater = useSavedRefresh(code);
+  async function save(value: Settings) {
+    if (JSON.stringify(value) === JSON.stringify(server.current.value)) return;
     try {
-      const result = await write(code + "/metadata/", "PUT", data.revision, {
-        curriculum: draft.curriculum,
-        vocabularies: draft.vocabularies,
-      });
-      await client.invalidateQueries({ queryKey: ["curriculum", code] });
-      return result.revision;
+      for (let attempt = 1; ; attempt++) {
+        try {
+          const result = await write(
+            code + "/metadata/",
+            "PUT",
+            server.current.revision,
+            value,
+          );
+          server.current = { value, revision: result.revision };
+          break;
+        } catch (e) {
+          if (!(e instanceof ApiError && e.status === 409) || attempt === 4)
+            throw e;
+        }
+        // Any save in the curriculum gives a new revision; usually nothing changed here.
+        const next = await read<Envelope<Settings>>(code + "/metadata/", true);
+        const saved = {
+          curriculum: next.data.curriculum,
+          vocabularies: next.data.vocabularies,
+        };
+        const from = server.current.value;
+        const merge = (local: Settings) => ({
+          curriculum: mergeFields(
+            from.curriculum,
+            local.curriculum,
+            saved.curriculum,
+          ),
+          vocabularies: mergeFields(
+            from.vocabularies,
+            local.vocabularies,
+            saved.vocabularies,
+          ),
+        });
+        const results = (merged: ReturnType<typeof merge>) => ({
+          curriculum: merged.curriculum.result,
+          vocabularies: merged.vocabularies.result,
+        });
+        const merged = merge(latest.current);
+        const fields = [
+          ...merged.curriculum.conflicts,
+          ...merged.vocabularies.conflicts,
+        ];
+        server.current = { value: saved, revision: next.revision };
+        value = results(merged);
+        setDraft((local) => results(merge(local)));
+        if (fields.length) {
+          const theirs = structuredClone(value);
+          for (const part of ["curriculum", "vocabularies"] as const)
+            for (const key of merged[part].conflicts)
+              if (key in saved[part]) theirs[part][key] = saved[part][key];
+              else delete theirs[part][key];
+          setConflict({ fields, theirs });
+          throw new SaveConflict();
+        }
+      }
     } catch (e) {
-      setError(e as Error);
-    } finally {
-      setBusy(false);
+      if (!isSaveConflict(e)) setError(e as Error);
+      throw e;
     }
+    setError(undefined);
+    client.setQueryData<Envelope<any>>(
+      ["curriculum", code, "metadata"],
+      (old) =>
+        old && {
+          ...old,
+          revision: server.current.revision,
+          data: { ...old.data, ...value },
+        },
+    );
+    refreshLater();
   }
+  function decide(value?: Settings) {
+    if (value) setDraft(value);
+    setConflict(undefined);
+    markSaved(server.current.value);
+  }
+  async function openDialog(next: "publish" | "discard") {
+    if (!(await flush()) && next !== "discard") return;
+    await states.refetch();
+    setDialog(next);
+  }
+  const changed = changedReferences(states.data?.data, settingsItems);
+  const done = async () => {
+    markSaved(latest.current);
+    await reload();
+    void client.invalidateQueries({ queryKey: ["curriculum", code] });
+  };
+  const curriculumState = states.data?.data.curriculum;
   return (
     <>
-      <h1>Kurikulum beállításai</h1>
+      <PublishBar
+        label="Beállítások mentése"
+        savedAt={savedAt}
+        state={
+          status !== "saved"
+            ? status
+            : changed.length || !states.data
+              ? "draft"
+              : "published"
+        }
+        hasPublished={states.data && true}
+        message={
+          conflict ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-auto">
+                Ugyanazt más is módosította:{" "}
+                {conflict.fields
+                  .map((key) => fieldLabel(key, {}))
+                  .join(", ")}
+                . Melyik maradjon?
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => decide()}
+              >
+                Az enyém
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => decide(conflict.theirs)}
+              >
+                A közben mentett
+              </Button>
+            </div>
+          ) : error ? (
+            `A mentést nem sikerült visszaigazolni: ${error.message} A módosításaid megmaradtak, újra próbáljuk.`
+          ) : undefined
+        }
+        onPublish={() => void openDialog("publish")}
+        onPreview={async () => {
+          if (!(await flush())) return;
+          leaving();
+          window.location.assign(base(code, false) + "?scope=preview");
+        }}
+        onDiscard={
+          changed.length ? () => void openDialog("discard") : undefined
+        }
+      />
+      <AdminFormPage
+        wide
+        header={
+          <AdminPageHeader
+            title="Kurikulum beállításai"
+            status={
+              curriculumState && (
+                <PublicationBadge
+                  state={{
+                    ...curriculumState,
+                    has_unpublished_changes: changed.length > 0,
+                  }}
+                />
+              )
+            }
+          />
+        }
+      >
+        <div inert={dialog !== undefined}>
       <SchemaField
         label="Kurikulum"
         schema={{ $ref: "#/$defs/Curriculum" }}
@@ -1357,7 +1518,7 @@ function MetadataForm({
           ...ownedOutcomes(draft.curriculum).map((outcome) => outcome.id),
         ]}
         stages={stages}
-        onChange={(v) => setDraft({ ...draft, curriculum: v })}
+        onChange={(v) => setDraft((old) => ({ ...old, curriculum: v }))}
       />
       <SchemaField
         label="Szótárak és pedagógiai szakaszok"
@@ -1366,39 +1527,31 @@ function MetadataForm({
         value={draft.vocabularies}
         choices={choices}
         stages={stages}
-        onChange={(v) => setDraft({ ...draft, vocabularies: v })}
+        onChange={(v) => setDraft((old) => ({ ...old, vocabularies: v }))}
       />
-      <ErrorPanel error={error} />
-      <div className="save-bar">
-        <span>
-          A mentett beállítások a{" "}
-          <a
-            className="text-link"
-            href={base(code, true) + "?view=publication"}
-          >
-            közzé nem tett módosítások
-          </a>{" "}
-          között jelennek meg.
-        </span>
-        <Button disabled={!dirty || busy} onClick={() => void save()}>
-          Beállítások mentése
-        </Button>
-        {hasDraft && (
-          <Button variant="outline" asChild>
-            <a href={base(code, false) + "?scope=preview"}>Előnézet</a>
-          </Button>
-        )}
-        <Button
-          variant="outline"
-          disabled={busy}
-          onClick={async () => {
-            const revision = dirty ? await save() : data.revision;
-            if (revision !== undefined) onPublish(revision);
-          }}
-        >
-          Mentés és közzététel
-        </Button>
-      </div>
+          <ErrorPanel error={error} />
+        </div>
+      </AdminFormPage>
+      {dialog === "publish" && (
+        <PublishDialog
+          code={code}
+          initial={changed}
+          candidates={settingsItems}
+          close={() => setDialog(undefined)}
+          done={done}
+        />
+      )}
+      {dialog === "discard" && (
+        <WithdrawDialog
+          code={code}
+          action="discard"
+          items={settingsItems.filter((item) =>
+            changed.includes(item.reference),
+          )}
+          close={() => setDialog(undefined)}
+          done={done}
+        />
+      )}
     </>
   );
 }

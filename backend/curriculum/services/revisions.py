@@ -3,10 +3,12 @@
 import copy
 import json
 from collections import defaultdict
+from datetime import timedelta
 
 import jsonschema
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import F, Max
 from django.utils import timezone
 
 from curriculum.formats import legacy
@@ -16,6 +18,8 @@ from curriculum.models import content as m
 from . import documents
 
 METADATA = ("curriculum", "vocabularies")
+# A longer pause between two saves starts a new entry in the history list.
+SITTING = timedelta(minutes=30)
 
 
 def objects(document):
@@ -75,11 +79,21 @@ def editing_document(cur):
     )
 
 
-def lock_draft(cur, base_revision):
+def lock_draft(cur, base_revision, *, only_entity=None):
+    """`only_entity`: a newer revision is no conflict unless it changed that entity."""
     cur = m.CurriculumDefinition.objects.select_for_update().get(pk=cur.pk)
-    if type(base_revision) is not int or base_revision != cur.draft_revision:
-        raise documents.RevisionConflict(cur.draft_revision)
-    return cur
+    if type(base_revision) is int:
+        if base_revision == cur.draft_revision:
+            return cur
+        if (
+            only_entity
+            and base_revision < cur.draft_revision
+            and m.CurriculumEntity.objects.filter(
+                pk=identity(cur.code, only_entity), draft_revision__lte=base_revision
+            ).exists()
+        ):
+            return cur
+    raise documents.RevisionConflict(cur.draft_revision)
 
 
 def new_revision(
@@ -239,8 +253,9 @@ def save_draft(
     message="",
     source=None,
     force_keys=(),
+    only_entity=None,
 ):
-    cur = lock_draft(cur, base_revision)
+    cur = lock_draft(cur, base_revision, only_entity=only_entity)
     entity_ids = None
     if replacements is None:
         before_document = editing_document(cur)
@@ -436,7 +451,11 @@ def publication_dependencies(live, old, new, selected, pending, unpublished):
         required.update(dependencies)
 
 
-def publication_candidate(cur, references, visibility, *, live=None):
+def publication_candidate(cur, references, visibility, *, visibilities=None, live=None):
+    """`visibility` is for items that were never published. Without `visibilities`
+    (older clients) it also overrides every selected item; with it, the others
+    keep their own audience unless the mapping names a new one for them.
+    """
     if live is None:
         live = documents.raw_document(cur)
     pending = pending_revisions(cur)
@@ -458,10 +477,35 @@ def publication_candidate(cur, references, visibility, *, live=None):
     changes = {
         key: copy.deepcopy(value) for key, value in new.items() if key in selected | required
     }
+    current = {
+        f"{kind}/{slug}": audience
+        for kind, slug, audience in m.CurriculumEntity.objects.filter(curriculum=cur).values_list(
+            "kind", "slug", "visibility"
+        )
+    }
+    audiences = []
     for key, value in changes.items():
-        if key not in METADATA and (key in selected or key in unpublished):
-            value["visibility"] = visibility
+        if key in METADATA:
+            continue
+        if visibilities is not None:
+            chosen = visibilities.get(key, visibility if key in unpublished else current.get(key))
+        else:
+            chosen = (
+                visibility if key in selected or key in unpublished else value.get("visibility")
+            )
+        if chosen:
+            value["visibility"] = chosen
+        else:
+            value.pop("visibility", None)
+        if key in selected or key in unpublished:
             value.pop("x-bps-draft", None)
+        audiences.append(
+            {
+                "reference": key,
+                "visibility": chosen or "public",
+                "previous": None if key in unpublished else current.get(key) or "public",
+            }
+        )
     candidate = overlay(live, changes)
     parents = defaultdict(list)
     for entity in candidate["entities"]:
@@ -477,15 +521,28 @@ def publication_candidate(cur, references, visibility, *, live=None):
         "references": sorted(changes),
         "dependencies": sorted(required),
         "shared_lessons": shared,
+        "audiences": sorted(audiences, key=lambda item: item["reference"]),
         "errors": [],
     }
 
 
 @transaction.atomic
-def publish(cur, *, base_revision, references, visibility, author, message="", dry_run=False):
+def publish(
+    cur,
+    *,
+    base_revision,
+    references,
+    visibility,
+    author,
+    visibilities=None,
+    message="",
+    dry_run=False,
+):
     cur = lock_draft(cur, base_revision)
     live = documents.raw_document(cur)
-    candidate, result = publication_candidate(cur, references, visibility, live=live)
+    candidate, result = publication_candidate(
+        cur, references, visibility, visibilities=visibilities, live=live
+    )
     if dry_run:
         try:
             warnings = documents.validate_document(candidate)
@@ -572,10 +629,34 @@ def restore(cur, revision, *, base_revision, author, message=""):
     )
 
 
+def draft_authors(cur):
+    """Who saved each object since it was last published or its draft was discarded."""
+    rows = m.EntityRevision.objects.filter(curriculum=cur)
+    settled = dict(
+        rows.filter(action__in=["initial", "publish", "discard"])
+        .values_list("object_type")
+        .annotate(last=Max("id"))
+    )
+    authors = defaultdict(list)
+    for key, name, last in (
+        rows.filter(author__isnull=False)
+        .exclude(action__in=["initial", "publish", "unpublish", "discard"])
+        .values_list("object_type", "legacy_author")
+        .annotate(last=Max("id"))
+        .order_by("last")
+    ):
+        if last > settled.get(key, 0):
+            authors[key].append(name)
+    return authors
+
+
 def summary(cur):
     values = {}
-    entities = m.CurriculumEntity.objects.filter(curriculum=cur).exclude(
-        retired_at__isnull=False, has_unpublished_changes=False
+    authors = draft_authors(cur)
+    entities = (
+        m.CurriculumEntity.objects.filter(curriculum=cur)
+        .exclude(retired_at__isnull=False, has_unpublished_changes=False)
+        .annotate(saved_at=F("latest_revision__created_at"))
     )
     for entity in entities:
         values[f"{entity.kind}/{entity.slug}"] = {
@@ -584,6 +665,8 @@ def summary(cur):
             "latest_revision": entity.latest_revision_id,
             "live_revision": entity.live_revision_id,
             "has_unpublished_changes": entity.has_unpublished_changes,
+            "changed_by": authors.get(f"{entity.kind}/{entity.slug}", []),
+            "saved_at": entity.saved_at,
         }
     for key, revision in latest_metadata(cur).items():
         live = (
@@ -597,12 +680,43 @@ def summary(cur):
             "latest_revision": revision.pk if revision else None,
             "live_revision": live.pk if live else None,
             "has_unpublished_changes": bool(revision and revision.pending),
+            "changed_by": authors.get(key, []),
+            "saved_at": revision.created_at if revision else None,
         }
     return values
 
 
+def sittings(rows):
+    """Newest first: consecutive draft saves of one author become one entry.
+
+    The editor saves by itself every few seconds. Every snapshot stays in the
+    database and restorable by id; only the list is shortened.
+    """
+    groups = []
+    for row in rows:
+        previous = groups[-1][-1] if groups else None
+        if (
+            previous
+            and previous["action"] == row["action"] == "draft"
+            and previous["legacy_author"] == row["legacy_author"]
+            and not previous["message"]
+            and not row["message"]
+            and previous["created_at"] - row["created_at"] <= SITTING
+        ):
+            groups[-1].append(row)
+        else:
+            groups.append([row])
+    return groups
+
+
 def history(cur, key):
     state = summary(cur).get(key, {})
+    rows = m.EntityRevision.objects.filter(curriculum=cur, object_type=key)
+    groups = sittings(
+        rows.order_by("-id").values("id", "action", "legacy_author", "message", "created_at")
+    )
+    # Only the shown snapshots are loaded, not the content of every save.
+    shown = rows.in_bulk([group[0]["id"] for group in groups])
     return [
         {
             "id": revision.pk,
@@ -614,8 +728,8 @@ def history(cur, key):
             "latest": state.get("latest_revision") == revision.pk,
             "live": state.get("live_revision") == revision.pk and state.get("live"),
             "published_revision": revision.published_revision,
+            "saves": len(group),
         }
-        for revision in m.EntityRevision.objects.filter(curriculum=cur, object_type=key).order_by(
-            "-id"
-        )
+        for group in groups
+        for revision in [shown[group[0]["id"]]]
     ]
