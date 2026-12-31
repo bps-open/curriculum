@@ -47,6 +47,12 @@ const server = http.createServer((request, response) => {
     await page.locator("#top h1").waitFor();
     await page.locator("#map button").first().click();
     await page.locator('#map button[aria-pressed="true"]').waitFor();
+    // The sign-up button stays hidden until it has a real Google Forms address.
+    const signUp = page.locator("#jelentkezem");
+    assert.equal(await signUp.count(), 1);
+    if (await signUp.isVisible()) {
+      assert.match(await signUp.getAttribute("href"), /^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)/);
+    }
     const screenshots = await page.locator("#szerkeszto img").all();
     assert.equal(screenshots.length, 2);
     for (const image of screenshots) {
