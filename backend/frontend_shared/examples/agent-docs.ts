@@ -84,8 +84,25 @@ export const guideMarkdown = (guide: Guide) =>
     ...guide.comparisons.map((comparison) => text(comparisonMarkdown(comparison))),
   ].join("\n\n")}\n`;
 
-export const agentPrompt = `A felülethez a BPS UI könyvtárat használd (@bps/ui/react). A komponensek listája: ${SITE_URL}llms.txt
-Mielőtt egy komponenst használsz, olvasd el a hozzá tartozó .md fájlt. Ne írj saját változatot olyanból, ami már van a könyvtárban.`;
+export const agentPrompt = `A felülethez a BPS UI könyvtárat használd (@bps/ui/react). Tartalomjegyzék: ${SITE_URL}llms.txt
+1. Keresd meg a feladathoz illő mintát vagy oldalsablont (patterns/, templates/), és annak a példájából indulj ki.
+2. Ha több komponens is szóba jön, a guides/ fájlok döntik el, melyik kell. Például Select vagy SearchSelect, Table vagy DataTable, SaveBar vagy PublishBar.
+3. Mielőtt egy komponenst használsz, olvasd el a components/ fájlját: propok, állapotok, billentyűzet, gyakori hibák.
+4. Színt, méretet és sűrűséget a foundations/ szerint válassz. Nyers színkódot és saját méretet ne írj.
+5. Ne írj saját változatot olyanból, ami már van a könyvtárban. Ha valami hiányzik, jelezd.
+6. A végén nézd meg a képernyőt 375 px szélesen, járd végig billentyűzettel, és ellenőrizd a betöltés, az üres és a hibás állapotot. A feliratok természetes magyar mondatok, lásd foundations/language.md.`;
+
+/** Files published earlier under another name: they tell where the text is now. */
+export const movedFiles: Record<string, string> = Object.fromEntries(
+  [
+    ["tokens", ["colors", "typography"]],
+    ["admin-layout", ["admin-page-header", "admin-section", "description-list", "history-list", "empty-state", "detail-page"]],
+    ...["density", "draft-and-publish", "today"].map((id) => [id, [id]] as const),
+  ].map(([old, ids]) => [
+    `components/${old}.md`,
+    `Ez az oldal átkerült ide:\n\n${(ids as string[]).map((id) => `- ${text(`{${id}}`)}`).join("\n")}\n`,
+  ]),
+);
 
 export function llmsIndex() {
   return (
@@ -94,7 +111,8 @@ export function llmsIndex() {
       "> A Budapest School közös React 19 és Tailwind CSS 4 komponenskönyvtára. A MyBPS Next és a kurikulumszerkesztő is ezt használja.",
       `A csomag nincs fent az npm-en: a bps-platform repóban helyi \`file:\` függőség, a nyilvános forrása: ${SOURCE_URL}`,
       `\`\`\`tsx\n${usage}\n\`\`\``,
-      "Az alábbi fájlokban a leírás, egy működő példa és a TypeScript-propokat tartalmazó forrás van.",
+      `## Így dolgozz\n\n${agentPrompt.slice(agentPrompt.indexOf("1."))}`,
+      `A fájlok felépítése azonos: mikor használd, mikor válassz mást, működő példa, állapotok, billentyűzet, akadálymentesség, gyakori hibák, kapcsolódó oldalak. A komponensek fájljának végén a TypeScript-propokat tartalmazó forrás áll. Új oldal a könyvtárba: ${pageUrl("contributing")}`,
       ...catalog.map(
         ({ section, group, guide, entries }) =>
           `## ${[section, group].filter(Boolean).join(" / ")}\n\n${[

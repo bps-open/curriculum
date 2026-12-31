@@ -46,3 +46,17 @@ it("compares only components that have a working example", () => {
     for (const { id } of options) expect(entries.map((entry) => entry.id), title).toContain(id);
   for (const guide of guides) expect(guideMarkdown(guide)).toContain(`# ${guide.title}`);
 });
+
+// The rules an agent needs most; both come from the catalogue.
+it("lets an agent decide between similar components", () => {
+  const markdown = (id: string) => entryMarkdown(entries.find((entry) => entry.id === id)!, read);
+  for (const [id, other] of [
+    ["select", "SearchSelect"],
+    ["search-select", "Select"],
+    ["table", "DataTable"],
+    ["data-table", "Table"],
+    ["save-bar", "PublishBar"],
+    ["publish-bar", "SaveBar"],
+  ])
+    expect(markdown(id).split("## Mikor válassz mást")[1].split("## ")[0], id).toContain(`[${other}]`);
+});

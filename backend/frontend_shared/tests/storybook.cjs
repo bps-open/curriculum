@@ -17,6 +17,9 @@ const { entries } = JSON.parse(read("index.json"));
 /** A link of the site: a Storybook page or story, or a file. */
 function assertLink(href, from) {
   const url = new URL(href, published);
+  // The published source is this repository.
+  const [, source] = url.href.match(/^https:\/\/github\.com\/bps-open\/curriculum\/tree\/main\/(.+)$/) ?? [];
+  if (source) assert.ok(existsSync(path.resolve(__dirname, "../../..", source)), `${from}: no such source: ${source}`);
   if (!url.href.startsWith(published)) return;
   const page = url.searchParams.get("path");
   if (page) {
@@ -36,9 +39,11 @@ function checkMarkdown() {
     // The code of the examples has its own, invented links.
     const text = read(file).replaceAll(/```[\s\S]*?```/g, "");
     for (const [, href] of text.matchAll(/\]\(([^)\s]+)\)/g)) assertLink(href, file);
-    for (const [href] of text.matchAll(/(?<!\()https:\/\/bps-open\.github\.io\/[^\s)]+/g)) assertLink(href, file);
+    for (const [href] of text.matchAll(/(?<!\()https:\/\/(?:bps-open\.github\.io|github\.com)\/[^\s)]+/g)) assertLink(href, file);
   }
-  return { index, files };
+  // An agent finds every page from the index; the files of moved pages only point on.
+  const unlisted = files.filter((file) => !index.includes(`${published}${file})`));
+  for (const file of unlisted) assert.match(read(file), /^Ez az oldal átkerült ide:/, `${file} is not in llms.txt`);
 }
 
 const server = createServer((request, response) => {
@@ -105,7 +110,7 @@ const server = createServer((request, response) => {
     await preview.getByRole("heading", { name: "BPS UI", level: 1 }).waitFor();
     await page.screenshot({ path: path.join(artifacts, "storybook-home.png") });
     // An address from before Storybook, and one of a page that has been split up since.
-    for (const [hash, title] of [["button", "Button"], ["admin-layout", "Részletoldal"]]) {
+    for (const [hash, title] of [["button", "Button"], ["admin-layout", "Részletoldal"], ["tokens", "Színek"]]) {
       await page.goto("about:blank");
       await page.goto(`${site}#/${hash}`);
       await preview.getByRole("heading", { name: title, level: 1, exact: true }).waitFor();

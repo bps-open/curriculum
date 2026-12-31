@@ -52,7 +52,7 @@ npm ci
 npm run storybook
 ```
 
-Open http://127.0.0.1:6006. The components live in `src/`, their examples in `examples/components/` and the Storybook pages in `stories/`. Edits show up in the browser on save. Send changes as a pull request; use invented data only.
+Open http://127.0.0.1:6006. The components live in `src/`, their examples in `examples/components/`, the texts of the pages in `examples/catalog/` and the Storybook stories in `stories/`. Edits show up in the browser on save. The page [Közreműködés](https://bps-open.github.io/curriculum/ui/?path=/docs/contributing--docs) explains how to add one. Send changes as a pull request; use invented data only.
 
 ## Public website on GitHub Pages
 

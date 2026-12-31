@@ -7,4 +7,14 @@ import { agentPrompt } from "../examples/agent-docs";
 
 Add oda ezt a kódoló ügynöködnek. Az <a href="./llms.txt" target="_blank">llms.txt</a> minden oldalhoz egy Markdown-fájlra mutat, példával és a propokkal.
 
-<Source code={agentPrompt} language="text" />
+<div className="docs-wrap">
+  <Source code={agentPrompt} language="text" />
+</div>
+
+## Mi van a fájlokban?
+
+- **guides/**: döntési szabályok hasonló komponensek között. Ugyanabból a szövegből készülnek, mint a „Melyiket válasszam?” oldalak.
+- **patterns/** és **templates/**: teljes, működő megoldások kódja, a felhasznált részek listájával.
+- **components/**: használat, példa, állapotok, billentyűzet, gyakori hibák és a TypeScript-propok.
+- **foundations/**: színek, méretek, sűrűség, akadálymentesség, szövegírás.
+- **experiences/**: egy-egy feladat végigjárása diák, mentor, iskolaszervező és kurikulumszerkesztő szemével.

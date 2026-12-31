@@ -10,3 +10,9 @@
     padding: 24px 16px 64px;
   }
 }
+/* Sentences, not code: long lines break. */
+#storybook-docs .docs-wrap pre,
+#storybook-docs .docs-wrap pre * {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere;
+}
